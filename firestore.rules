@@ -1,0 +1,46 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function hasRole(roles) {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in roles;
+    }
+    function validBill() {
+      let b = request.resource.data;
+      return b.total is number && b.paid is number && b.total > 0 && b.paid >= 0 && b.paid <= b.total;
+    }
+
+    // Profiles hold roles. Users may read their own, only admins may change any.
+    match /users/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow read, write: if hasRole(['admin']);
+    }
+    match /patients/{id} {
+      allow read: if hasRole(['admin', 'staff', 'receptionist', 'cashier', 'doctor']);
+      allow write: if hasRole(['admin', 'staff', 'receptionist']);
+    }
+    match /doctors/{id} {
+      allow read: if hasRole(['admin', 'staff', 'receptionist', 'cashier', 'doctor']);
+      allow write: if hasRole(['admin']);
+    }
+    match /departments/{id} {
+      allow read: if hasRole(['admin', 'staff', 'receptionist', 'cashier', 'doctor']);
+      allow write: if hasRole(['admin']);
+    }
+    match /appointments/{id} {
+      allow read: if hasRole(['admin', 'staff', 'receptionist'])
+        || (hasRole(['doctor']) && resource.data.doctorId
+          == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('doctorId', ''));
+      allow write: if hasRole(['admin', 'staff', 'receptionist']);
+    }
+    match /records/{id} {
+      allow read, write: if hasRole(['admin', 'doctor']);
+    }
+    match /bills/{id} {
+      allow read: if hasRole(['admin', 'staff', 'cashier']);
+      allow create, update: if hasRole(['admin', 'staff', 'cashier']) && validBill();
+      allow delete: if hasRole(['admin']);
+    }
+  }
+}

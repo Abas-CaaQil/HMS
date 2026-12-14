@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in | E5 Hospital</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="login">
+  <form id="login">
+    <i data-lucide="hospital"></i>
+    <h1>E5 Hospital</h1>
+    <p>Choose your role and sign in</p>
+    <label>Sign in as
+      <select name="role" required>
+        <option value="">Choose role…</option>
+        <option value="admin">Admin</option>
+        <option value="doctor">Doctor</option>
+        <option value="staff">Staff</option>
+        <option value="receptionist">Receptionist</option>
+        <option value="cashier">Cashier</option>
+      </select>
+    </label>
+    <label>Email<input name="email" type="email" autocomplete="username" required></label>
+    <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+    <p id="msg" class="error" role="alert"></p>
+    <button class="primary">Sign in</button>
+    <button type="button" id="forgot">Forgot password?</button>
+  </form>
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+  <script>window.lucide?.createIcons();</script>
+  <script>
+    // Never let the browser submit the form itself (that would put the password in the address bar).
+    document.querySelector("#login").addEventListener("submit", e => e.preventDefault());
+    addEventListener("load", () => {
+      if (!window.loginReady) document.querySelector("#msg").textContent =
+        "Login script did not load. Check that the js folder is uploaded, or use Live Server instead of double-clicking.";
+    });
+  </script>
+  <script type="module" src="js/login.js"></script>
+</body>
+</html>
