@@ -44,11 +44,14 @@ onAuthStateChanged(auth, async user => {
     me = profile.data();
     start();
   } catch (e) {
-    $("#main").innerHTML = `<p class="error">Could not load your account. ${esc(e.message)} Check the security rules, then reload.</p>`;
+    console.error(e);
+    sessionStorage.setItem("loginError", "Could not verify your account. Contact the administrator.");
+    await signOut(auth); // stay locked and return to the login page
   }
 });
 
 function start() {
+  document.body.classList.remove("locked");
   if (me.role === "doctor") {
     SCHEMA.appointments.title = "My appointments";
     if (!me.doctorId) toast("Your login is not linked to a doctor profile. Ask the administrator.", true);
