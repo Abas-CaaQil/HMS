@@ -1,0 +1,66 @@
+:root { --navy: #0b2a4a; --blue: #1769c2; --light: #e8f2fc; --line: #d5e2ef; --white: #fff; --red: #b42318; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; color: var(--navy); background: #f4f8fc; }
+h1, h2, h3 { margin: 0 0 12px; line-height: 1.2; } h1 { font-size: 24px; } h2 { font-size: 18px; }
+button, input, select, textarea { font: inherit; color: inherit; border: 1px solid var(--line); border-radius: 8px; background: var(--white); padding: 8px 12px; }
+button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+button:disabled { opacity: .6; cursor: wait; }
+:focus-visible { outline: 3px solid #6cb0f5; outline-offset: 2px; }
+.primary { background: var(--blue); border-color: var(--blue); color: var(--white); }
+.icon { padding: 6px; margin-right: 4px; }
+svg { width: 18px; height: 18px; flex: none; }
+label { display: grid; gap: 4px; margin-bottom: 12px; font-weight: 600; }
+label > * { width: 100%; font-weight: 400; }
+.error { color: var(--red); } .error:empty { display: none; }
+.empty { color: #52677d; padding: 16px 0; }
+
+aside { position: fixed; inset: 0 auto 0 0; width: 230px; display: flex; flex-direction: column; gap: 16px; padding: 20px 14px; background: var(--navy); color: var(--white); overflow-y: auto; }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 700; }
+nav { display: grid; gap: 4px; }
+nav a { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; color: #cfe0f2; text-decoration: none; }
+nav a:hover, nav a.on { background: var(--blue); color: var(--white); }
+aside button { margin-top: auto; background: transparent; color: var(--white); border-color: #3b5a7c; }
+.page { margin-left: 230px; }
+header { display: flex; align-items: center; gap: 12px; padding: 16px 28px; background: var(--white); border-bottom: 1px solid var(--line); }
+header h1 { margin: 0; flex: 1; }
+#burger { display: none; }
+main { padding: 24px 28px; }
+section { background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin: 16px 0; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; }
+.stat { display: grid; gap: 6px; padding: 20px; border-radius: 12px; background: var(--light); border-top: 4px solid var(--blue); }
+.stat strong { font-size: 30px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; }
+.toolbar input { flex: 1; max-width: 360px; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { background: var(--light); white-space: nowrap; }
+td:last-child .icon { vertical-align: middle; }
+.due { color: var(--red); }
+dialog { width: min(640px, 94vw); max-height: 90vh; border: 0; border-radius: 14px; padding: 24px; color: var(--navy); }
+dialog::backdrop { background: rgb(11 42 74 / .55); }
+menu { display: flex; justify-content: flex-end; gap: 10px; padding: 0; margin: 16px 0 0; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; } dd { margin: 0; }
+#toast { position: fixed; right: 16px; bottom: 16px; padding: 12px 18px; border-radius: 8px; background: var(--navy); color: var(--white); display: none; }
+#toast.show { display: block; } #toast.bad { background: var(--red); }
+
+.login { min-height: 100vh; display: grid; place-items: center; padding: 20px; background: linear-gradient(135deg, var(--navy) 50%, var(--light) 50%); }
+#login { width: min(380px, 100%); background: var(--white); padding: 32px; border-radius: 16px; box-shadow: 0 20px 50px rgb(0 0 0 / .25); }
+#login > svg { width: 44px; height: 44px; color: var(--blue); }
+#login button { width: 100%; }
+
+@media (max-width: 760px) {
+  aside { transform: translateX(-100%); z-index: 5; }
+  .menu aside { transform: none; }
+  .page { margin-left: 0; }
+  #burger { display: inline-flex; }
+  main, header { padding: 14px; }
+  #who { font-size: 12px; }
+}
+/* Printing: an open receipt prints alone; otherwise the current page prints. */
+@media print {
+  aside, header, .noprint, menu, #toast { display: none !important; }
+  .page { margin: 0; }
+  body:has(dialog[open]) .page { display: none; }
+  dialog[open] { position: static; width: 100%; max-height: none; }
+}
