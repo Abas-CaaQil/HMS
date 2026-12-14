@@ -16,3 +16,5 @@ export const configured = !config.apiKey.startsWith("YOUR_");
 const app = initializeApp(config);
 export const auth = getAuth(app);
 export const db = getFirestore(app);
+// A second instance creates doctor logins without signing the admin out.
+export const signupAuth = getAuth(initializeApp(config, "signup"));
