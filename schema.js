@@ -1,0 +1,36 @@
+// One definition per collection drives its table, form, search and permissions.
+const f = (key, label, type = "text", extra = {}) => ({ key, label, type, ...extra });
+const ref = (key, label, to) => f(key, label, "ref", { to });
+const pick = (key, label, options) => f(key, label, "select", { options });
+
+export const STATUSES = ["Scheduled", "Completed", "Cancelled"];
+export const METHODS = ["Cash", "Mobile money", "Card", "Insurance"];
+const ALL = ["admin", "staff", "doctor"];
+
+export const SCHEMA = {
+  patients: { title: "Patients", one: "patient", icon: "users", read: ALL, write: ["admin", "staff"],
+    fields: [f("name", "Full name"), f("age", "Age", "number"), pick("gender", "Gender", ["Female", "Male"]),
+      f("phone", "Phone", "tel"), pick("blood", "Blood group", ["Unknown", "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]),
+      f("address", "Address")] },
+  doctors: { title: "Doctors", one: "doctor", icon: "stethoscope", read: ALL, write: ["admin"],
+    fields: [f("name", "Full name"), ref("departmentId", "Department", "departments"),
+      f("specialty", "Specialty"), f("phone", "Phone", "tel")] },
+  departments: { title: "Departments", one: "department", icon: "building-2", read: ALL, write: ["admin"],
+    fields: [f("name", "Name"), f("location", "Location")] },
+  appointments: { title: "Appointments", one: "appointment", icon: "calendar-days", read: ALL, write: ["admin", "staff"],
+    fields: [ref("patientId", "Patient", "patients"), ref("doctorId", "Doctor", "doctors"),
+      f("date", "Date", "date"), f("time", "Time", "time"), f("reason", "Reason"), pick("status", "Status", STATUSES)] },
+  records: { title: "Medical records", one: "record", icon: "clipboard-plus", read: ["admin", "doctor"], write: ["admin", "doctor"],
+    fields: [ref("patientId", "Patient", "patients"), ref("doctorId", "Doctor", "doctors"), f("date", "Date", "date"),
+      f("diagnosis", "Diagnosis", "textarea"), f("treatment", "Treatment", "textarea")] },
+  bills: { title: "Billing", one: "bill", icon: "receipt", read: ["admin", "staff"], write: ["admin", "staff"],
+    fields: [ref("patientId", "Patient", "patients"), f("date", "Date", "date"),
+      f("description", "Service"), f("total", "Total (USD)", "number")] }
+};
+
+// A record cannot be deleted while these collections still point to it.
+export const LINKS = {
+  patients: ["patientId", ["appointments", "records", "bills"]],
+  doctors: ["doctorId", ["appointments", "records"]],
+  departments: ["departmentId", ["doctors"]]
+};
