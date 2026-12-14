@@ -1,6 +1,6 @@
-import { auth, db } from "./firebase.js";
-import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { collection, doc, getDoc, onSnapshot, addDoc, setDoc, updateDoc, deleteDoc, writeBatch, runTransaction }
+import { auth, db, signupAuth } from "./firebase.js";
+import { onAuthStateChanged, signOut, createUserWithEmailAndPassword, deleteUser, setPersistence, inMemoryPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { collection, doc, getDoc, onSnapshot, addDoc, setDoc, updateDoc, deleteDoc, writeBatch, runTransaction, query as dbQuery, where }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { SCHEMA, LINKS, STATUSES, METHODS } from "./schema.js";
 import { sampleData } from "./sample.js";
@@ -12,7 +12,7 @@ const today = () => new Date().toLocaleDateString("en-CA");
 const sum = (list, fn) => list.reduce((t, x) => t + Number(fn(x) || 0), 0);
 const data = Object.fromEntries(Object.keys(SCHEMA).map(k => [k, []]));
 const dialog = $("#dialog");
-let me, view = "dashboard", query = "";
+let me, view = "dashboard", query = "", accounts = [];
 
 const canRead = c => SCHEMA[c].read.includes(me.role);
 const canWrite = c => SCHEMA[c].write.includes(me.role);
@@ -37,7 +37,7 @@ onAuthStateChanged(auth, async user => {
   if (me) return;
   try {
     const profile = await getDoc(doc(db, "users", user.uid));
-    if (!profile.exists() || !["admin", "staff", "doctor"].includes(profile.data().role)) {
+    if (!profile.exists() || !["admin", "staff", "receptionist", "cashier", "doctor"].includes(profile.data().role)) {
       sessionStorage.setItem("loginError", "This account has no role yet. Ask the administrator.");
       return signOut(auth);
     }
@@ -49,12 +49,16 @@ onAuthStateChanged(auth, async user => {
 });
 
 function start() {
+  if (me.role === "doctor") {
+    SCHEMA.appointments.title = "My appointments";
+    if (!me.doctorId) toast("Your login is not linked to a doctor profile. Ask the administrator.", true);
+  }
   $("#who").textContent = `${me.name} (${me.role})`;
   const nav = [["dashboard", "Dashboard", "layout-dashboard"],
     ...Object.keys(SCHEMA).filter(c => canRead(c) && (c !== "departments" || me.role === "admin"))
       .map(c => [c, SCHEMA[c].title, SCHEMA[c].icon])];
   if (canRead("bills")) nav.push(["reports", "Reports", "chart-column"]);
-  if (me.role === "admin") nav.push(["backup", "Backup", "database-backup"]);
+  if (me.role === "admin") nav.push(["accounts", "Staff accounts", "id-card"], ["backup", "Backup", "database-backup"]);
   $("#nav").innerHTML = nav.map(([v, t, i]) => `<a href="#${v}"><i data-lucide="${i}"></i>${t}</a>`).join("");
 
   const waiting = new Set(Object.keys(SCHEMA).filter(canRead));
@@ -66,10 +70,18 @@ function start() {
     $("#title").textContent = nav.find(n => n[0] === view)[1];
     if (!waiting.size) render();
   };
+  if (me.role === "admin") onSnapshot(collection(db, "users"), snap => {
+    accounts = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+    if (view === "accounts" && !waiting.size) render();
+  }, fail);
   addEventListener("hashchange", route);
   route();
   for (const c of [...waiting]) {
-    onSnapshot(collection(db, c), snap => {
+    // Doctors may only request their own appointments; the rules enforce the same.
+    const source = c === "appointments" && me.role === "doctor"
+      ? dbQuery(collection(db, c), where("doctorId", "==", me.doctorId || "unlinked"))
+      : collection(db, c);
+    onSnapshot(source, snap => {
       data[c] = snap.docs.map(d => ({ ...d.data(), id: d.id }));
       waiting.delete(c);
       if (!waiting.size) render();
@@ -109,7 +121,7 @@ function rows() {
     (view === "patients" ? button("view", r.id, "eye", "View patient") : "") +
     (bills ? (r.total > r.paid ? button("pay", r.id, "wallet", "Record payment") : "") + button("receipt", r.id, "printer", "Print receipt") : "") +
     (canWrite(view) ? button("edit", r.id, "pencil", "Edit") : "") +
-    (canWrite(view) && (!bills || me.role === "admin") ? button("delete", r.id, "trash-2", "Delete") : "")
+    (canWrite(view) && (!bills || me.role === "admin") && !(view === "patients" && me.role === "receptionist") ? button("delete", r.id, "trash-2", "Delete") : "")
   ]), query ? "Nothing matches your search." : "No entries yet.");
 }
 
@@ -121,11 +133,11 @@ function dashboard() {
   return `<div class="stats">
     ${stat("Total patients", data.patients.length, "users")}
     ${stat("Total doctors", data.doctors.length, "stethoscope")}
-    ${stat("Total appointments", data.appointments.length, "calendar-days")}
+    ${stat("Total appointments", canRead("appointments") ? data.appointments.length : "Restricted", "calendar-days")}
     ${stat("Total revenue", canRead("bills") ? money(sum(data.bills, b => b.paid)) : "Restricted", "wallet")}
-  </div><section><h2>Upcoming appointments</h2>${table(["Date", "Time", "Patient", "Doctor"],
+  </div>${canRead("appointments") ? `<section><h2>Upcoming appointments</h2>${table(["Date", "Time", "Patient", "Doctor"],
     next.map(a => [esc(a.date), esc(a.time), esc(nameOf("patients", a.patientId)), esc(nameOf("doctors", a.doctorId))]),
-    "No upcoming appointments.")}</section>`;
+    "No upcoming appointments.")}</section>` : ""}`;
 }
 
 function reports() {
@@ -135,7 +147,14 @@ function reports() {
     ${pairs("Financial summary", [["Total billed", money(sum(b, x => x.total))], ["Total received", money(sum(b, x => x.paid))],
       ["Outstanding", money(sum(b, x => x.total - x.paid))]])}
     ${pairs("Received by payment method", METHODS.map(m => [m, money(sum(payments.filter(p => p.method === m), p => p.amount))]))}
-    ${pairs("Appointments by status", STATUSES.map(s => [s, data.appointments.filter(a => a.status === s).length]))}`;
+    ${canRead("appointments") ? pairs("Appointments by status", STATUSES.map(s => [s, data.appointments.filter(a => a.status === s).length])) : ""}`;
+}
+
+function staffPage() {
+  return `<button class="primary" data-act="staff"><i data-lucide="user-plus"></i>Add staff login</button>
+    <section>${table(["Name", "Email", "Role", "Actions"], accounts.map(a =>
+      [esc(a.name), esc(a.email || "Not recorded"), esc(a.role),
+       a.role === "admin" ? "" : button("revoke", a.id, "user-x", "Remove access")]), "No accounts yet.")}</section>`;
 }
 
 function backup() {
@@ -150,12 +169,14 @@ function backup() {
 function render() {
   const main = $("#main");
   if (view === "dashboard") main.innerHTML = dashboard();
+  else if (view === "accounts") main.innerHTML = staffPage();
   else if (view === "reports") main.innerHTML = reports();
   else if (view === "backup") { if (!$("#restore")) main.innerHTML = backup(); }
   else {
     if (main.dataset.view !== view || !$("#list")) {
       main.innerHTML = `<div class="toolbar"><input id="search" type="search" placeholder="Search ${SCHEMA[view].title.toLowerCase()}" aria-label="Search">
-        ${canWrite(view) ? `<button class="primary" data-act="add"><i data-lucide="plus"></i>Add ${SCHEMA[view].one}</button>` : ""}</div>
+        ${canWrite(view) ? `<button class="primary" data-act="add"><i data-lucide="plus"></i>Add ${SCHEMA[view].one}</button>` : ""}
+        ${view === "doctors" && me.role === "admin" ? `<button data-act="account"><i data-lucide="user-plus"></i>Create doctor login</button>` : ""}</div>
         <section id="list"></section>`;
     }
     $("#list").innerHTML = rows();
@@ -236,6 +257,50 @@ function pay(id) {
     }));
 }
 
+// Creates the login and its role profile together, keeping the admin signed in.
+async function addAccount(email, password, profile) {
+  await setPersistence(signupAuth, inMemoryPersistence);
+  const { user } = await createUserWithEmailAndPassword(signupAuth, email.trim(), password);
+  try {
+    await setDoc(doc(db, "users", user.uid), { ...profile, email: email.trim() });
+  } catch (e) {
+    await deleteUser(user); // do not leave a login without a role
+    throw e;
+  } finally {
+    await signOut(signupAuth);
+  }
+}
+const loginFields = `<label>Email<input name="email" type="email" required autocomplete="off"></label>
+  <label>Temporary password (8+ characters)<input name="password" type="password" minlength="8" required autocomplete="new-password"></label>`;
+const hasLogin = id => accounts.some(a => a.doctorId === id);
+
+function createLogin() {
+  const free = data.doctors.filter(d => !hasLogin(d.id));
+  if (!free.length) return toast("Every doctor already has a login.", true);
+  open("Create doctor login", `<label>Doctor profile<select name="doctorId" required><option value="">Choose…</option>
+    ${free.map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("")}</select></label>${loginFields}`,
+    async ({ doctorId, email, password }) => {
+      if (hasLogin(doctorId)) throw new Error("This doctor already has a login.");
+      await addAccount(email, password, { name: find("doctors", doctorId).name, role: "doctor", doctorId });
+    });
+}
+
+function createStaff() {
+  open("Add staff login", `<label>Full name<input name="name" required></label>
+    <label>Role<select name="role"><option value="receptionist">Receptionist</option><option value="cashier">Cashier</option>
+    <option value="staff">Staff</option></select></label>${loginFields}`,
+    ({ name, role, email, password }) => {
+      if (!name.trim()) throw new Error("Enter the name.");
+      return addAccount(email, password, { name: name.trim(), role });
+    });
+}
+
+async function revoke(id) {
+  if (!confirm("Remove this person's access?")) return;
+  await deleteDoc(doc(db, "users", id));
+  toast("Access removed");
+}
+
 function viewPatient(id) {
   const p = find("patients", id);
   const history = (c, head, map) => canRead(c) ? `<h3>${SCHEMA[c].title}</h3>${table(head,
@@ -293,7 +358,7 @@ async function restore(source) {
 // ---------- Events ----------
 const actions = {
   add: () => edit(view), edit: id => edit(view, id), delete: id => remove(view, id),
-  view: viewPatient, pay, receipt, export: download, close: () => dialog.close(),
+  view: viewPatient, account: createLogin, staff: createStaff, revoke, pay, receipt, export: download, close: () => dialog.close(),
   print: () => window.print(),
   sample: () => confirm("Load the fictional sample data?") && restore(sampleData()),
   logout: () => signOut(auth), menu: () => document.body.classList.toggle("menu")
