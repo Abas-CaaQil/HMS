@@ -5,10 +5,12 @@ const pick = (key, label, options) => f(key, label, "select", { options });
 
 export const STATUSES = ["Scheduled", "Completed", "Cancelled"];
 export const METHODS = ["Cash", "Mobile money", "Card", "Insurance"];
-const ALL = ["admin", "staff", "doctor"];
+const ALL = ["admin", "staff", "receptionist", "cashier", "doctor"];
+const FRONT = ["admin", "staff", "receptionist"];
+const MONEY = ["admin", "staff", "cashier"];
 
 export const SCHEMA = {
-  patients: { title: "Patients", one: "patient", icon: "users", read: ALL, write: ["admin", "staff"],
+  patients: { title: "Patients", one: "patient", icon: "users", read: ALL, write: FRONT,
     fields: [f("name", "Full name"), f("age", "Age", "number"), pick("gender", "Gender", ["Female", "Male"]),
       f("phone", "Phone", "tel"), pick("blood", "Blood group", ["Unknown", "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]),
       f("address", "Address")] },
@@ -17,13 +19,13 @@ export const SCHEMA = {
       f("specialty", "Specialty"), f("phone", "Phone", "tel")] },
   departments: { title: "Departments", one: "department", icon: "building-2", read: ALL, write: ["admin"],
     fields: [f("name", "Name"), f("location", "Location")] },
-  appointments: { title: "Appointments", one: "appointment", icon: "calendar-days", read: ALL, write: ["admin", "staff"],
+  appointments: { title: "Appointments", one: "appointment", icon: "calendar-days", read: [...FRONT, "doctor"], write: FRONT,
     fields: [ref("patientId", "Patient", "patients"), ref("doctorId", "Doctor", "doctors"),
       f("date", "Date", "date"), f("time", "Time", "time"), f("reason", "Reason"), pick("status", "Status", STATUSES)] },
   records: { title: "Medical records", one: "record", icon: "clipboard-plus", read: ["admin", "doctor"], write: ["admin", "doctor"],
     fields: [ref("patientId", "Patient", "patients"), ref("doctorId", "Doctor", "doctors"), f("date", "Date", "date"),
       f("diagnosis", "Diagnosis", "textarea"), f("treatment", "Treatment", "textarea")] },
-  bills: { title: "Billing", one: "bill", icon: "receipt", read: ["admin", "staff"], write: ["admin", "staff"],
+  bills: { title: "Billing", one: "bill", icon: "receipt", read: MONEY, write: MONEY,
     fields: [ref("patientId", "Patient", "patients"), f("date", "Date", "date"),
       f("description", "Service"), f("total", "Total (USD)", "number")] }
 };
