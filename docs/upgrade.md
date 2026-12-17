@@ -59,7 +59,7 @@ The test runner writes screenshots to the temporary `previews` directory. There 
 
 ## Earlier release file inventory
 
-For this upgrade’s exact file list, see [the project status](../CODEX_PROGRESS.md).
+See the [numbering and account migration guide](registers.md) before deployment.
 
 | Area | Changed or added files |
 | --- | --- |
