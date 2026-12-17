@@ -654,6 +654,12 @@ function changePage(step) {
   (target.disabled ? $(".pager button:enabled") : target)?.focus({ preventScroll: true });
 }
 const actions = {
+  sharePatient:async id=>{
+    if(me.role!=="admin") return;
+    if(!preview && !await ask("Confirm the patient agrees to share this record. Anyone with this QR can see their details and medical history for 10 minutes. Show it only to this patient.")) return;
+    const {showPatientQR}=await import("./share.js");
+    await showPatientQR(id,model(),open);
+  },
   restoreDoctors:async()=>{if(me.role==="admin" && await ask("Add missing profiles from the eight-doctor directory? Existing profiles will be kept.")) await ensureDoctors(true);},
   retryServices,
   scan:()=>{if(canRead("patients")) scanPatient(open,viewPatient);},
@@ -749,7 +755,7 @@ function togglePreview(name,id) {
   document.querySelectorAll(`[data-act="${name}"]`).forEach(b=>b.setAttribute("aria-pressed",b.dataset.id===id));
   updateRows();
 }
-const previewActions=new Set(["scan","card","view","profile","doctor","prescription","invoice","receipt","layout","archiveTab","board","resetReport","close","print","logout","menu","find","dismiss","prev","next","clear"]);
+const previewActions=new Set(["sharePatient","scan","card","view","profile","doctor","prescription","invoice","receipt","layout","archiveTab","board","resetReport","close","print","logout","menu","find","dismiss","prev","next","clear"]);
 if(preview) {
   const sample=previewData();
   Object.assign(data,sample.data);

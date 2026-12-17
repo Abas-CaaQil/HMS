@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { today, shiftDay } from "../js/ui.js";
 import { dialNumber, stockFlags, dailyRevenue, nextOpening, freeTimes, queueOrder, queueChange } from "../js/domain.js";
 import { contact, patientDetail } from "../js/care.js";
+import { summary, seal, unseal } from "../js/share.js";
 import { patientIdFromCode } from "../js/scanner.js";
 import { projection, queueRows } from "../js/display.js";
 
@@ -17,6 +18,13 @@ for(const field of ["A100","Example Patient","555-0100","Example note","Example 
 assert.ok(!profile.includes("Unrelated note"));
 assert.ok(!patientDetail(patient,{...historyModel,canRead:()=>false}).includes("Example note"));
 delete globalThis.document;
+const copy=summary(patient.id,{...historyModel.data,patients:[{...patient,internal:"private"}],doctors:[],appointments:[],bills:[]});
+assert.ok(!JSON.stringify(copy).includes("Unrelated note"));
+assert.ok(!JSON.stringify(copy).includes("private"));
+const protectedCopy=await seal(copy);
+assert.deepEqual(await unseal(protectedCopy.secret,protectedCopy.sealed),JSON.parse(JSON.stringify(copy)));
+await assert.rejects(unseal("0".repeat(64),protectedCopy.sealed));
+console.log("OK patient QR field selection, encryption and decryption");
 
 const date = shiftDay(today(),1);
 const doctor = {id:"d1",departmentId:"dept",schedule:{days:[0,1,2,3,4,5,6],start:"09:00",end:"10:00",interval:30}};

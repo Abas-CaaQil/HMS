@@ -227,11 +227,12 @@ export function patientDetail(p, model) {
   const visits=events.filter(e=>e.c==="appointments");
   const doctors=[...new Set(events.filter(({row})=>row.status!=="Cancelled").map(({row})=>nameOf("doctors",row.doctorId)))];
   return `<div class="split patient-intro"${p.hospitalId?"":` data-awaiting-id="${esc(p.id)}"`}><div>${patientStatus(p)} <strong>${esc(p.hospitalId||"Pending ID")}</strong></div>
-    ${p.hospitalId?action("card","qr-code","Patient ID card","",p.id):""}</div>
+    ${p.hospitalId?action("card","qr-code","Staff ID lookup","",p.id):""}</div>
     <dl>${SCHEMA.patients.fields.map(f => `<div><dt>${f.label}</dt><dd>${f.key==="phone"?contact(p):esc(p[f.key]??"—")}</dd></div>`).join("")}
     <div><dt>Registered</dt><dd>${p.registered?dateLabel(p.registered):"—"}</dd></div>
     ${doctors.length?`<div><dt>Care team</dt><dd translate="no">${esc(doctors.join(", "))}</dd></div>`:""}</dl>
     <div class="actions patient-tools">
+      ${p.hospitalId && model.me?.role==="admin"?action("sharePatient","qr-code","Patient QR · 10 min","primary",p.id):""}
       ${!p.archived && model.canWrite("appointments")?action("bookPatient","calendar-plus","Book appointment","primary",p.id):""}
       ${!p.archived && model.canWrite("records")?action("note","clipboard-plus","Add medical record","",p.id):""}
     </div>

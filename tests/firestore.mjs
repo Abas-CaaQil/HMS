@@ -1,3 +1,4 @@
+import { serverTimestamp } from "firebase/firestore";
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
 import { doc, getDoc, setDoc, getDocs, collection, query, where, orderBy, limit, updateDoc, deleteDoc, setLogLevel } from "firebase/firestore";
 import { strict as assert } from "node:assert";
@@ -38,6 +39,20 @@ try {
   const connections=Object.fromEntries(roles.map(role=>[role,env.authenticatedContext(role,{email:role+"@example.invalid",email_verified:true}).firestore()]));
   const {admin,staff,doctor:clinician,cashier,receptionist} = connections;
   const anon=env.unauthenticatedContext().firestore();
+  const token="c".repeat(48), share=db=>doc(db,"patientShares",token);
+  const payload={sealed:"fictional encrypted copy",created:serverTimestamp()};
+  await assertFails(setDoc(share(anon),payload));
+  await assertFails(setDoc(share(staff),payload));
+  await assertFails(setDoc(share(admin),{...payload,name:"Extra"}));
+  await assertSucceeds(setDoc(share(admin),payload));
+  await assertSucceeds(getDoc(share(anon)));
+  await assertFails(getDocs(collection(anon,"patientShares")));
+  await assertFails(setDoc(share(admin),payload));
+  await assertFails(deleteDoc(share(anon)));
+  await assertSucceeds(deleteDoc(share(admin)));
+  await env.withSecurityRulesDisabled(ctx=>setDoc(share(ctx.firestore()),{sealed:"old",created:new Date(0)}));
+  await assertFails(getDoc(share(anon)));
+  console.log("OK patient QR expiry, revocation and individual reads");
   // These are the three optional reads that can trigger a setup warning.
   for (const [role,db] of Object.entries(connections)) {
     const feed=getDocs(query(collection(db,"activity"),orderBy("at","desc"),limit(100)));

@@ -95,6 +95,15 @@ service cloud.firestore {
       allow create, update: if admin() && request.resource.data.policy in ['first','boost']
         && request.resource.data.keys().hasOnly(['policy','eventId']) && logged('settings','queue');
     }
+    // Only individual, short-lived encrypted copies can be fetched without staff access.
+    match /patientShares/{token} {
+      allow create: if admin() && token.matches('[a-f0-9]{48}')
+        && request.resource.data.keys().hasOnly(['sealed','created'])
+        && request.resource.data.sealed is string && request.resource.data.sealed.size() <= 900000
+        && request.resource.data.created == request.time;
+      allow get: if request.time < resource.data.created + duration.value(10,'m');
+      allow delete: if admin();
+    }
     match /patients/{id} {
       allow read: if front() || role(['cashier']) || (role(['doctor']) && profile().doctorId != ''
         && profile().doctorId in resource.data.assignedDoctors);
