@@ -95,7 +95,7 @@
     "Your role does not allow this action.":"Doorkaagu ma oggola tallaabadan.","This doctor already has an appointment at that time.":"Dhakhtarku waqtigan ballan ayuu leeyahay.",
     "Choose an available date and time.":"Dooro taariikh iyo waqti bannaan.","The new passwords do not match.":"Labada fure isma waafaqaan.",
     "Staff access":"Gelitaanka shaqaalaha","Manage staff logins and assigned roles.":"Maamul akoonnada iyo doorarka shaqaalaha.",
-    "Duties":"Waajibaadka","Add account":"Ku dar akoon",
+    "No staff login required":"Looma baahna gelitaanka shaqaalaha","Book an appointment":"Qabso ballan","Duties":"Waajibaadka","Add account":"Ku dar akoon",
     "Manage accounts, doctors, departments, reports and backups.":"Maamul akoonnada, dhakhaatiirta, waaxyaha, warbixinnada iyo kaydka.",
     "Review assigned patients, run consultations and write clinical notes.":"Eeg bukaannada laguu xilsaaray, baar oo qor xogta caafimaadka.",
     "Register patients, schedule appointments, manage check-ins and collect payments.":"Diiwaangeli bukaannada, qorshee ballamaha, maamul soo gelitaanka oo qaado lacagaha.",

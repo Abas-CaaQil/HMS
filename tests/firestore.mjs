@@ -1,4 +1,4 @@
-import { serverTimestamp } from "firebase/firestore";
+import { serverTimestamp,writeBatch,Timestamp } from "firebase/firestore";
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
 import { doc, getDoc, setDoc, getDocs, collection, query, where, orderBy, limit, updateDoc, deleteDoc, setLogLevel } from "firebase/firestore";
 import { strict as assert } from "node:assert";
@@ -112,11 +112,12 @@ try {
   const changed=env.authenticatedContext("owner",{email:"other@example.invalid",email_verified:true}).firestore();
   await assertFails(getDocs(collection(changed,"users")));
   console.log("OK protected administrator profile, email binding and role restrictions");
-  for(const role of ["cashier","receptionist","unknown"]) {
+  for(const role of ["receptionist","unknown"]) {
     await assert.rejects(adminOps.saveEntity("users","newAccount",{role},"Login created",true));
   }
   await adminOps.saveEntity("users","newAccount",{role:"staff"},"Login created",true);
   await assert.rejects(adminOps.saveEntity("users","newAccount",{role:"doctor",doctorId:"missing"}));
+  await adminOps.saveEntity("users","newAccount",{role:"cashier"});
   await adminOps.saveEntity("users","newAccount",{role:"doctor",doctorId:"d1"});
   await adminOps.saveEntity("users","newAccount",{role:"admin",doctorId:""});
   for(const db of [staff,clinician]) {
@@ -126,8 +127,9 @@ try {
     await assertFails(deleteDoc(doc(db,"appointments","other")));
   }
   await assertFails(getDocs(collection(clinician,"bills")));
-  await assertSucceeds(getDocs(collection(staff,"bills")));
-  console.log("OK three assignable roles and distinct operational permissions");
+  await assertFails(getDocs(collection(staff,"bills")));
+  await assertSucceeds(getDocs(collection(cashier,"bills")));
+  console.log("OK four assignable roles and distinct operational permissions");
   globalThis.testOps=adminOps;
   const flow=(await read("js/workflow.js")).replace("./ui.js",ui)
     .replace('await import("./firebase.js")','({db:globalThis.mhcConnections.admin,auth:{currentUser:{uid:"admin"}}})')
@@ -248,12 +250,46 @@ try {
   await ops.adjustStock("med1",-2);
   await assert.rejects(ops.adjustStock("med1",-4));
   assert.equal((await getDoc(doc(admin,"medicines","med1"))).data().quantity,2);
-  await ops.saveEntity("bills","bill1",{total:50,paid:0},"Created",true);
-  await ops.recordPayment("bill1",30,"Cash");
-  await assert.rejects(ops.recordPayment("bill1",0.005,"Cash"));
-  await assert.rejects(ops.recordPayment("bill1",30,"Cash"));
+  const till=await subject("cashier");
+  await till.saveEntity("bills","bill1",{total:50,paid:0},"Created",true);
+  await till.recordPayment("bill1",30,"Cash");
+  await assert.rejects(till.recordPayment("bill1",0.005,"Cash"));
+  await assert.rejects(till.recordPayment("bill1",30,"Cash"));
   await docOps.saveEntity("records","r1",{lab:"Demo",prescription:"Demo"},"Edited");
   assert.equal((await getDoc(doc(admin,"records","r1"))).data().lab,"Demo");
+  const onlineDay=shiftDay(today(),21), refKey="f".repeat(40);
+  const online={...visit,date:onlineDay,time:"08:30"};
+  await setDoc(doc(admin,"onlineDoctors","d1"),{name:"Example",schedule:doctor.schedule,onLeave:false});
+  await adminOps.saveEntity("doctors","d1",{onLeave:true,phone:"private",schedule:doctor.schedule});
+  const publicDoc=doc(anon,"onlineDoctors","d1");
+  assert.equal((await getDoc(publicDoc)).data().onLeave,true);
+  assert.equal((await getDoc(publicDoc)).data().phone,undefined);
+  await adminOps.saveEntity("doctors","d1",{onLeave:false});
+  function send(key,overrides={}){
+    const b=writeBatch(anon);
+    b.set(doc(anon,"onlineRequests",key),{doctorId:"d1",name:"Example",phone:"+252611111111",reason:"Consultation",
+      date:onlineDay,time:online.time,created:serverTimestamp(),start:Timestamp.fromDate(new Date(onlineDay+"T08:30:00+03:00")),status:"Pending",...overrides});
+    b.set(doc(anon,"onlineTickets",key),{status:"Pending",created:serverTimestamp()});
+    b.set(doc(anon,"onlineThrottle","d1"),{key,at:serverTimestamp()});
+    return b.commit();
+  }
+  await assertFails(send(refKey,{extra:"invalid"}));
+  await assertSucceeds(send(refKey));
+  await assertFails(send("a".repeat(40)));
+  await assertFails(getDocs(collection(anon,"onlineTickets")));
+  for(const db of [anon,cashier,clinician])await assertFails(getDoc(doc(db,"onlineRequests",refKey)));
+  await assertSucceeds(getDoc(doc(staff,"onlineRequests",refKey)));
+  await ops.saveVisit(model,null,online,"save",{},refKey);
+  await assert.rejects(ops.declineBooking(refKey));
+  const ticket=doc(anon,"onlineTickets",refKey);
+  assert.equal((await getDoc(ticket)).data().status,"Confirmed");
+  const busy=doc(anon,"onlineBusy",slotKey(online));
+  assert.equal((await getDoc(busy)).data().time,online.time);
+  const appt=(await getDoc(doc(admin,"appointmentSlots",slotKey(online)))).data().visit;
+  await ops.saveVisit(model,appt,{status:"Cancelled"},"save",(await getDoc(doc(staff,"appointments",appt))).data());
+  assert.equal((await getDoc(ticket)).data().status,"Cancelled");
+  assert.equal((await getDoc(busy)).exists(),false);
+  console.log("OK private requests, public tickets, burst limits, approval and cancellation");
   const logs=await getDocs(collection(admin,"activity"));
   assert(logs.size>=11);
   await assertFails(updateDoc(logs.docs[0].ref,{action:"Changed"}));

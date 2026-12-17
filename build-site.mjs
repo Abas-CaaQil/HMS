@@ -8,7 +8,7 @@ if(!/^https:$/.test(url.protocol)||url.username||url.password||url.hash||url.sea
 if(!/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(projectId)||projectId==="hospital-e5"||authDomain!==projectId+".firebaseapp.com"||!apiKey||!appId)throw Error("Supply a separate Firebase web configuration.");
 const target=resolve(process.argv[3]);
 await mkdir(target);
-for(const name of ["index.html","app.html","board.html","offline.html","patient.html","manifest.webmanifest","sw.js","assets","css","images","js"])await cp(name,join(target,name),{recursive:true});
+for(const name of ["index.html","book.html","app.html","board.html","offline.html","patient.html","manifest.webmanifest","sw.js","assets","css","images","js"])await cp(name,join(target,name),{recursive:true});
 const path=join(target,"js","firebase.js");
 const firebase=await readFile(path,"utf8");
 const output=firebase.replace(/const config = \{[\s\S]*?\};/,()=>"const config = "+JSON.stringify({projectId,apiKey,appId,authDomain,messagingSenderId,storageBucket})+";");

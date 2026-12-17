@@ -131,3 +131,12 @@ body:has(.page,.signin)::before {display:none}
   .hero .photo-label {inset:10px auto auto 10px}
   .hero h2,.hero .date,.hero .demo-marker,.hero .hero-actions {max-width:100%}
 }
+
+.login a.patient-entry{display:flex;gap:14px;align-items:center;margin:14px 0 20px;padding:14px 18px;color:#fff;background:linear-gradient(115deg,#123e85,#036b86);border-radius:15px;text-decoration:none;font-weight:700;box-shadow:0 8px 20px #10387621}
+.login a.patient-entry:hover{filter:brightness(1.1)}
+.patient-entry small{display:block;font-weight:450;color:#d8f6ff;margin-top:3px}
+.patient-entry svg:last-child{margin-left:auto}
+.request-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.request-grid article{padding:20px;display:grid;gap:10px;overflow-wrap:anywhere}
+.request-grid .actions{flex-wrap:wrap}
+.request-grid a{color:var(--blue);font-weight:650}

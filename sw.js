@@ -1,6 +1,6 @@
 // Only public application files enter this cache. Firestore, Auth and QR links stay out.
 const prefix = "mhc-shell-" + new URL(self.registration.scope).pathname + "-";
-const version = prefix + "17";
+const version = prefix + "18";
 const assets = [
   "js/coming-soon.js","images/mhc-entrance.webp","images/mhc-reception.webp","images/mhc-garden.webp",
   "offline.html","images/pulse.svg","css/identity.css","css/suite.css","css/style.css","css/workspace.css","css/responsive.css","css/clinical.css",
@@ -18,7 +18,7 @@ self.addEventListener("fetch",event=>{
   const request=event.request;
   if(request.method!=="GET" || !request.url.startsWith(self.registration.scope)) return;
   if(request.mode==="navigate") {
-    event.respondWith(fetch(request).catch(()=>caches.open(version).then(cache=>cache.match(assets[0]))));
+    event.respondWith(fetch(request).catch(()=>caches.open(version).then(cache=>cache.match(new URL("offline.html",self.registration.scope).href))));
   } else if(assets.includes(request.url)){
     event.respondWith(caches.open(version).then(async cache=>{
       const cached=await cache.match(request);

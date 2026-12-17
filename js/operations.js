@@ -73,6 +73,30 @@ export function numberExisting(area,id) {
 
 export function saveEntity(area, id, values, action = id ? "Edited" : "Created", replace = false) {
   const target = id ? doc(db,area,id) : doc(collection(db,area));
+  // Keep public availability current without copying any private profile fields.
+  if(area==="doctors" && id) {
+    return tracked(target,action,()=>runTransaction(db,async tx=>{
+      const listing=doc(db,"onlineDoctors",id);
+      const published=(await tx.get(listing)).exists();
+      const eventId=audit(tx,action,target);
+      if(values===null){
+        if(published)tx.delete(listing);
+        tx.delete(target);
+        return;
+      }
+      if(replace)tx.set(target,{...values,eventId});
+      else tx.update(target,{...values,eventId});
+      if(published && (values.schedule || replace || "onLeave" in values)){
+        const fields={};
+        if(values.schedule || replace){
+          const {start,end,days,interval}=schedule(values);
+          fields.schedule={start,end,days,interval};
+        }
+        if(replace || "onLeave" in values)fields.onLeave=!!values.onLeave;
+        tx.update(listing,fields);
+      }
+    }));
+  }
   if(area==="patients" && values && (!id || replace)) {
     return tracked(target,action,()=>registerTransaction(async tx=>{
       const old=id?(await tx.get(target)).data():null;
@@ -92,6 +116,13 @@ export function saveEntity(area, id, values, action = id ? "Edited" : "Created",
     else batch.update(target,{...values,eventId});
     await batch.commit();
   });
+}
+
+export function declineBooking(key) {
+  const batch=writeBatch(db);
+  batch.update(doc(db,"onlineRequests",key),{status:"Declined",resolved:serverTimestamp()});
+  batch.update(doc(db,"onlineTickets",key),{status:"Declined"});
+  return batch.commit();
 }
 
 export async function adjustStock(id, delta) {
@@ -147,7 +178,7 @@ async function readCareChanges(tx,target,old,next,requireActive) {
 
 // Every writer (including restore, cancellation and inline status changes) uses the
 // same deterministic slot document. Read both locks before making any writes.
-export async function saveVisit(model, id, changes, command = "save", expected) {
+export async function saveVisit(model, id, changes, command = "save", expected, requestKey) {
   const target = id ? doc(db,"appointments",id) : doc(collection(db,"appointments"));
   const snapshot = expected ?? model.data.appointments.find(a => a.id === id);
   const restoring = command === "restore";
@@ -155,6 +186,11 @@ export async function saveVisit(model, id, changes, command = "save", expected) 
     : command === "delete" ? "Appointment deleted" : restoring ? "Appointment restored" :
     changes?.status === "Cancelled" ? "Appointment cancelled" : id ? "Appointment updated" : "Appointment booked");
   return tracked(target,operation,() => registerTransaction(async tx => {
+    if(requestKey) {
+      const pending=(await tx.get(doc(db,"onlineRequests",requestKey))).data();
+      if(id || pending?.status!=="Pending" || pending.doctorId!==changes.doctorId)
+        throw Error("Request changed. Check the doctor and refresh the inbox.");
+    }
     const old = id ? (await tx.get(target)).data() : null;
     if (id && !restoring && (!old || !snapshot || old.eventId !== snapshot.eventId))
       throw Error("This visit changed. Refresh the queue and try again.");
@@ -209,6 +245,20 @@ export async function saveVisit(model, id, changes, command = "save", expected) 
     }
     if (prior?.visit === target.id) tx.delete(slot(before));
     if (after && !occupied && !clinical) tx.set(slot(after),{visit:target.id});
+    if(!clinical && before!==after){
+      if(prior?.visit===target.id) tx.delete(doc(db,"onlineBusy",before));
+      if(after) tx.set(doc(db,"onlineBusy",after),{
+        doctorId:next.doctorId,date:next.date,time:next.time,durationMinutes:next.durationMinutes||30
+      });
+    }
+    if(requestKey){
+      next.bookingKey=requestKey;
+      tx.update(doc(db,"onlineRequests",requestKey),{status:"Confirmed",resolved:serverTimestamp()});
+    }
+    if(!clinical && (requestKey || old?.bookingKey) && (before!==after || removing)){
+      tx.update(doc(db,"onlineTickets",requestKey||old.bookingKey),after?
+        {status:"Confirmed",date:next.date,time:next.time}:{status:"Cancelled",date:"",time:""});
+    }
     const eventId = audit(tx,operation,target);
     if (removing) tx.delete(target);
     else tx.set(target,{...next,eventId});

@@ -5,9 +5,9 @@ import {advance,remaining} from "../js/workflow.js";
 import {today,shiftDay} from "../js/ui.js";
 import {ROLES,roleGroup,SCHEMA} from "../js/schema.js";
 import {workspace} from "../js/insights.js";
-assert.deepEqual(ROLES,["admin","doctor","staff"]);
+assert.deepEqual(ROLES,["admin","doctor","staff","cashier"]);
 for(const role of ROLES) assert.equal(roleGroup(role),role);
-for(const role of ["cashier","receptionist"]) assert.equal(roleGroup(role),"staff");
+for(const role of ["receptionist"]) assert.equal(roleGroup(role),"staff");
 assert.equal(roleGroup("unknown"),null);
 assert(!SCHEMA.records.read.includes("staff"));
 assert(!SCHEMA.bills.read.includes("doctor"));
@@ -17,7 +17,7 @@ for(const role of ROLES) {
   const strip=workspace({me:{role}});
   assert.equal(strip.includes('href="#accounts"'),role==="admin");
   assert.equal(strip.includes('href="#records"'),role==="doctor");
-  assert.equal(strip.includes('href="#bills"'),role==="staff");
+  assert.equal(strip.includes('href="#bills"'),role==="cashier");
 }
 console.log("OK role labels, duties and dashboard shortcuts");
 const sample={type:"records",notes:"Fictional only",rows:[{phone:"555-0100"}]};

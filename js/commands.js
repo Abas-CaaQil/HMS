@@ -134,24 +134,24 @@ export function workspaceActions({addAccount,loginFields,model,find,open,ask,edi
     if(me.role!=="admin") return;
     const user=id && accounts.find(a=>a.id===id);
     if(id && (!user || user.role==="admin")) return;
+    const choices=user ? ROLES : initial==="doctor" ? ["doctor"] : ["staff","cashier"];
     const selected=user ? roleGroup(user.role) : initial;
     const doctors=data.doctors.filter(d=>!accounts.some(a=>a.id!==id && a.doctorId===d.id));
-    open(user?"Change role":"Add account",`
+    open(user?"Change role":initial==="doctor"?"Create doctor login":"Add staff login",`
       ${user?`<p class="wide" translate="no">${esc(user.name)}</p>`:""}
       <label class="wide">Role<select name="role" required>
-      ${ROLES.map(r=>`<option value="${r}" ${r===selected?"selected":""}>${roleName(r)}</option>`).join("")}</select></label>
+      ${choices.map(r=>`<option value="${r}" ${r===selected?"selected":""}>${roleName(r)}</option>`).join("")}</select></label>
       <small class="wide" data-duties aria-live="polite"></small>
       <label class="wide">Doctor profile<select name="doctorId" required><option value="">Choose…</option>
       ${doctors.map(d=>`<option translate="no" value="${esc(d.id)}" ${user?.doctorId===d.id?"selected":""}>${esc(d.name)}</option>`).join("")}</select></label>
       ${user?"":`<label class="wide">Full name<input name="name" required></label>${loginFields}`}`,
       async ({role,doctorId,name,email,password})=>{
-        if(!ROLES.includes(role) || model().me.role!=="admin") throw Error("Role unchanged.");
+        if(!choices.includes(role) || model().me.role!=="admin") throw Error("Role unchanged.");
         const doctor=role==="doctor" && doctors.find(d=>d.id===doctorId);
         if(role==="doctor" && !doctor) throw Error("Select a doctor profile.");
         if(doctor && model().accounts.some(a=>a.id!==id && a.doctorId===doctorId)) throw Error("This doctor already has a login.");
         if(role==="admin" && !await ask("Grant this account full administrative access?")) throw Error("Role unchanged.");
-        if(user && role==="staff" && user.role!=="staff" && roleGroup(user.role)==="staff"
-          && !await ask("Allow both patient registration and billing for this account?")) throw Error("Role unchanged.");
+
         const profile={role,doctorId:doctor?doctorId:""};
         if(user) return saveEntity("users",id,profile,"Role updated");
         const fullName=doctor?doctor.name:name.trim();

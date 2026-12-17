@@ -5,6 +5,7 @@ export function notices(m){
   const rows=[],add=(page,count,title)=>{if(count)rows.push({page,count,title});};
   const count=(rows,fn)=>rows.filter(fn).length;
   const {data:d,ops}=m;
+  if(m.requests) add("requests",m.requests.filter(r=>r.status==="Pending").length,"Booking requests");
   if(m.canRead("appointments"))add("queue",count(d.appointments,a=>a.stage==="Waiting"&&a.status==="Scheduled"),"Waiting for consultation");
   if(m.canRead("medicines"))add("medicines",count(d.medicines,x=>stockFlags(x).length),"Stock alerts");
   if(m.canRead("bills"))add("bills",count(d.bills,x=>x.paid<x.total),"Unpaid balances");
@@ -32,7 +33,7 @@ export function workspace(m){
     doctor:[["queue","My queue"],["records","Clinical notes"],["appointments","Schedule"]],
     receptionist:[["patients","Directory"],["queue","Check-ins"],["appointments","Schedule"]],
     cashier:[["bills","Balances"],["reports","Reconciliation"]],
-    staff:[["patients","Patients"],["appointments","Appointments"],["queue","Check-ins"],["bills","Billing"]]};
+    staff:[["patients","Patients"],["appointments","Appointments"],["queue","Check-ins"],["requests","Booking requests"]]};
   return `<div class="workspace-strip"><strong>${roleName(m.me.role,m.me.superAdmin)} workspace</strong>
     <svg viewBox="0 0 168 32" aria-hidden="true"><path d="M0 17H35l6-7 7 7h17l7-15 9 28 8-18 6 5h20l6-6 6 6h41"/></svg>
     ${shortcuts[m.me.role].map(([key,title])=>`<a href="#${key}">${title}</a>`).join("")}

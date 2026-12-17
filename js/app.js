@@ -12,11 +12,11 @@ const { collection, doc, getDoc, onSnapshot, orderBy, limit, query:dbQuery, wher
 import { SCHEMA, LINKS, METHODS, roleGroup } from "./schema.js";
 import { sampleData, previewData } from "./sample.js";
 
-import { $, esc, money, today, dateLabel, avatar, roleName, icons, icon, button, table, empty, brand, badge } from "./ui.js";
+import { heading,action,$, esc, money, today, dateLabel, avatar, roleName, icons, icon, button, table, empty, brand, badge } from "./ui.js";
 import { dashboard, reports, backup, totals } from "./overview.js";
 import { directory, renderRows } from "./directory.js";
 
-const { saveEntity,saveVisit,recordPayment,logEvent } = preview ? {} : await import("./operations.js");
+const { declineBooking,saveEntity,saveVisit,recordPayment,logEvent } = preview ? {} : await import("./operations.js");
 import { doctorFields, doctorValues, setupPortraitPicker, portrait, profileAvatar, setupSlots, doctorProfile, patientDetail } from "./care.js";
 import { queuePage, settingsPage, activityPanel, inventoryStats } from "./workspace.js";
 import { slotKey, validateStock, shortId, dialNumber } from "./domain.js";
@@ -55,7 +55,8 @@ const defaultReport = () => ({from:"",to:"",search:""});
 let filters = defaultReport();
 const missing = new Map();
 let ops=preview?demoOps():null,chartDays=7;
-const serviceLabels = {careOps:"Care operations",activity:"Activity log",settings:"Queue priority",medicines:"Inventory"};
+let requests=[];
+const serviceLabels = {onlineRequests:"Booking requests",careOps:"Care operations",activity:"Activity log",settings:"Queue priority",medicines:"Inventory"};
 const patientLink = () => location.hash.startsWith("#patient/") ? location.hash : "";
 function updateServiceNotice() {
   const reasons = {
@@ -111,7 +112,7 @@ const canWrite = c => SCHEMA[c].write.includes(me.role);
 const find = (c, id) => indexes[c]?.get(id);
 const nameOf = (c, id) => find(c, id)?.name ?? "Unknown";
 let department = "", queueDay="", visitsOnline = false;
-const model = () => ({ data, accounts, me, ops, chartDays, nameOf, canRead, canWrite, policy, activity, department, missing,preview,queueDay:queueDay||today(),
+const model = () => ({ data, accounts, requests, me, ops, chartDays, nameOf, canRead, canWrite, policy, activity, department, missing,preview,queueDay:queueDay||today(),
   patientCode:id=>find("patients",id)?.hospitalId || "Pending ID",
   departmentName:a=>nameOf("departments",a.departmentId || find("doctors",a.doctorId)?.departmentId) });
 const board = presenter(()=>me && policy && canWrite("appointments") && visitsOnline && (preview || auth.currentUser)
@@ -206,6 +207,7 @@ function start() {
   nav = [["dashboard", "Dashboard", "layout-dashboard"],
     ...Object.keys(SCHEMA).filter(c => canRead(c) && (c !== "departments" || me.role === "admin"))
       .map(c => [c, SCHEMA[c].title, SCHEMA[c].icon])];
+  if(canWrite("appointments")) nav.push(["requests","Booking requests","calendar-clock"]);
   if (canRead("bills")) nav.push(["reports", "Reports", "chart-column"]);
   if (me.role === "admin") nav.push(["accounts", "Staff accounts", "id-card"], ["backup", "Backup", "database-backup"]);
   if (canRead("appointments")) nav.push(["queue","Patient queue","list-ordered"]);
@@ -215,7 +217,7 @@ function start() {
   }
   nav.push(["settings","Settings","settings"]);
   const groups = {
-    Workspace: ["dashboard", "patients", "appointments", "queue", "records"],
+    Workspace: ["dashboard", "patients", "appointments", "requests", "queue", "records"],
     Directory: ["doctors", "departments", "rx", "medicines"],
     Finance: ["bills","claim","reports"],
     Administration: ["accounts", "activity", "backup", "settings"]
@@ -271,6 +273,9 @@ function start() {
   if (me.role==="admin") watchService("activity",dbQuery(collection(db,"activity"),orderBy("at","desc"),limit(100)),
     snap=>{activity=snap ? snap.docs.map(d=>d.data()) : [];},
     ()=>{if (!waiting.size && ["activity","dashboard"].includes(view)) render();});
+  if(canWrite("appointments")) watchService("onlineRequests",dbQuery(collection(db,"onlineRequests"),where("status","==","Pending")),snap=>{
+    requests=snap?snap.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>a.start-b.start):[];
+  },()=>{if(!waiting.size){notify(model());if(view==="requests")render();}});
   if (canRead("appointments")) watchService("settings",doc(db,"settings","queue"),snap=>{
     // Only a successful read of a missing policy uses the default.
     policy = snap ? snap.data()?.policy || "first" : null;
@@ -399,6 +404,7 @@ function render() {
   else if(Object.hasOwn(units,view))main.innerHTML=unitPage(view,context);
   else if (view === "dashboard") main.innerHTML = dashboard(context, range);
   else if (view === "reports") main.innerHTML = reports(context,filters);
+  else if(view==="requests") main.innerHTML=requestInbox(context);
   else if (view === "queue") main.innerHTML = queuePage(context);
   else if (view === "activity") main.innerHTML = activityPanel(context);
   else if (view === "settings") main.innerHTML = settingsPage(context,preview?me.email:auth.currentUser.email);
@@ -480,7 +486,7 @@ function input(field, value) {
   return `<input ${attrs} type="${field.type}" ${limits} value="${esc(value)}">`;
 }
 
-function edit(c, id, initial = {}) {
+function edit(c, id, initial = {}, requestKey) {
   if (isPaused(c) || !canWrite(c)) return;
   const old = id ? find(c, id) : {};
   if (!old) return toast("This entry is no longer available.", true);
@@ -510,7 +516,15 @@ function edit(c, id, initial = {}) {
       if (f.type === "number") values[f.key] = Number(values[f.key]);
     }
     if (c === "appointments") {
-      const no=await saveVisit(model(),id,values,"save",old);
+      const request=requestKey && pendingRequest(requestKey);
+      if(request && !await ask("Have you verified the patient and agreed on "+values.date+" at "+values.time+" EAT?")) throw Error("Booking not confirmed.");
+      const no=await saveVisit(model(),id,values,"save",old,requestKey);
+      if(request && dialog.querySelector("[name=patientId]")){
+        const message="Mogadishu Health Cluster confirms your appointment on "+values.date+" at "+values.time+" EAT.";
+        const link="https://wa.me/"+dialNumber(request.phone).slice(1)+"?text="+encodeURIComponent(message);
+        open("Booking confirmed",`<p>The patient’s tracking ticket has been updated.</p><p>Only send a message if you verified the number and the patient agreed to WhatsApp.</p>
+          <a class="primary" href="${esc(link)}" target="_blank" rel="noreferrer">Review WhatsApp confirmation ↗</a>`);
+      }
       return `${id?"Appointment updated":"Appointment booked"} · No. ${no} · ${values.date} · ${values.time} EAT`;
     }
     if(["patients","doctors"].includes(c)){
@@ -537,7 +551,18 @@ function edit(c, id, initial = {}) {
     if(c==="patients" && !id) return "Patient registered · "+registered;
   });
   if(["patients","doctors"].includes(c)) $("#dialog [name=phone]").oninput=()=>{$("#dialog [name=verifyPhone]").checked=false;};
-  if(c==="appointments") setupSlots(old,model());
+  if(c==="appointments") {
+    setupSlots(old,model());
+    if(requestKey){
+      const fields=dialog.querySelector("form").elements;
+      fields.time.value=initial.time;
+      fields.time.onchange?.();
+      fields.patientId.required=true;
+      dialog.querySelector(".booking-summary").prepend(document.createTextNode("Confirm booking · "+nameOf("doctors",initial.doctorId)+" · "+initial.date+" "+initial.time));
+      fields.doctorId.closest("label").hidden=true;
+      $("#booking-department").closest("label").hidden=true;
+    }
+  }
   if(c==="doctors") setupPortraitPicker();
   if(c==="medicines" && id) $("#dialog [name=quantity]").readOnly = true;
 }
@@ -670,7 +695,69 @@ function changePage(step) {
   (target.disabled ? $(".pager button:enabled") : target)?.focus({ preventScroll: true });
 }
 const archive=archiveActions({open,model,edit,restore,log:()=>logEvent("Backup exported",doc(db,"settings","backup"))});
+function requestInbox({requests,missing}) {
+  const intro=heading("Booking requests","Verify the caller and patient ID before confirming. Agree on any time change with the patient.",
+    '<a class="primary" href="book.html" target="_blank" rel="noopener">Patient portal</a>'+
+    (me.role==="admin"?action("publishDoctor","globe","Online directory",""):""));
+  if(missing.has("onlineRequests")) return intro+empty("Booking service unavailable","cloud-off");
+  if(!requests.length) return intro+empty("No pending requests","calendar-check");
+  return intro+'<div class="request-grid">'+requests.map(r=>{
+    const duplicate=requests.some(x=>x!==r && x.phone===r.phone);
+    const matches=data.patients.filter(p=>dialNumber(p.phone)===r.phone);
+    const phone=dialNumber(r.phone);
+    return `<article class="panel">
+      <div class="split"><strong translate="no">${esc(r.name)}</strong><span class="badge amber">Pending</span></div>
+      <div>${esc(nameOf("doctors",r.doctorId))} · ${esc(r.reason)}</div>
+      <b>${esc(r.date)} · ${esc(r.time)} EAT</b>
+      <div><a href="tel:${phone}">${esc(phone)}</a> · <a href="https://wa.me/${phone.slice(1)}" target="_blank" rel="noreferrer">WhatsApp ↗</a></div>
+      <small>${duplicate?"Multiple requests from this number · ":""}${matches.length} matching patient numbers</small>
+      <div class="actions">${action("confirmOnline","calendar-check","Review & confirm","primary",r.id)}
+      ${action("registerOnline","user-plus","Register patient","",r.id)}
+      ${action("declineOnline","x","Decline","",r.id)}</div></article>`;
+  }).join("")+"</div>";
+}
+function pendingRequest(id) {
+  const row=requests.find(r=>r.id===id);
+  if(!canWrite("appointments") || !row) throw Error("Request no longer pending.");
+  return row;
+}
 const actions = {
+  publishDoctor:()=>{
+    if(me.role!=="admin")return;
+    open("Online directory",`<p class="wide">Publish a doctor's name, department, qualifications and hours with an AI portrait. Confirm permission before publishing.</p>
+      <label class="wide">Doctor<select required name="doctorId"><option value="">Choose…</option>
+      ${data.doctors.map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("")}</select></label>
+      <label class="wide">Visibility<select name="visibility"><option value="show">Publish or refresh listing</option><option value="hide">Remove from portal</option></select></label>`,
+      async ({doctorId,visibility})=>{
+        const {setDoc,deleteDoc}=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+        const ref=doc(db,"onlineDoctors",doctorId);
+        if(visibility==="hide")return deleteDoc(ref);
+        const d=find("doctors",doctorId);
+        const {schedule}=await import("./domain.js");
+        const {start,end,interval,days}=schedule(d);
+        return setDoc(ref,{name:d.name,specialty:d.specialty||"",department:nameOf("departments",d.departmentId)||"",
+          portrait:d.portrait||1,degree:d.degree||"",demo:!!(d.demo||d.directorySetup),onLeave:!!d.onLeave,schedule:{start,end,interval,days}});
+      });
+  },
+  registerOnline:async id=>{
+    const r=pendingRequest(id);
+    if(data.patients.some(p=>dialNumber(p.phone)===r.phone) && !await ask("This phone number is already registered. Create a separate patient?"))return;
+    edit("patients",null,{name:r.name,phone:r.phone});
+  },
+  confirmOnline:id=>{
+    const r=pendingRequest(id);
+    edit("appointments",null,{doctorId:r.doctorId,date:r.date,time:r.time,reason:r.reason},r.id);
+    const options=dialog.querySelector("[name=patientId]").options;
+    for(const option of options){
+      if(option.value && dialNumber(find("patients",option.value)?.phone)===r.phone)option.textContent="Matching phone · "+option.textContent;
+    }
+    dialog.querySelector(".booking-summary").append(document.createTextNode(r.name+" · "+r.phone));
+    dialog.querySelector("menu .primary").textContent="Confirm booking";
+  },
+  declineOnline:async id=>{
+    const row=pendingRequest(id);
+    if(await ask("Decline this appointment request?"))await declineBooking(row.id);
+  },
   ...taskActions({model,open,find,toast,ask}),
   brief:()=>localBrief(model(),open),
   alerts:()=>open("Operational alerts",inbox(model())),

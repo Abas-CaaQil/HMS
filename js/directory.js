@@ -15,7 +15,7 @@ const titles = {
   records: ["Medical history", "Review diagnoses and treatments by patient or clinician.", "Add record", "clipboard-plus"],
   bills: ["Billing overview", "Track charges, record payments and print receipts.", "Create bill", "plus"],
   medicines: ["Medicine inventory","Review low stock and batches expiring within 30 days.","Add medicine","package-plus"],
-  accounts: ["Staff access", "Manage staff logins and assigned roles.", "Add account", "user-plus"]
+  accounts: ["Staff access", "Manage staff logins and assigned roles.", "Add staff login", "user-plus"]
 };
 const filterFields = {
   patients: ["gender", "All genders", ["Female", "Male"]],
