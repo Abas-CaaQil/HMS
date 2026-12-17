@@ -92,7 +92,7 @@ export function activityPanel(model,compact = false) {
       `<span>${esc(a.area)}</span> ${recordLabel(a)}`,
       a.result==="failed"?'<span class="badge red">Failed</span>':'<span class="badge green">Saved</span>'];
   });
-    return `${compact?"":`<section class="panel unit-ward"><h3>Activity timeline</h3>
+    return `${compact?"":`${heading("Activity log","Latest 100 events · EAT")}<section class="panel unit-ward"><h3>Activity timeline</h3>
       <ol class="timeline">${rows.slice(0,8).map(([time,who,what,record,result])=>`<li><div class="split"><strong>${what}</strong>${result}</div>
       <p>${who} · ${record}</p><small>${esc(time)}</small></li>`).join("")}</ol></section>`}
       <section class="panel directory"><div class="split panel-head"><h3>Recent activity</h3>

@@ -4,9 +4,10 @@ import {esc,icon} from "./ui.js";
 const paused=new Set(["rx","medicines","claim"]);
 export const isPaused=key=>paused.has(key);
 
-export function comingSoon([,title,symbol]){
+const campus={rx:"reception",medicines:"entrance",claim:"garden"};
+export function comingSoon([key,title,symbol]){
   return `<section class="coming-soon" aria-labelledby="launch-title">
-    <img class="launch-campus" src="images/hospital-campus.webp" alt="" fetchpriority="high">
+    <img class="launch-campus" src="images/mhc-${campus[key]}.webp" alt="" fetchpriority="high">
     <div class="launch-content">
       <div class="launch-module">${icon(symbol)}<span>${esc(title)}</span></div>
       <h2 id="launch-title">Coming Soon</h2>

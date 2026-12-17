@@ -82,6 +82,7 @@ function welcome({ me, canWrite, data }) {
   return `<section class="hero">
     <img class="hero-photo" src="images/dashboard-team.webp" alt="" fetchpriority="high">
     <small class="photo-label">AI photo</small>
+    <strong class="hero-hospital" translate="no">Mogadishu Health Cluster</strong>
     <div class="date">${icon("calendar-days")}${dateText}</div>
     ${Object.values(data).some(rows=>rows.some(row=>row.demo))?'<small class="demo-marker">Fictional samples included</small>':""}
     <h2>${greeting}, <span translate="no">${esc(me.name || "team")}</span></h2>

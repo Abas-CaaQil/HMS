@@ -104,6 +104,24 @@ body:has(.page,.signin)::before {display:none}
 .hero .photo-label {position:absolute;bottom:10px;right:12px;background:#061e37bf;color:white;font-size:11px;padding:3px 8px;border-radius:12px}
 .hero h2,.hero .date,.hero .demo-marker {max-width:55%;color:white}
 .hero .date svg {color:inherit}
+@media screen {
+  .login .showcase{overflow:hidden;background:#082540}
+  .showcase::before,.showcase::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+  .showcase::before{background:url("../images/mhc-entrance.webp") right center/cover no-repeat;height:min(78%,59vw);mask-image:linear-gradient(black 74%,transparent)}
+  .showcase::after{background:linear-gradient(0deg,#082540 23%,#082540bc 43%,transparent 60%);backdrop-filter:blur(6px);mask-image:linear-gradient(0deg,black 39%,transparent 56%)}
+  body:has(#called) header::after,main:has(#intake)::before{
+    content:"";height:clamp(72px,7vw,124px);border-radius:14px;
+    background:url("../images/mhc-reception.webp") right 44%/cover;
+    mask-image:linear-gradient(90deg,transparent,black 45%);order:1;flex:1 1 220px;
+  }
+  body:has(#called) header time{order:2}
+  main:has(#intake)::before{width:min(90vw,520px);order:-1;height:130px;filter:blur(.4px)}
+}
+@media screen and (max-width:760px){
+  .showcase::before{height:100%;mask-image:none;background-position:right 47%}
+  body:has(#called) header::after{order:3;flex-basis:100%;height:74px}
+  .showcase::after{mask-image:linear-gradient(90deg,black,transparent 50%);background:#061d3644}
+}
 .hero .hero-actions {max-width:56%;flex-wrap:wrap}
 .hero .hero-actions:not(:has(button:not([hidden]))) {display:none}
 @media(max-width:620px){

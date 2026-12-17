@@ -1,5 +1,21 @@
 # Hospital campus
 
+The current pages use three built-in image generator photographs, encoded as WebP for delivery. The partial blur is applied in the browser. These are fictional architectural illustrations.
+
+## images/mhc-entrance.webp
+
+Make one landscape 16:9 photorealistic premium architectural photograph, a real-world hospital in coastal Somalia. A landmark main hospital entrance with curving white fins, soaring blue reflective glass windows and a warm timber cantilevered canopy, rich palms, fresh flowering bushes and lush old green tree canopy on the left. Bright morning blue sky and sunlight. Crucial focal point: a large, perfectly legible physical architectural sign in blue raised lettering mounted on the upper facade or wall. The sign must read exactly 'Mogadishu Health Cluster' (spelling MOGADISHU HEALTH CLUSTER) on ONE horizontal line with a small blue medical plus symbol to its left. Do not repeat. Position this sign in the right half of the frame, centered at x=70%, y=38%, spanning about 42 percent of the photograph width, fully visible with sufficient margins and facing the camera. Natural perspective, bright and clear. Left third framed by darker out-of-focus greenery. Wider shot, sophisticated color grading, authentic shadows, precise architectural details. No text other than that sign. No people, watermarks, logos, graphic design, collage or UI.
+
+## images/mhc-garden.webp
+
+Make one landscape 16:9 photorealistic premium architectural photograph, a real-world hospital in coastal Somalia. An elegant open-air garden courtyard of the same modern white and blue glass hospital campus, mature tropical shade trees, jacaranda flowers, palms, trimmed green garden and a curved stone footpath. Warm golden hour light across the white building with blue glass. Crucial focal point: a large, perfectly legible physical architectural sign in blue raised lettering mounted on the upper facade or wall. The sign must read exactly 'Mogadishu Health Cluster' (spelling MOGADISHU HEALTH CLUSTER) on ONE horizontal line with a small blue medical plus symbol to its left. Do not repeat. Position this sign in the right half of the frame, centered at x=70%, y=38%, spanning about 42 percent of the photograph width, fully visible with sufficient margins and facing the camera. Natural perspective, bright and clear. Left third framed by darker out-of-focus greenery. Wider shot, sophisticated color grading, authentic shadows, precise architectural details. No text other than that sign. No people, watermarks, logos, graphic design, collage or UI.
+
+## images/mhc-reception.webp
+
+Make one landscape 16:9 photorealistic premium architectural photograph, a real-world hospital in coastal Somalia. A luminous modern hospital reception atrium, floor to ceiling glass with tropical trees visible outside, wood-slat ceiling, marble reception counter, statement living green wall and a pale stone wall behind the counter carrying the hospital name. Soft daylight. Crucial focal point: a large, perfectly legible physical architectural sign in blue raised lettering mounted on the upper facade or wall. The sign must read exactly 'Mogadishu Health Cluster' (spelling MOGADISHU HEALTH CLUSTER) on ONE horizontal line with a small blue medical plus symbol to its left. Do not repeat. Position this sign in the right half of the frame, centered at x=70%, y=38%, spanning about 42 percent of the photograph width, fully visible with sufficient margins and facing the camera. Natural perspective, bright and clear. Left third framed by darker out-of-focus greenery. Wider shot, sophisticated color grading, authentic shadows, precise architectural details. No text other than that sign. No people, watermarks, logos, graphic design, collage or UI.
+
+## Original launch image
+
 The built-in image generator created this fictional hospital exterior for the shared launch screen. The site uses `images/hospital-campus.webp`.
 
 ## Generation prompt

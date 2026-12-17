@@ -13,7 +13,13 @@
     body{margin:0;background:#eef5f8;color:#112f48;font:16px/1.55 Inter,system-ui,sans-serif}
     main{max-width:680px;margin:auto;padding:clamp(18px,5vw,44px) 16px;overflow-wrap:anywhere}
     article,section{background:white;border:1px solid #dde8ee;border-radius:18px;padding:clamp(18px,4vw,32px);margin:14px 0}
-    article{margin:10vh auto 0;max-width:480px;box-shadow:0 14px 42px #12395a0d}
+    article{margin:3vh auto 0;max-width:480px;box-shadow:0 14px 42px #12395a0d}
+    @media screen{
+      main::before{content:"";display:block;width:100%;height:clamp(100px,23vw,156px);border-radius:18px;background:url("images/mhc-garden.webp") right 43%/cover}
+      main:has(article){max-width:512px}
+      main::after{content:"";position:absolute;top:clamp(18px,5vw,44px);left:16px;right:16px;height:clamp(100px,23vw,156px);border-radius:18px;backdrop-filter:blur(5px);mask-image:linear-gradient(90deg,black,transparent 48%);pointer-events:none}
+      main{position:relative}
+    }
     h1,h2{line-height:1.25;letter-spacing:-.03em}h1{font-size:27px}h2{font-size:19px;color:#08645e;margin:0 0 14px}
     button{background:#076862;color:white;border:0;border-radius:11px;padding:14px 18px;font:inherit;font-weight:650;cursor:pointer}
     button:disabled{opacity:.65}article button{width:100%}

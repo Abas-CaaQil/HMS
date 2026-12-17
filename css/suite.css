@@ -26,7 +26,7 @@
 .launch-back svg{width:18px;height:18px}
 .coming-soon .launch-back:hover{background:#e0f1ff;transform:translateY(-2px)}
 .coming-soon .launch-back:focus-visible{outline:3px solid #70eedd;outline-offset:4px}
-@keyframes campus-arrival{from{transform:scale(1.035)}to{transform:scale(1)}}
+@keyframes campus-arrival{from{opacity:.78}to{opacity:1}}
 @keyframes launch-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:680px),(max-aspect-ratio:4/5){
   .coming-soon{align-items:end;padding:clamp(20px,6vw,46px);min-height:clamp(475px,calc(100svh - 185px),840px)}
@@ -38,6 +38,59 @@
 @media(prefers-reduced-motion:reduce){
   .launch-campus,.launch-content{animation:none}
   .coming-soon .launch-back{transition:none;transform:none}
+}
+@media screen {
+  #main {--campus:url("../images/mhc-entrance.webp");--sign-y:48%}
+  #main:is([data-view=patients],[data-view=queue],[data-view=bills],[data-view=accounts],[data-view=settings]){
+    --campus:url("../images/mhc-reception.webp");--sign-y:44%;
+  }
+  #main:is([data-view=doctors],[data-view=records],[data-view=reports],[data-view=backup]){
+    --campus:url("../images/mhc-garden.webp");--sign-y:43%;
+  }
+  #main>.page-heading{margin:0;gap:12px;display:grid;grid-template-columns:minmax(0,1fr)}
+  #main>.page-heading>.actions{justify-content:flex-end;flex-wrap:wrap}
+  #main>.page-heading>.actions:not(:has(> :not([hidden]))){display:none}
+  #main>.page-heading>div:first-child{
+    display:grid;align-content:center;isolation:isolate;position:relative;overflow:hidden;
+    min-height:clamp(128px,12vw,195px);padding:22px 51% 22px 3%;
+    background:#0b2944 var(--campus) center var(--sign-y)/cover no-repeat;
+    border-radius:var(--radius);box-shadow:var(--shadow);
+  }
+  .page-heading>div:first-child::before,.coming-soon::after,.hero::before{
+    content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+    backdrop-filter:blur(6px);mask-image:linear-gradient(90deg,black 20%,transparent 50%);
+  }
+  .page-heading>div:first-child::before{background:linear-gradient(90deg,#062140fa,#092947be 69%,transparent);mask-image:linear-gradient(90deg,black 36%,transparent 52%)}
+  #main .page-heading h2 {color:white;letter-spacing:-.035em;font-size:clamp(23px,2.1vw,34px)}
+  #main .page-heading p {color:#edf6ff;line-height:1.45}
+  .hero-hospital{color:#b5f6ed;font-size:13px;letter-spacing:.035em}
+  .coming-soon .launch-campus{object-position:right 45%}
+  .coming-soon .launch-content{align-self:end}
+  .coming-soon #launch-title{font-size:clamp(34px,7.4cqw,96px)}
+  .coming-soon::before{background:linear-gradient(90deg,#061b35dc,transparent 60%),linear-gradient(0deg,#05182dbe,transparent 56%)}
+  .coming-soon::after{mask-image:linear-gradient(90deg,black 10%,transparent 48%)}
+}
+@media screen and (max-width:760px){
+  #main>.page-heading>div:first-child{
+    padding:102px 18px 16px;
+  }
+  .page-heading>div:first-child::before{
+    background:linear-gradient(0deg,#05223ffc 42%,transparent 76%);
+    mask-image:linear-gradient(0deg,black 44%,transparent 61%);
+  }
+  #main>.page-heading>div:first-child{background-size:135% auto;background-position:right calc(50% - 26px)}
+  #main .page-heading h2{font-size:22px}
+  #main .page-heading p{margin-top:3px}
+  .hero::before{mask-image:linear-gradient(90deg,black,transparent 32%)}
+}
+@media screen and (max-width:900px),screen and (max-aspect-ratio:4/5){
+  .coming-soon .launch-campus{height:74%;object-position:right 45%}
+  .coming-soon::before{background:linear-gradient(0deg,#071f38 27%,#071f38e8 41%,transparent 62%)}
+  .coming-soon::after{mask-image:linear-gradient(0deg,black 35%,transparent 58%)}
+  .coming-soon #launch-title{font-size:clamp(32px,12cqw,64px)}
+}
+@media screen and (max-width:520px){
+  .coming-soon .launch-campus{height:min(75%,100vw);mask-image:linear-gradient(black 66%,transparent)}
 }
 .workspace-strip,.ops-counts,.notice-link,.reconciliation form {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .workspace-strip{font-size:13px;gap:8px}
