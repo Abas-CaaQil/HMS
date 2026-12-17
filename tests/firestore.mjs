@@ -128,6 +128,9 @@ try {
   });
   await commitTask({id:"dispense",kind:"rx",label:"Example",patientId:"p1",recordId:"r1",status:"Pending"});
   const order=await task("dispense"),units={batchId:"test-batch",qty:2,batch:"B",medicine:"Example"};
+  await env.withSecurityRulesDisabled(ctx=>updateDoc(doc(ctx.firestore(),"medicines","test-batch"),{demo:true}));
+  await assert.rejects(commitTask(units,order,"Dispensed"),/batch changed/);
+  await env.withSecurityRulesDisabled(ctx=>updateDoc(doc(ctx.firestore(),"medicines","test-batch"),{demo:false}));
   await commitTask(units,order,"Dispensed");
   await assert.rejects(commitTask(units,order,"Dispensed"));
   assert.equal((await getDoc(doc(admin,"medicines","test-batch"))).data().quantity,2);

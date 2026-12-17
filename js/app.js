@@ -215,7 +215,7 @@ function start() {
   nav.push(["settings","Settings","settings"]);
   const groups = {
     Workspace: ["dashboard", "patients", "appointments", "queue", "records"],
-    Directory: ["doctors", "departments", "medicines"],
+    Directory: ["doctors", "departments", "rx", "medicines"],
     Finance: ["bills","claim","reports"],
     Administration: ["accounts", "activity", "backup", "settings"]
   };
@@ -803,7 +803,7 @@ function togglePreview(name,id) {
   document.querySelectorAll(`[data-act="${name}"]`).forEach(b=>b.setAttribute("aria-pressed",b.dataset.id===id));
   updateRows();
 }
-const previewActions=new Set(["brief","alerts","inspectTask","sharePatient","scan","card","view","profile","doctor","prescription","invoice","receipt","layout","archiveTab","board","resetReport","close","print","logout","menu","find","dismiss","prev","next","clear"]);
+const previewActions=new Set(["brief","alerts","inspectTask","sampleRx","sharePatient","scan","card","view","profile","doctor","prescription","invoice","receipt","layout","archiveTab","board","resetReport","close","print","logout","menu","find","dismiss","prev","next","clear"]);
 if(preview) {
   const sample=previewData();
   Object.assign(data,sample.data);

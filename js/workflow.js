@@ -49,9 +49,13 @@ export async function commitTask(input,prior,step) {
       next={...latest,history:[...latest.history,{actor,stamp,status:step,note:input.note}]};
     } else next=advance(latest,step,input,actor,stamp);
     const {kind,patientId}=next;
+    if(kind==="rx" && (!prior || step==="Dispensed")){
+      const patient=(await tx.get(doc(db,"patients",patientId))).data();
+      if(!patient || patient.archived || patient.demo) throw Error("An active hospital patient is required.");
+    }
     if(!prior && ["lab","rx"].includes(kind)){
       const record=(await tx.get(doc(db,"records",next.recordId))).data();
-      if(!record || record.patientId!==patientId || (kind==="rx" && record.prescription!==next.label))
+      if(!record || record.patientId!==patientId || (kind==="rx" && (record.demo || record.prescription!==next.label)))
         throw Error("The medical record changed. Reopen it.");
     }
     if(!prior && kind==="claim"){
@@ -80,7 +84,7 @@ export async function commitTask(input,prior,step) {
       const stock=doc(db,"medicines",input.batchId);
       const batch=(await tx.get(stock)).data();
       const record=(await tx.get(doc(db,"records",next.recordId))).data();
-      if(!record || record.patientId!==patientId || record.prescription!==next.label || !batch || batch.batch!==input.batch || batch.name!==input.medicine)
+      if(!record || record.demo || record.patientId!==patientId || record.prescription!==next.label || !batch || batch.demo || batch.batch!==input.batch || batch.name!==input.medicine)
         throw Error("Prescription or batch changed. Review it again.");
       const quantity=remaining(batch,input.qty);
       tx.update(stock,{quantity,eventId:audit(tx,"Dispensed",stock)});

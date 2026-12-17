@@ -4,6 +4,8 @@ Use fictional records for onboarding and acceptance tests. The public preview ru
 
 ## Scope
 
+- Pharmacy is an administrator pilot. The three read-only examples never change stock. A live prescription supports one inventory batch and one dispensing event per medical record. Staff must check the selected product and quantity manually. Partial fills and multiple products per prescription are unsupported.
+
 - The pilot keeps credential review and insurance screens restricted to administrators. Existing clinician, desk and cashier permissions are unchanged. Validate clinical responsibilities and segregation of duties before clinical rollout.
 - Record credential evidence only after checking the issuing authority. The review represents a hospital attestation. No external registry is contacted.
 - Payment reconciliation compares payments dated in the selected interval with a manually entered total. Claims are internal tracking entries. Filing, settlement and refunds with providers are external. A settlement reference does not post a second payment.

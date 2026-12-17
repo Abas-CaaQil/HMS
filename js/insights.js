@@ -8,6 +8,7 @@ export function notices(m){
   if(m.canRead("medicines"))add("medicines",count(d.medicines,x=>stockFlags(x).length),"Stock alerts");
   if(m.canRead("bills"))add("bills",count(d.bills,x=>x.paid<x.total),"Unpaid balances");
   if(ops){
+    add("rx",count(ops,r=>r.kind==="rx"&&r.status==="Pending"),"Pending prescriptions");
     add("claim",count(ops,r=>r.kind==="claim"&&r.status==="Denied"),"Denied claims");
   }
   return rows;
