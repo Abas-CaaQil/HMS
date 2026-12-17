@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import {lockFile,unlockFile} from "../js/vault.js";
+import {forecast,ledger} from "../js/insights.js";
+import {advance,remaining} from "../js/workflow.js";
+import {today,shiftDay} from "../js/ui.js";
+const sample={type:"records",notes:"Fictional only",rows:[{phone:"555-0100"}]};
+const encrypted=await lockFile(sample,"local test passphrase");
+assert(!JSON.stringify(encrypted).includes("555-0100"));
+assert.deepEqual(await unlockFile(encrypted,"local test passphrase"),sample);
+await assert.rejects(unlockFile(encrypted,"incorrect secret"));
+await assert.rejects(unlockFile({...encrypted,body:"AAAA"+encrypted.body.slice(4)},"local test passphrase"));
+assert.equal(forecast([]),null);
+assert.equal(forecast(Array.from({length:56},(_,i)=>({status:"Completed",date:shiftDay(today(),-i-1)}))),7);
+assert.equal(ledger([{date:"2026-01-01",payments:[{date:"2026-01-03",amount:5}]}],"2026-01-03","2026-01-03")[0].amount,5);
+assert.throws(()=>advance({kind:"bed",status:"Available"},"Cleaning",{}));
+assert.throws(()=>remaining({quantity:4,expiry:"2000-01-01"},1));
+assert.throws(()=>remaining({quantity:1,expiry:today()},2));
+console.log("OK encrypted recovery, wrong key, tampering, forecast, ledger, bed and stock checks");

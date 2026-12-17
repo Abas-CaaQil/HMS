@@ -18,6 +18,7 @@
   <script defer src="assets/jsQR.js"></script>
   <script defer src="js/brand.js"></script>
   <link rel="stylesheet" href="css/identity.css">
+  <link rel="stylesheet" href="css/suite.css">
 </head>
 <body class="locked">
   <div class="boot" role="status">
@@ -44,6 +45,7 @@
       <button class="finder" data-act="find" aria-label="Search patients, doctors and pages" aria-keyshortcuts="Control+k Meta+k">
         <i data-lucide="search"></i><span>Search workspace</span><kbd>Ctrl K</kbd>
       </button>
+      <button id="notices" class="icon" data-act="alerts" aria-label="Operational alerts" hidden><i data-lucide="bell"></i><span aria-live="polite"></span></button>
       <div class="preferences noprint">
         <button type="button" class="language" data-pref="language" aria-label="Switch language"><i data-lucide="languages"></i><span translate="no">SO</span></button>
         <button type="button" class="icon" data-pref="theme" aria-label="Dark mode"><i data-lucide="moon"></i></button>

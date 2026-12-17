@@ -46,6 +46,15 @@ try {
   await assertFails(setDoc(share(admin),{...payload,name:"Extra"}));
   await assertSucceeds(setDoc(share(admin),payload));
   await assertSucceeds(getDoc(share(anon)));
+  const request=db=>doc(db,"bookingRequests","e".repeat(48));
+  await assertSucceeds(setDoc(request(admin),{status:"Ready",patientId:"p1",created:serverTimestamp(),share:token}));
+  await assertFails(getDoc(request(anon)));
+  const requested={status:"Requested",date,period:"Morning"};
+  await assertFails(updateDoc(request(anon),{...requested,patientId:"other"}));
+  await assertSucceeds(updateDoc(request(anon),requested));
+  await assertFails(updateDoc(request(anon),{...requested,period:"Afternoon"}));
+  await assertFails(getDocs(collection(staff,"careOps")));
+  await assertFails(getDocs(collection(anon,"careOps")));
   await assertFails(getDocs(collection(anon,"patientShares")));
   await assertFails(setDoc(share(admin),payload));
   await assertFails(deleteDoc(share(anon)));
@@ -91,6 +100,38 @@ try {
   };
   const ops=await subject("staff"), other=await subject("receptionist"), docOps=await subject("doctor");
   const adminOps=await subject("admin");
+  globalThis.testOps=adminOps;
+  const flow=(await read("js/workflow.js")).replace("./ui.js",ui)
+    .replace('await import("./firebase.js")','({db:globalThis.mhcConnections.admin,auth:{currentUser:{uid:"admin"}}})')
+    .replace('await import("./operations.js")','globalThis.testOps')
+    .replace(/https:.*firebase-firestore.js/,import.meta.resolve("firebase/firestore"))
+    .replace('!navigator.onLine','false');
+  const {commitTask}=await import(moduleText(flow));
+  const task=async id=>({id,...(await getDoc(doc(admin,"careOps",id))).data()});
+  for(const id of ["left","right"])await commitTask({id,kind:"bed",status:"Available",label:id,ward:"One"});
+  const beds=await Promise.all(["left","right"].map(task));
+  const race=await Promise.allSettled(beds.map(b=>commitTask({patientId:"p1"},b,"Occupied")));
+  const win=race.findIndex(x=>x.status==="fulfilled");
+  if(win===-1)throw race[0].reason;
+  assert.equal(race.filter(r=>r.status==="fulfilled").length,1);
+  const bed=beds[win].id;
+  await commitTask({note:"Sample note"},await task(bed),"Nursing note");
+  await commitTask({note:"Sample discharge"},await task(bed),"Cleaning");
+  await commitTask({},await task(bed),"Available");
+  await commitTask({id:"test-order",kind:"lab",status:"Requested",recordId:"r1",label:"Sample test",patientId:"p1"});
+  for(const step of ["Collected","Result entered","Reviewed"])await commitTask({note:"Sample result"},await task("test-order"),step);
+  assert.match((await getDoc(doc(admin,"records","r1"))).data().lab,/Sample result/);
+  await env.withSecurityRulesDisabled(async ctx=>{
+    const db=ctx.firestore();
+    await updateDoc(doc(db,"records","r1"),{prescription:"Example"});
+    await setDoc(doc(db,"medicines","test-batch"),{batch:"B",name:"Example",threshold:1,quantity:4,expiry:date});
+  });
+  await commitTask({id:"dispense",kind:"rx",label:"Example",patientId:"p1",recordId:"r1",status:"Pending"});
+  const order=await task("dispense"),units={batchId:"test-batch",qty:2,batch:"B",medicine:"Example"};
+  await commitTask(units,order,"Dispensed");
+  await assert.rejects(commitTask(units,order,"Dispensed"));
+  assert.equal((await getDoc(doc(admin,"medicines","test-batch"))).data().quantity,2);
+  console.log("OK admission race, notes, discharge, reviewed results and single dispensing");
   const person={name:"Sample person",age:25};
   const issued=await Promise.all([ops.saveEntity("patients",null,person),other.saveEntity("patients",null,person)]);
   assert.deepEqual(issued.sort(),["A100","A101"]);

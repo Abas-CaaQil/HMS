@@ -1,3 +1,4 @@
+import {workspace,reconciliation,insight} from "./insights.js";
 import { STATUSES, METHODS } from "./schema.js";
 import { isLive, worksOn, availableNow, dailyRevenue, stockFlags, shortId } from "./domain.js";
 import { activityPanel } from "./workspace.js";
@@ -135,24 +136,26 @@ function upcoming({ data, nameOf,patientCode }) {
     ]), empty("No upcoming appointments", "calendar-check"))}</section>`;
 }
 
-function growth({data,canRead}) {
-  const labels = Array.from({length:7},(_,i)=>shiftDay(today(),i-6));
+function growth({data,canRead,chartDays=7}) {
+  const labels = Array.from({length:chartDays},(_,i)=>shiftDay(today(),i-chartDays+1));
   const series = [["New patients",data.patients.map(p=>p.registered),"#2563eb"]];
   if(canRead("appointments")) series.push(["Completed visits",data.appointments.filter(a=>a.status==="Completed").map(a=>a.date),"#0d9488"]);
   const points = series.map(([,dates])=>labels.map(day=>dates.filter(d=>d===day).length));
   const max = Math.max(...points.flat(),1);
-  return `<section class="panel chart growth"><div class="split"><h3>Patient activity</h3><small>Last 7 days</small></div>
+  return `<section class="panel chart growth"><div class="split"><h3>Patient activity</h3><select id="chart-days" aria-label="Comparison period">${[7,14,28].map(n=>`<option value="${n}" ${n===chartDays?"selected":""}>${n} days</option>`).join("")}</select></div>
     <div class="plot-key">${series.map(([label,,color],i)=>`<span style="--dot:${color}"><i></i><span>${label}</span> <b>${sum(points[i],x=>x)}</b></span>`).join("")}</div>
     <svg class="trend" viewBox="0 0 510 130" preserveAspectRatio="none" role="img" aria-label="Patient activity">
       <defs><linearGradient id="area" x2="0" y2="1"><stop stop-color="#3385ff" stop-opacity=".2"/><stop offset="1" stop-color="#3385ff" stop-opacity="0"/></linearGradient></defs>
       ${[10,45,80,115].map(y=>`<path d="M10 ${y} H500" stroke="var(--line)" stroke-dasharray="4 4"/>`).join("")}
       ${series.map(([label,,color],s)=>{
-        const pairs=points[s].map((n,i)=>[10+i*81.5,115-104*n/max]);
+        const pairs=points[s].map((n,i)=>[10+i*489/(chartDays-1),115-104*n/max]);
         return `<g stroke="${color}">${s===0?`<polygon points="10,116 ${pairs.join(" ")} 499,116" fill="url(#area)" stroke="none"/>`:""}
         <polyline points="${pairs.join(" ")}" stroke-width="3" stroke-linejoin="round" fill="none"/>
-        ${pairs.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="4" fill="var(--white)" stroke-width="2"><title>${labels[i]} · ${label} · ${points[s][i]}</title></circle>`).join("")}</g>`;
+        ${pairs.map(([x,y],i)=>`<circle tabindex="0" data-point="${esc(labels[i]+' · '+label+' · '+points[s][i])}" aria-label="${esc(labels[i]+' · '+label+' · '+points[s][i])}" cx="${x}" cy="${y}" r="4" fill="var(--white)" stroke-width="2"><title>${labels[i]} · ${label} · ${points[s][i]}</title></circle>`).join("")}</g>`;
       }).join("")}</svg>
-    <div class="ticks">${labels.map(day=>`<small>${day.slice(-2)}</small>`).join("")}</div>
+    <div class="ticks">${labels.filter((_,i)=>i%Math.ceil(chartDays/7)===0).map(day=>`<small>${day.slice(-2)}</small>`).join("")}</div>
+    <output aria-live="polite">Hover or focus a point for details</output>
+    <small>Previous ${chartDays} days · ${series.map(([name,dates])=>name+" "+dates.filter(d=>d>=shiftDay(labels[0],-chartDays)&&d<labels[0]).length).join(" · ")}</small>
     <details><summary>Daily totals</summary>${table(["Date",...series.map(s=>s[0])],labels.map((day,i)=>[dateLabel(day),...points.map(p=>p[i])]))}</details>
     <small>Only dated registrations are counted.</small></section>`;
 }
@@ -198,9 +201,9 @@ export function dashboard(model, range) {
       const n=live.filter(a=>a.stage===stage).length;
       return `<div><b>${n}</b><span>${stage}</span><div><i style="background:${["#e7a12a","#8057cf","#0d9488"][i]};width:${100*n/Math.max(live.length,1)}%"></i></div></div>`;
     }).join("")}</div><small>${current.filter(a=>a.status==="Completed").length} <span>Completed today</span> · ${current.length} <span>Today's visits</span></small></section>` : "";
-  return `${welcome(model)}<div class="stats metrics">${stats.join("")}</div>
+  return `${welcome(model)}${workspace(model)}<div class="stats metrics">${stats.join("")}</div>
     ${alerts.length?`<a class="warning-line" href="#medicines">${icon("triangle-alert")} ${alerts.length} <span>inventory batches need attention</span>${icon("arrow-right")}</a>`:""}
-    <div class="charts">${growth(model)}${queue || paymentChart(data.bills)}</div>
+    <div class="charts">${growth(model)}${queue || paymentChart(data.bills)}</div>${insight(model)}
     <div class="charts">${visits?todaySchedule(model):revenueTrend(data.bills)}${recentPatients(model)}</div>
     ${visits?upcoming(model)+`<div class="charts">${week(data.appointments,range)}${ring("Appointment status",byStatus(data.appointments),"Appointments")}</div>`:""}
     <div class="charts">${billing && visits ? paymentChart(data.bills):departments(model,data.appointments)}
@@ -234,17 +237,17 @@ export function reports(model, filters) {
     ${totals(data.bills)}<div class="reports">
       ${pairs("Received by payment method", "Method", "Amount", byMethod(data.bills).map(([m, v]) => [m, money(v)]))}
       ${canRead("appointments") ? pairs("Appointments by status", "Status", "Count", byStatus(data.appointments).map(([s, n]) => [badge(s), n])) : ""}
-    </div>${departments(model,data.appointments)}`;
+    </div>${reconciliation(model,filters)}${departments(model,data.appointments)}`;
 }
 
 export function backup() {
   return `${heading("Backup and restore", "Manage copies of your hospital records.")}
     <div class="backups">
       <section class="panel"><span class="tile blue">${icon("database-backup")}</span>
-        <div><h3>Download records</h3><p>Save all hospital records as a JSON file. Staff accounts are excluded.</p></div>
+        <div><h3>Download records</h3><p>Encrypt core registers and a read-only care operations archive. Accounts, audit logs, counters and requests are excluded.</p></div>
         ${action("export", "download", "Download backup")}</section>
       <section class="panel"><span class="tile green">${icon("folder-up")}</span>
-        <div><h3>Restore from a backup</h3><p>Matching IDs will be overwritten. All other entries will be kept.</p></div>
+        <div><h3>Restore from a backup</h3><p>Restore core registers or review an offline intake draft. Matching records will be overwritten.</p></div>
         <label class="file-button">${icon("upload")}Choose JSON file<input type="file" id="restore" accept=".json,application/json"></label></section>
       <section class="panel"><span class="tile purple">${icon("flask-conical")}</span>
         <div><h3>Demo data</h3><p>Add fictional patients, doctors, appointments, records and bills.</p><a class="link" href="app.html?demo=1">Explore the sample hospital</a></div>

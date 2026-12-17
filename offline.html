@@ -10,4 +10,12 @@
 <body><main><img src="images/mogadishu-health-cluster-logo.webp" alt="Mogadishu Health Cluster">
 <h1>Offline · <span lang="so">Internet ma jiro</span></h1>
 <p>Reconnect to open patient records.</p><p lang="so">Ku xir internetka si aad u furto xogta bukaanka.</p>
-<button class="primary" onclick="location.reload()">Retry · Isku day mar kale</button></main></body></html>
+<button class="primary" onclick="location.reload()">Retry · Isku day mar kale</button><details style="max-width:380px;text-align:left"><summary>Offline registration draft</summary>
+<p>Staff only. Download a protected draft and review it online under Backup. This does not create a patient ID.</p>
+<form id="intake" autocomplete="off">
+<label>Full name<input name="name" required maxlength="100"></label><label>Age<input type="number" name="age" min="0" max="130" required></label>
+<label>Phone<input name="phone" type="tel" maxlength="30"></label><label>Address<input name="address" maxlength="160"></label>
+<label>File passphrase<input name="password" required type="password" minlength="14" autocomplete="new-password"></label>
+<label>Repeat passphrase<input name="repeat" required type="password" autocomplete="new-password"></label>
+<button>Download encrypted draft</button><output role="status"></output></form></details>
+</main><script type="module" src="js/intake.js"></script></body></html>

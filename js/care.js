@@ -1,3 +1,4 @@
+import { credential } from "./units.js";
 import { qrcode } from "../assets/qrcode.js";
 import { $, esc, today, badge, patientStatus, action, button, icon, dateLabel, brand, empty, money, avatar } from "./ui.js";
 import { weekdays, schedule, worksOn, shortId, freeTimes, nextOpening, availableNow } from "./domain.js";
@@ -102,7 +103,7 @@ export function doctorProfile(d,model) {
   return `<div class="doc-summary"><div class="doc-photo">${portrait(d)}</div><div>${availability(d,model)}
     <h3 translate="no">${esc(d.specialty)}</h3><p translate="no">${esc(model.nameOf("departments",d.departmentId))}</p></div></div>
     ${d.demo?'<small class="sample-tag">Fictional profile details</small>':""}
-    ${d.bio?`<p translate="no">${esc(d.bio)}</p>`:""}
+    ${credential(d,model)}
     ${d.bio?`<p translate="no">${esc(d.bio)}</p>`:""}
     <dl>${[["Degree",d.degree],["Years of experience",d.experience],["Age",d.age],["Nationality",d.nationality],
       ["Languages",d.languages],["Phone",d.phone],["Email",d.email],["University",d.university]]
@@ -262,7 +263,7 @@ export function patientCard(p) {
   qr.addData(link.href);
   qr.make();
   return `<div class="id-card">${brand}<div class="split"><div><small>Patient ID</small><h3 translate="no">${esc(p.name)}</h3>
-    <strong>${esc(p.hospitalId||"Pending ID")}</strong><p>Staff only · Sign-in required</p></div>
+    <strong>${esc(p.hospitalId||"Pending ID")}</strong><p>${patientStatus(p)}</p><p>Staff only · Sign-in required</p></div>
     <div class="qr" aria-label="Patient QR code">${qr.createSvgTag({cellSize:4,margin:16,scalable:true})}</div></div></div>
     ${action("print","printer","Print card","primary noprint")}`;
 }

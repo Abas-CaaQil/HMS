@@ -23,7 +23,7 @@ service cloud.firestore {
       allow read: if admin();
       allow create: if member() && request.resource.data.keys().hasOnly(['actor','area','record','action','at','result'])
         && request.resource.data.actor == request.auth.uid && request.resource.data.at == request.time
-        && request.resource.data.area in ['patients','doctors','departments','medicines','appointments','records','bills','users','settings']
+        && request.resource.data.area in ['patients','doctors','departments','medicines','appointments','records','bills','users','settings','careOps']
         && request.resource.data.record is string && request.resource.data.action is string
         && request.resource.data.action.size() <= 70 && request.resource.data.result in ['success','failed'];
       allow update, delete: if false;
@@ -103,6 +103,45 @@ service cloud.firestore {
         && request.resource.data.created == request.time;
       allow get: if request.time < resource.data.created + duration.value(10,'m');
       allow delete: if admin();
+    }
+    match /bookingRequests/{key} {
+      function liveShare() {
+        let share = get(/databases/$(database)/documents/patientShares/$(resource.data.share)).data;
+        return request.time < share.created + duration.value(10,'m');
+      }
+      allow read,delete: if admin();
+      allow create: if admin() && key.matches('[a-f0-9]{48}')
+        && request.resource.data.keys().hasOnly(['patientId','share','status','created'])
+        && request.resource.data.status=='Ready' && request.resource.data.created==request.time
+        && request.resource.data.share.matches('[a-f0-9]{48}')
+        && existsAfter(/databases/$(database)/documents/patientShares/$(request.resource.data.share))
+        && exists(/databases/$(database)/documents/patients/$(request.resource.data.patientId));
+      allow update: if resource.data.status=='Ready' && request.resource.data.status=='Requested'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['date','period','status'])
+        && request.resource.data.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && request.resource.data.period in ['Morning','Afternoon'] && liveShare();
+    }
+    match /careOps/{id} {
+      function validTask() {
+        let row=request.resource.data;
+        return row.kind in ['lab','rx','claim','bed','credential'] && row.label is string
+          && row.label.size()>0 && row.updated==request.time
+          && row.history is list && row.history.size()==row.version
+          && row.history[row.version-1].actor==request.auth.uid
+          && row.history[row.version-1].status in [row.status,'Nursing note']
+          && logged('careOps',id);
+      }
+      allow read: if admin();
+      allow create: if admin() && request.resource.data.version==1 && validTask();
+      allow update: if admin() && request.resource.data.version==resource.data.version+1
+        && request.resource.data.kind==resource.data.kind
+        && request.resource.data.history[0:resource.data.version]==resource.data.history
+        && validTask();
+    }
+    match /admissions/{pid} {
+      allow get: if admin();
+      allow create: if admin() && getAfter(/databases/$(database)/documents/careOps/$(request.resource.data.bed)).data.patientId==pid;
+      allow delete: if admin() && getAfter(/databases/$(database)/documents/careOps/$(resource.data.bed)).data.status=='Cleaning';
     }
     match /patients/{id} {
       allow read: if front() || role(['cashier']) || (role(['doctor']) && profile().doctorId != ''

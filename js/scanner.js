@@ -1,3 +1,4 @@
+import {site} from "./site.js";
 import { $, icon } from "./ui.js";
 
 // Accept only the existing site's ID-card links. Never navigate to arbitrary QR URLs.
@@ -47,7 +48,7 @@ export function scanPatient(open,viewPatient) {
     const frame=ctx.getImageData(0,0,canvas.width,canvas.height);
     const result=window.jsQR(frame.data,frame.width,frame.height);
     if(!result) return false;
-    const target=new URL("https://abas-caaqil.github.io/HMS/patient.html");
+    const target=new URL("patient.html",site.publicRoot);
     const fragment=result.data.slice(target.href.length);
     if(result.data.startsWith(target.href) && (/^#[a-f0-9]{48}\.[a-f0-9]{64}$/.test(fragment) || /^#demo-pat\d+$/.test(fragment))) {
       stop();

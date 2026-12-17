@@ -1,3 +1,4 @@
+import {site} from "./site.js";
 import { qrcode } from "../assets/qrcode.js";
 
 const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
@@ -39,7 +40,7 @@ export async function unseal(secret,sealed) {
 
 export async function showPatientQR(id,model,open) {
   // A phone cannot reach localhost or the desktop's private development server.
-  const link=new URL("https://abas-caaqil.github.io/HMS/patient.html");
+  const link=new URL("patient.html",site.publicRoot);
   const copy=summary(id,model.data);
   let revoke;
   if(model.preview) link.hash="demo-"+id;
@@ -49,11 +50,13 @@ export async function showPatientQR(id,model,open) {
     const {audit}=await import("./operations.js");
     if(!navigator.onLine || !auth.currentUser || model.me.role!=="admin")
       throw Error("Reconnect as administrator to issue a patient QR.");
-    const {secret,sealed}=await seal(copy);
+    const requestKey=hex(random(24));
+    const {secret,sealed}=await seal({copy,requestKey});
     if(sealed.length>900000) throw Error("This record is too large for a temporary QR.");
     const token=hex(random(24)),ref=doc(db,"patientShares",token);
     const batch=writeBatch(db);
     batch.set(ref,{sealed,created:serverTimestamp()});
+    batch.set(doc(db,"bookingRequests",requestKey),{patientId:id,share:token,created:serverTimestamp(),status:"Ready"});
     audit(batch,"Temporary patient QR issued",doc(db,"patients",id));
     try { await batch.commit(); }
     catch(e) {
