@@ -25,6 +25,8 @@ The [Firebase verification API](https://firebase.google.com/docs/reference/js/au
 
 ## Operation
 
+On the first connected administrator sign-in, the app adds missing profiles from the eight-doctor directory and their required departments. It keeps name matches, preserves occupied record IDs, and writes an activity entry for each addition. The new records are marked as fictional. No patients, appointments, logins, bills or inventory are imported. To recover a missing profile later, use **Doctors → Add missing doctors**.
+
 * The first hospital ID is **A100**. A single register advances on registration. Appointment numbers use independent date registers starting at **No. 1**. Cancellation and deletion leave gaps. Moving an appointment to another date takes a number on that date. Changing time on the same date keeps its number.
 * QR links carry the hospital ID and the original document reference. The application requires staff sign-in and checks both values against the signed-in user's authorized records. Existing cards still use the original protected link. Never publish a QR image for a real patient.
 * **Active** and **Inactive** represent registration status. Archive and Restore keep clinical history. The queue date selector separates check-ins by hospital day. Positions apply per doctor. Emergency priority changes the order and writes an audit entry. Only ticket codes and desk numbers appear on the public board.

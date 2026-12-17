@@ -199,6 +199,12 @@
     "Exit demo":"Ka bax tijaabada","Explore the sample hospital":"Eeg tusaalaha isbitaalka",
     "Now serving":"Hadda la qaabilayo","All records are numbered.":"Diiwaannada oo dhan waxay leeyihiin lambar."
   });
+  Object.assign(strings,{
+    "Add missing doctors":"Ku dar dhakhaatiirta maqan",
+    "All eight doctors are already in the directory.":"Dhammaan siddeedda dhakhtar way ku jiraan diiwaanka.",
+    "Add missing profiles from the eight-doctor directory? Existing profiles will be kept.":"Ma ku darnaa dhakhaatiirta maqan? Xogta hore waa la ilaalinayaa.",
+    "Could not add doctors. Retry from Doctors.":"Dhakhaatiirta lama darin. Mar kale ka isku day bogga dhakhaatiirta."
+  });
   const translate = value => {
     if (root.lang !== "so") return value;
     const key = value.trim();

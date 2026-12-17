@@ -41,7 +41,10 @@ export function directory(view, { me, canWrite, data }) {
   const [title, desc, label, symbol] = titles[view];
   const buttons = [];
   if (view==="patients") buttons.push(action("scan","scan-line","Scan patient ID",""));
-  if (view === "doctors" && me.role === "admin") buttons.push(action("account", "contact", "Create doctor login", ""));
+  if (view === "doctors" && me.role === "admin") {
+    buttons.push(action("restoreDoctors","users","Add missing doctors",""));
+    buttons.push(action("account", "contact", "Create doctor login", ""));
+  }
   if (staff || canWrite(view)) buttons.push(action(staff ? "staff" : "add", symbol, label));
   const filter = view === "doctors" ? ["specialty","All specialties",[]] : filterFields[view];
   const toggle = (act,options) => `<div class="switcher">${options.map(([id,label,symbol],i)=>

@@ -164,6 +164,20 @@ function showIdentity() {
   const doctor=me.role==="doctor" && find("doctors",me.doctorId);
   $("#who").innerHTML = `${profileAvatar(me,doctor)}<div><strong translate="no">${esc(me.name || "Staff")}</strong><span>${roleName(me.role)}</span></div>`;
 }
+let installingDoctors=false;
+async function ensureDoctors(manual=false) {
+  if(preview || me.role!=="admin" || installingDoctors) return;
+  installingDoctors=true;
+  try {
+    const {installDoctors}=await import("./roster.js");
+    const count=await installDoctors(data,manual);
+    if(count) toast("Doctors added · "+count);
+    else if(manual) toast("All eight doctors are already in the directory.");
+  } catch(error) {
+    toast(error.code==="permission-denied"?"Could not add doctors. Check the published Firestore rules.":"Could not add doctors. Retry from Doctors.",true);
+  } finally {installingDoctors=false;}
+}
+
 function start() {
   document.body.classList.remove("locked");
   // Sign out after 10 minutes without activity, in case someone leaves a computer open.
@@ -261,6 +275,7 @@ function start() {
   },60000);
   addEventListener("hashchange", route);
   route();
+  const rosterPending=new Set(me.role==="admin"?["doctors","departments"]:[]);
   for (const c of [...waiting]) {
     // Keep the query constraints in sync with the rules, including QR lookups.
     let source = collection(db,c);
@@ -272,12 +287,14 @@ function start() {
       source = dbQuery(source,c==="patients" ? where("assignedDoctors","array-contains",me.doctorId)
         : where("doctorId","==",me.doctorId));
     }
-    onSnapshot(source, {includeMetadataChanges:c==="appointments"}, snap => {
+    onSnapshot(source, {includeMetadataChanges:c==="appointments" || rosterPending.has(c)}, snap => {
       if (c==="appointments") visitsOnline=!snap.metadata.fromCache && !snap.metadata.hasPendingWrites;
       data[c] = snap.docs.map(d => ({ ...d.data(), id: d.id }));
       if(c==="departments" && department && !data[c].some(d=>d.id===department)) department="";
       if(["departments","appointments","doctors"].includes(c)) board.send();
       indexes[c] = new Map(data[c].map(row => [row.id, row]));
+      if(!snap.metadata.fromCache && !snap.metadata.hasPendingWrites && rosterPending.delete(c) && !rosterPending.size)
+        ensureDoctors();
       if (c==="doctors" && me.role==="doctor") showIdentity();
       waiting.delete(c);
       if (!waiting.size) render();
@@ -628,6 +645,7 @@ function changePage(step) {
   (target.disabled ? $(".pager button:enabled") : target)?.focus({ preventScroll: true });
 }
 const actions = {
+  restoreDoctors:async()=>{if(me.role==="admin" && await ask("Add missing profiles from the eight-doctor directory? Existing profiles will be kept.")) await ensureDoctors(true);},
   retryServices,
   scan:()=>{if(canRead("patients")) scanPatient(open,viewPatient);},
   board:()=>{if(canWrite("appointments")) board.launch();},

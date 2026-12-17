@@ -240,6 +240,33 @@ async function serviceRecovery() {
   }
 }
 try {
+  if(process.argv.includes("--directory-only")){
+    page=await workspace("admin","app.html#doctors");
+    await page.waitForFunction(()=>document.querySelectorAll(".doctor-card").length===8,null,{timeout:65000});
+    assert.equal(await page.locator('.doctor-card:has-text("Dr. Abas CaaQil") img[src$="doctor-sky.webp"]').count(),1);
+    await responsive("signed-directory");
+    await snap("signed-directory");
+    await go("departments");
+    assert.equal(await page.locator("#list tbody tr").count(),4);
+    for(const v of ["patients","appointments","records","medicines","bills"]){
+      await go(v);assert.equal(await page.locator("#list tbody tr").count(),0);
+    }
+    await go("doctors");
+    await page.reload();
+    await page.waitForSelector(".doctor-card");
+    await action("restoreDoctors");
+    await click("#confirm .primary");
+    await page.waitForFunction(()=>document.querySelector("#toast").textContent.includes("already in"));
+    assert.equal(await page.locator(".doctor-card").count(),8);
+    await page.context().close();
+    page=await workspace("staff","app.html#doctors");
+    assert.equal(await page.locator(".doctor-card").count(),8);
+    assert.equal(await page.locator('[data-act="restoreDoctors"]').count(),0);
+    assert.deepEqual(errors,[]);
+    assert.deepEqual(overflows,[]);
+    console.log("OK signed-in admin initial roster, 8 doctors, 4 departments, no clinical samples, reload, duplicate prevention, shared staff directory");
+    await browser.close();process.exit(0);
+  }
   page=await workspace(null,"app.html?demo=1");
   await page.waitForSelector("#main[data-view=dashboard]");
   await page.waitForSelector("#demo-notice");
