@@ -223,29 +223,34 @@ export function patientDetail(p, model) {
   const events = ["appointments","records"].filter(canRead).flatMap(c =>
     data[c].filter(r=>r.patientId===p.id).map(row=>({c,row})))
     .sort((a,b)=>(b.row.date+(b.row.time||"23:59")).localeCompare(a.row.date+(a.row.time||"23:59")));
+  const records=events.filter(e=>e.c==="records");
+  const visits=events.filter(e=>e.c==="appointments");
   const doctors=[...new Set(events.filter(({row})=>row.status!=="Cancelled").map(({row})=>nameOf("doctors",row.doctorId)))];
-  return `<div class="split patient-intro"><div>${patientStatus(p)} <strong>${esc(p.hospitalId||"Pending ID")}</strong></div>
+  return `<div class="split patient-intro"${p.hospitalId?"":` data-awaiting-id="${esc(p.id)}"`}><div>${patientStatus(p)} <strong>${esc(p.hospitalId||"Pending ID")}</strong></div>
     ${p.hospitalId?action("card","qr-code","Patient ID card","",p.id):""}</div>
-    <dl>${SCHEMA.patients.fields.slice(1).map(f => `<div><dt>${f.label}</dt><dd>${f.key==="phone"?contact(p):esc(p[f.key])}</dd></div>`).join("")}
+    <dl>${SCHEMA.patients.fields.map(f => `<div><dt>${f.label}</dt><dd>${f.key==="phone"?contact(p):esc(p[f.key]??"—")}</dd></div>`).join("")}
     <div><dt>Registered</dt><dd>${p.registered?dateLabel(p.registered):"—"}</dd></div>
     ${doctors.length?`<div><dt>Care team</dt><dd translate="no">${esc(doctors.join(", "))}</dd></div>`:""}</dl>
     <div class="actions patient-tools">
       ${!p.archived && model.canWrite("appointments")?action("bookPatient","calendar-plus","Book appointment","primary",p.id):""}
       ${!p.archived && model.canWrite("records")?action("note","clipboard-plus","Add medical record","",p.id):""}
     </div>
+    ${canRead("records") ? `<h3>Medical history</h3>
+      ${!records.length ? empty("No medical records available","clipboard") : `<ol class="timeline">${records.map(({row:r}) =>
+        `<li><strong>${dateLabel(r.date)}</strong><p translate="no">${esc(nameOf("doctors",r.doctorId))}</p>
+        ${SCHEMA.records.fields.slice(3).filter(f=>r[f.key]).map(f=>
+          `<div class="clinical-note"><b>${f.label}</b> <span translate="no">${esc(r[f.key])}</span></div>`).join("")}
+        ${r.prescription ? action("prescription","printer","Prescription","link",r.id) : ""}</li>`).join("")}</ol>`}` : ""}
     ${canRead("bills") ? `<details class="patient-bills"><summary>Billing history</summary>
       ${data.bills.filter(b=>b.patientId===p.id).sort((a,b)=>b.date.localeCompare(a.date)).map(b=>
         `<button type="button" data-act="invoice" data-id="${esc(b.id)}">#${esc(shortId(b.id))} · ${dateLabel(b.date)}
         <span translate="no">${esc(b.description)}</span> ${money(b.paid)} / ${money(b.total)}</button>`).join("") || empty("No bills yet","receipt")}</details>`:""}
-    ${canRead("appointments") || canRead("records") ? `<h3>Visit timeline</h3>
-      ${!events.length ? empty("No visits recorded","history") : `<ol class="timeline">${events.map(({c,row:r}) =>
-        `<li><div class="split"><strong>${c==="appointments"?visitLabel(r)+" · ":""}${dateLabel(r.date)} ${esc(r.time)}</strong>
-        ${c==="records"?'<span class="badge green">Medical record</span>':badge(r.stage||r.status)}</div>
+    ${canRead("appointments") ? `<h3>Visit timeline</h3>
+      ${!visits.length ? empty("No visits recorded","history") : `<ol class="timeline">${visits.map(({row:r}) =>
+        `<li><div class="split"><strong>${visitLabel(r)} · ${dateLabel(r.date)} ${esc(r.time)}</strong>
+        ${badge(r.stage||r.status)}</div>
         <p translate="no">${esc(nameOf("doctors",r.doctorId))}</p>
-        ${c==="records" ? SCHEMA.records.fields.slice(3).filter(f=>r[f.key]).map(f=>
-          `<div class="clinical-note"><b>${f.label}</b> <span translate="no">${esc(r[f.key])}</span></div>`).join("") +
-          (r.prescription ? action("prescription","printer","Prescription","link",r.id) : "") :
-          `<div translate="no">${esc(r.reason)}</div>`}</li>`).join("")}</ol>`}` : ""}`;
+        <div translate="no">${esc(r.reason)}</div></li>`).join("")}</ol>`}` : ""}`;
 }
 export function patientCard(p) {
   const link = new URL(new URLSearchParams(location.search).get("demo")==="1"?"app.html?demo=1":"app.html",location.href);

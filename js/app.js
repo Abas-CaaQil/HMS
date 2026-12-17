@@ -275,6 +275,7 @@ function start() {
   },60000);
   addEventListener("hashchange", route);
   route();
+  let numberPatients=me.role==="admin";
   const rosterPending=new Set(me.role==="admin"?["doctors","departments"]:[]);
   for (const c of [...waiting]) {
     // Keep the query constraints in sync with the rules, including QR lookups.
@@ -287,12 +288,20 @@ function start() {
       source = dbQuery(source,c==="patients" ? where("assignedDoctors","array-contains",me.doctorId)
         : where("doctorId","==",me.doctorId));
     }
-    onSnapshot(source, {includeMetadataChanges:c==="appointments" || rosterPending.has(c)}, snap => {
+    onSnapshot(source, {includeMetadataChanges:c==="appointments" || c==="patients" || rosterPending.has(c)}, snap => {
       if (c==="appointments") visitsOnline=!snap.metadata.fromCache && !snap.metadata.hasPendingWrites;
       data[c] = snap.docs.map(d => ({ ...d.data(), id: d.id }));
       if(c==="departments" && department && !data[c].some(d=>d.id===department)) department="";
       if(["departments","appointments","doctors"].includes(c)) board.send();
       indexes[c] = new Map(data[c].map(row => [row.id, row]));
+      if(c==="patients") {
+        const pending=dialog.open && dialog.querySelector("[data-awaiting-id]")?.dataset.awaitingId;
+        if(pending && find("patients",pending)?.hospitalId) viewPatient(pending);
+        if(numberPatients && !snap.metadata.fromCache && !snap.metadata.hasPendingWrites) {
+          numberPatients=false;
+          actions.numberRegisters("",true).catch(fail);
+        }
+      }
       if(!snap.metadata.fromCache && !snap.metadata.hasPendingWrites && rosterPending.delete(c) && !rosterPending.size)
         ensureDoctors();
       if (c==="doctors" && me.role==="doctor") showIdentity();
@@ -740,7 +749,7 @@ function togglePreview(name,id) {
   document.querySelectorAll(`[data-act="${name}"]`).forEach(b=>b.setAttribute("aria-pressed",b.dataset.id===id));
   updateRows();
 }
-const previewActions=new Set(["card","view","profile","doctor","prescription","invoice","receipt","layout","archiveTab","board","resetReport","close","print","logout","menu","find","dismiss","prev","next","clear"]);
+const previewActions=new Set(["scan","card","view","profile","doctor","prescription","invoice","receipt","layout","archiveTab","board","resetReport","close","print","logout","menu","find","dismiss","prev","next","clear"]);
 if(preview) {
   const sample=previewData();
   Object.assign(data,sample.data);

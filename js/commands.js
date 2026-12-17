@@ -79,17 +79,30 @@ export function workspaceActions({model,find,open,ask,edit,toast,updateRows}) {
       });
   }
 
-  async function numberRegisters(){
+  async function numberRegisters(_id,patientsOnly=false){
     if(model().me.role!=="admin") return;
     const {data}=model();
     const patients=data.patients.filter(p=>!p.hospitalId).sort((a,b)=>
       String(a.registered||"").localeCompare(b.registered||"") ||
       (a.createdAt?.seconds||0)-(b.createdAt?.seconds||0) || a.id.localeCompare(b.id));
-    const visits=data.appointments.filter(v=>v.dayNumber==null).sort((a,b)=>
+    if(patientsOnly && !patients.length) return;
+    const visits=patientsOnly?[]:data.appointments.filter(v=>v.dayNumber==null).sort((a,b)=>
       (a.date+a.time).localeCompare(b.date+b.time)||a.id.localeCompare(b.id));
     if (!patients.length && !visits.length) return toast("All records are numbered.");
-    if (!await ask(`Assign missing numbers to ${patients.length} patients and ${visits.length} appointments? Existing numbers will stay unchanged.`)) return;
-    for(const p of patients) await numberExisting("patients",p.id);
+    if (!patientsOnly && !await ask(`Assign missing numbers to ${patients.length} patients and ${visits.length} appointments? Existing numbers will stay unchanged.`)) return;
+    let failed=0;
+    for(const p of patients) {
+      try { await numberExisting("patients",p.id); }
+      catch(error) {
+        if(!patientsOnly) throw error;
+        failed++;
+        if(!auth.currentUser || navigator.onLine===false || error.code==="unavailable") break;
+      }
+    }
+    if(patientsOnly) {
+      if(failed) toast("Some patient IDs could not be assigned. Check the connection and Firestore rules, then retry in Settings.",true);
+      return;
+    }
     for(const a of visits) await numberExisting("appointments",a.id);
     toast("All records are numbered.");
   }

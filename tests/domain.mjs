@@ -2,9 +2,21 @@
 import assert from "node:assert/strict";
 import { today, shiftDay } from "../js/ui.js";
 import { dialNumber, stockFlags, dailyRevenue, nextOpening, freeTimes, queueOrder, queueChange } from "../js/domain.js";
-import { contact } from "../js/care.js";
+import { contact, patientDetail } from "../js/care.js";
 import { patientIdFromCode } from "../js/scanner.js";
 import { projection, queueRows } from "../js/display.js";
+
+const patient={id:"one",hospitalId:"A100",name:"Example Patient",phone:"555-0100"};
+const historyModel={data:{records:[
+  {patientId:"one",date:today(),diagnosis:"Example note",lab:"Example result"},
+  {patientId:"two",date:today(),diagnosis:"Unrelated note"}
+]},canRead:c=>c==="records",canWrite:()=>false,nameOf:()=>"Example doctor"};
+globalThis.document={documentElement:{lang:"en"}};
+const profile=patientDetail(patient,historyModel);
+for(const field of ["A100","Example Patient","555-0100","Example note","Example result"]) assert.ok(profile.includes(field));
+assert.ok(!profile.includes("Unrelated note"));
+assert.ok(!patientDetail(patient,{...historyModel,canRead:()=>false}).includes("Example note"));
+delete globalThis.document;
 
 const date = shiftDay(today(),1);
 const doctor = {id:"d1",departmentId:"dept",schedule:{days:[0,1,2,3,4,5,6],start:"09:00",end:"10:00",interval:30}};

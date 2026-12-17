@@ -54,7 +54,7 @@
     "Waiting":"Sugaya","Called":"Loo yeeray","In consultation":"Baaritaan ku jira","Call next":"U yeer","Patient flow":"Socodka bukaannada",
     "Urgent":"Degdeg","Urgent cases first":"Hormari xaaladaha degdegga ah","Mark urgent":"Degdeg ka dhig","Clear urgent":"Ka saar degdegga",
     "Start visit":"Bilow booqashada","Complete":"Dhammee","Queue updated":"Safka waa la cusboonaysiiyey","My queue":"Safkayga",
-    "Position":"Booska","Check-in":"Soo gelid","Visit timeline":"Taariikhda booqashooyinka","Patient ID":"Aqoonsiga bukaanka",
+    "Position":"Booska","Check-in":"Soo gelid","Medical history":"Taariikhda caafimaadka","No medical records available":"Diiwaanno caafimaad lama hayo","Visit timeline":"Taariikhda booqashooyinka","Patient ID":"Aqoonsiga bukaanka",
     "Patient ID card":"Kaarka bukaanka","Staff sign-in required":"Shaqaaluhu waa inay galaan","Print card":"Daabac kaarka",
     "Hospital departments":"Waaxyaha isbitaalka","Manage departments and their locations.":"Maamul waaxyaha iyo meelaha ay ku yaallaan.",
     "Medical history":"Taariikhda caafimaadka","Review diagnoses and treatments by patient or clinician.":"Eeg baaritaannada iyo daawaynta bukaannada.",

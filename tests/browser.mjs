@@ -379,6 +379,9 @@ try {
   await action("scan");
   await page.setInputFiles("#qr-file",{name:"card.png",mimeType:"image/png",buffer:qr});
   await page.waitForSelector('#dialog-title:has-text("Test Patient")');
+  assert.match(await page.innerText("#dialog"),/Medical history/);
+  assert.match(await page.innerText("#dialog"),/Phone/);
+  assert.match(await page.innerText("#dialog"),/A108/);
   await page.keyboard.press("Escape");
   console.log("OK profiles, slots, registration, live dashboard and QR image round trip");
   const staff=await workspace("staff","app.html#doctors");
