@@ -137,19 +137,19 @@ if(!preview) onAuthStateChanged(auth, async user => {
   if (me) return;
   try {
     const profile = await getDoc(doc(db, "users", user.uid));
-    if (!profile.exists() || !["admin", "staff", "receptionist", "cashier", "doctor"].includes(profile.data().role)) {
+    if (!profile.exists() || (profile.data().superAdmin && profile.data().email !== user.email) || !["admin", "staff", "receptionist", "cashier", "doctor"].includes(profile.data().role)) {
       sessionStorage.setItem("loginError", "This account has no role yet. Ask the administrator.");
       return signOut(auth);
     }
     me = profile.data();
     start();
-    if (me.role==="admin" && user.emailVerified && user.email && me.email!==user.email) {
+    if (me.role==="admin" && !me.superAdmin && user.emailVerified && user.email && me.email!==user.email) {
       saveEntity("users",user.uid,{email:user.email},"Verified sign-in email synced")
         .catch(()=>toast("Sign-in email verified. Staff directory sync failed. Check Firestore rules.",true));
     }
     onSnapshot(doc(db,"users",user.uid), live => {
       const next = live.data();
-      if (!next || next.role !== me.role || next.doctorId !== me.doctorId) {
+      if (!next || next.superAdmin !== me.superAdmin || (next.superAdmin && next.email !== user.email) || next.role !== me.role || next.doctorId !== me.doctorId) {
         document.body.classList.add("locked");
         signOut(auth);
       } else if (next.eventId!==me.eventId || next.name!==me.name) {
@@ -167,7 +167,7 @@ if(!preview) onAuthStateChanged(auth, async user => {
 
 function showIdentity() {
   const doctor=me.role==="doctor" && find("doctors",me.doctorId);
-  $("#who").innerHTML = `${profileAvatar(me,doctor)}<div><strong translate="no">${esc(me.name || "Staff")}</strong><span>${roleName(me.role)}</span></div>`;
+  $("#who").innerHTML = `${profileAvatar(me,doctor)}<div><strong translate="no">${esc(me.name || "Staff")}</strong><span>${roleName(me.role,me.superAdmin)}</span></div>`;
 }
 let installingDoctors=false;
 async function ensureDoctors(manual=false) {

@@ -58,6 +58,7 @@ export function workspaceActions({model,find,open,ask,edit,toast,updateRows}) {
   }
 
   function changeEmail() {
+    if(model().me.superAdmin) return;
     const user=auth.currentUser;
     if(model().me.role!=="admin" || !user?.email) return;
     open("Change sign-in email",`<p class="wide" translate="no">${esc(user.email)}</p>
@@ -108,6 +109,7 @@ export function workspaceActions({model,find,open,ask,edit,toast,updateRows}) {
   }
 
   function password() {
+    if(model().me.superAdmin) return;
     open("Change password",`<label class="wide">Current password<input type="password" name="current" autocomplete="current-password" required></label>
       <label class="wide">New password<input name="next" type="password" autocomplete="new-password" minlength="10" required></label>
       <label class="wide">Confirm new password<input type="password" name="repeat" autocomplete="new-password" minlength="10" required></label>`,

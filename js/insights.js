@@ -32,7 +32,7 @@ export function workspace(m){
     receptionist:[["patients","Directory"],["queue","Check-ins"],["appointments","Schedule"]],
     cashier:[["bills","Balances"],["reports","Reconciliation"]],
     staff:[["patients","Directory"],["medicines","Stock"],["bills","Billing"]]};
-  return `<div class="workspace-strip"><strong>${roleName(m.me.role)} workspace</strong>
+  return `<div class="workspace-strip"><strong>${roleName(m.me.role,m.me.superAdmin)} workspace</strong>
     <svg viewBox="0 0 168 32" aria-hidden="true"><path d="M0 17H35l6-7 7 7h17l7-15 9 28 8-18 6 5h20l6-6 6 6h41"/></svg>
     ${shortcuts[m.me.role].map(([key,title])=>`<a href="#${key}">${title}</a>`).join("")}</div>`;
 }

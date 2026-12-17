@@ -13,7 +13,7 @@
     "Directory":"Diiwaanka","Departments":"Waaxyaha","Inventory":"Kaydka","Patient queue":"Safka bukaannada",
     "Billing":"Biilasha","Reports":"Warbixinnada","Finance":"Maaliyadda","Administration":"Maamulka",
     "Settings":"Dejinta","Staff accounts":"Akoonnada shaqaalaha","Activity log":"Hawlgallada","Backup":"Kaydin",
-    "Staff":"Shaqaale","Admin":"Maamule","Administrator":"Maamule","Doctor":"Dhakhtar","Receptionist":"Soo dhaweeye","Cashier":"Khasnaji",
+    "Staff":"Shaqaale","Admin":"Maamule","Administrator":"Maamule","Super Admin":"Maamulaha guud","Sign-in details are protected.":"Xogta gelitaanka waa la ilaaliyey.","Doctor":"Dhakhtar","Receptionist":"Soo dhaweeye","Cashier":"Khasnaji",
     "Sign out":"Ka bax","Sign in":"Gal","Welcome back":"Soo dhawoow","Sign in to your staff account to continue.":"Gal akoonkaaga shaqaalaha si aad u sii waddo.",
     "Account role":"Doorka akoonka","Select your role":"Dooro doorkaaga","Email address":"Cinwaanka iimaylka",
     "Password":"Furaha sirta","Enter your password":"Geli furaha sirta","Forgot password?":"Ma illowday furaha?",

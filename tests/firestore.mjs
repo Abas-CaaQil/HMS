@@ -29,6 +29,7 @@ try {
   await env.clearFirestore();
   await env.withSecurityRulesDisabled(async context=>{
     const db = context.firestore();
+    await setDoc(doc(db,"users","owner"),{role:"admin",superAdmin:true,email:"owner@example.invalid",name:"Owner"});
     for(const role of roles) await setDoc(doc(db,"users",role),{name:role,role,doctorId:"d1"});
     await setDoc(doc(db,"doctors","d1"),doctor);
     await setDoc(doc(db,"patients","p1"),{name:"Demo",age:25});
@@ -100,6 +101,17 @@ try {
   };
   const ops=await subject("staff"), other=await subject("receptionist"), docOps=await subject("doctor");
   const adminOps=await subject("admin");
+  connections.owner=env.authenticatedContext("owner",{email:"owner@example.invalid",email_verified:true}).firestore();
+  const ownerOps=await subject("owner");
+  await ownerOps.saveEntity("users","owner",{title:"Manager"});
+  await assert.rejects(ownerOps.saveEntity("users","owner",{email:"other@example.invalid"}));
+  await assert.rejects(ownerOps.saveEntity("users","owner",{superAdmin:false}));
+  await assert.rejects(adminOps.saveEntity("users","owner",{role:"staff"}));
+  await assert.rejects(adminOps.saveEntity("users","staff",{superAdmin:true}));
+  await assertFails(deleteDoc(doc(admin,"users","owner")));
+  const changed=env.authenticatedContext("owner",{email:"other@example.invalid",email_verified:true}).firestore();
+  await assertFails(getDocs(collection(changed,"users")));
+  console.log("OK protected administrator profile, email binding and role restrictions");
   globalThis.testOps=adminOps;
   const flow=(await read("js/workflow.js")).replace("./ui.js",ui)
     .replace('await import("./firebase.js")','({db:globalThis.mhcConnections.admin,auth:{currentUser:{uid:"admin"}}})')

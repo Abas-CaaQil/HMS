@@ -106,10 +106,10 @@ export function settingsPage({me,policy,data}, email) {
     <div class="settings-layout">
       <section class="panel"><h3>${icon("shield-check")}Profile and password</h3>
       <div class="profile-intro">${profileAvatar(me,me.role==="doctor" && data.doctors.find(d=>d.id===me.doctorId))}
-        <div><strong translate="no">${esc(me.name)}</strong><small>${roleName(me.role)}</small></div></div>
+        <div><strong translate="no">${esc(me.name)}</strong><small>${roleName(me.role,me.superAdmin)}</small></div></div>
       <dl>${[["Email",email],["Phone",me.phone],["Job title",me.title],["Department",me.department],["Address",me.address],["About me",me.bio]]
         .map(([label,value])=>`<div><dt>${label}</dt><dd translate="no">${esc(value || "—")}</dd></div>`).join("")}</dl>
-      <div class="actions">${action("rename","user-pen","Edit profile")}${me.role==="admin"?action("changeEmail","mail","Change sign-in email",""):""}${action("password","key-round","Change password","")}</div></section>
+      <div class="actions">${action("rename","user-pen","Edit profile")}${me.superAdmin ? "<small>Sign-in details are protected.</small>" : `${me.role==="admin"?action("changeEmail","mail","Change sign-in email",""):""}${action("password","key-round","Change password","")}`}</div></section>
       <section class="panel"><h3>${icon("sliders-horizontal")}Preferences</h3>
         <div class="split"><strong>Language</strong><button data-pref="language">${document.documentElement.lang==="so"?"English":"Soomaali"}</button></div>
         <div class="split"><strong>Appearance</strong><button data-pref="theme">${document.documentElement.dataset.theme==="dark"?"Light mode":"Dark mode"}</button></div>

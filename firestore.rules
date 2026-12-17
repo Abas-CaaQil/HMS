@@ -5,7 +5,8 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
     function role(roles) {
-      return request.auth != null && profile().role in roles;
+      return request.auth != null && profile().role in roles
+        && (!profile().get('superAdmin',false) || request.auth.token.get('email','') == profile().email);
     }
     function admin() { return role(['admin']); }
     function front() { return role(['admin','staff','receptionist']); }
@@ -33,6 +34,7 @@ service cloud.firestore {
       allow read: if admin();
       allow create, update: if admin() && uid != request.auth.uid && logged('users',uid)
         && (resource == null || resource.data.role != 'admin')
+        && !('superAdmin' in request.resource.data)
         && request.resource.data.role in ['admin','staff','doctor','cashier','receptionist']
         && (request.resource.data.role != 'doctor' || (request.resource.data.doctorId is string
           && request.resource.data.doctorId.size() > 0
@@ -40,7 +42,7 @@ service cloud.firestore {
       allow update: if member() && request.auth.uid == uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','eventId','email','phone','title','department','address','bio','photo'])
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['email']) ||
-          (admin() && request.auth.token.email_verified == true && request.resource.data.email == request.auth.token.email))
+          (admin() && !resource.data.get('superAdmin',false) && request.auth.token.email_verified == true && request.resource.data.email == request.auth.token.email))
         && validProfile(request.resource.data)
         && request.resource.data.name is string && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 100 && logged('users',uid);

@@ -27,7 +27,7 @@ export const action = (act, symbol, label, style = "primary", id = "") =>
   `<button type="button" class="${style}" data-act="${act}" data-id="${esc(id)}">${icon(symbol)}${label}</button>`;
 export const visitLabel = a=>a?.dayNumber ? "No. "+esc(a.dayNumber) : "Pending number";
 export const brand = `<div class="print-brand" translate="no"><img class="wordmark" src="images/mogadishu-health-cluster-logo.webp" width="575" height="188" alt="Mogadishu Health Cluster"><small>Mogadishu, Somalia</small></div>`;
-export const roleName = r => r === "admin" ? "Administrator" : esc(r ? r[0].toUpperCase() + r.slice(1) : "Staff");
+export const roleName = (r,superAdmin=false) => r === "admin" ? (superAdmin ? "Super Admin" : "Administrator") : esc(r ? r[0].toUpperCase() + r.slice(1) : "Staff");
 export function avatar(name) {
   const words = String(name || "?").trim().split(/\s+/).filter(w => !/^dr\.?$/i.test(w));
   const initials = words.slice(0, 2).map(w => w[0]).join("").toUpperCase();

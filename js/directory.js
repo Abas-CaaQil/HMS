@@ -78,7 +78,7 @@ function cell(model, view, row, field) {
   if (view==="doctors" && field.key==="name")
     return `<span class="person">${portrait(row)}<strong translate="no">${esc(value)}</strong></span>`;
   if (field.key === "name") return view === "departments" ? `<strong>${esc(value)}</strong>` : person(value);
-  if (field.key === "role") return `<span class="tag">${roleName(value)}</span>`;
+  if (field.key === "role") return `<span class="tag">${roleName(value,row.superAdmin)}</span>`;
   if (field.type === "ref") {
     const name = model.nameOf(field.to, value);
     if(field.to!=="patients") return esc(name);
