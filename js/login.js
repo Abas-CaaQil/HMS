@@ -1,3 +1,4 @@
+import { roleGroup } from "./schema.js";
 import { auth, db, configured } from "./firebase.js";
 import { signInWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail, signOut, setPersistence, browserSessionPersistence }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -35,7 +36,7 @@ form.addEventListener("submit", async e => {
     await setPersistence(auth, browserSessionPersistence); // closing the tab signs out
     const { user } = await signInWithEmailAndPassword(auth, form.email.value.trim(), form.password.value);
     const actual = (await getDoc(doc(db, "users", user.uid))).data()?.role;
-    if (actual !== role) throw { code: "wrong-role" };
+    if (!role || roleGroup(actual) !== role) throw { code: "wrong-role" };
     location.replace(destination);
   } catch (err) {
     if (auth.currentUser) await signOut(auth);

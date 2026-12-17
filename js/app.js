@@ -9,7 +9,7 @@ const { onAuthStateChanged, signOut, createUserWithEmailAndPassword, deleteUser,
   preview ? {} : await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
 const { collection, doc, getDoc, onSnapshot, orderBy, limit, query:dbQuery, where, serverTimestamp } =
   preview ? {} : await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
-import { SCHEMA, LINKS, METHODS } from "./schema.js";
+import { SCHEMA, LINKS, METHODS, roleGroup } from "./schema.js";
 import { sampleData, previewData } from "./sample.js";
 
 import { $, esc, money, today, dateLabel, avatar, roleName, icons, icon, button, table, empty, brand, badge } from "./ui.js";
@@ -137,7 +137,7 @@ if(!preview) onAuthStateChanged(auth, async user => {
   if (me) return;
   try {
     const profile = await getDoc(doc(db, "users", user.uid));
-    if (!profile.exists() || (profile.data().superAdmin && profile.data().email !== user.email) || !["admin", "staff", "receptionist", "cashier", "doctor"].includes(profile.data().role)) {
+    if (!profile.exists() || (profile.data().superAdmin && profile.data().email !== user.email) || !roleGroup(profile.data().role)) {
       sessionStorage.setItem("loginError", "This account has no role yet. Ask the administrator.");
       return signOut(auth);
     }
@@ -566,30 +566,9 @@ async function addAccount(email, password, profile) {
 }
 const loginFields = `<label>Email<input name="email" type="email" required autocomplete="off"></label>
   <label>Temporary password (8+ characters)<input name="password" type="password" minlength="8" required autocomplete="new-password"></label>`;
-const hasLogin = id => accounts.some(a => a.doctorId === id);
-
-function createLogin() {
-  const free = data.doctors.filter(d => !hasLogin(d.id));
-  if (!free.length) return toast("Every doctor already has a login.", true);
-  open("Create doctor login", `<label>Doctor profile<select name="doctorId" required><option value="">Choose…</option>
-    ${free.map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("")}</select></label>${loginFields}`,
-    async ({ doctorId, email, password }) => {
-      if (hasLogin(doctorId)) throw new Error("This doctor already has a login.");
-      await addAccount(email, password, { name: find("doctors", doctorId).name, role: "doctor", doctorId });
-    });
-}
-
-function createStaff() {
-  open("Add staff login", `<label>Full name<input name="name" required></label>
-    <label>Role<select name="role"><option value="receptionist">Receptionist</option><option value="cashier">Cashier</option>
-    <option value="staff">Staff</option></select></label>${loginFields}`,
-    ({ name, role, email, password }) => {
-      if (!name.trim()) throw new Error("Enter the name.");
-      return addAccount(email, password, { name: name.trim(), role });
-    });
-}
 
 async function revoke(id) {
+  if(me.role!=="admin" || accounts.find(a=>a.id===id)?.role==="admin") return;
   if (!await ask("Remove this person's access?")) return;
   await saveEntity("users",id,null,"Access removed");
   toast("Access removed");
@@ -620,6 +599,7 @@ function receipt(id) {
 }
 
 async function remove(c, id) {
+  if(me.role!=="admin") return;
   const [key, others] = LINKS[c] || ["", []];
   if(ops?.some(r=>r.patientId===id || r.recordId===id || r.doctorId===id || r.batchId===id || r.billId===id || r.history.some(h=>h.patientId===id)))return toast("This record has linked care history. Keep or archive it.",true);
   const used = others.find(o => data[o].some(x => x[key] === id));
@@ -712,10 +692,10 @@ const actions = {
     prescription:id=>open("Prescription",prescription(find("records",id),model())),
     invoice:id=>open("Invoice",invoice(find("bills",id),model())),
     layout:id=>togglePreview("layout",id),archiveTab:id=>togglePreview("archiveTab",id)
-  }:workspaceActions({model,find,open,ask,edit,toast,updateRows})),
+  }:workspaceActions({addAccount,loginFields,model,find,open,ask,edit,toast,updateRows})),
   profile: showDoctor, resetReport:()=>{filters=defaultReport();render();},
   add: () => edit(view), edit: id => edit(view, id), quick: c => edit(c), delete: id => remove(view, id),
-  view: viewPatient, account: createLogin, staff: createStaff, revoke, pay, receipt, export:()=>{if(!indexes.medicines)return toast("Loading inventory.",true);archive.backup();},
+  view: viewPatient, revoke, pay, receipt, export:()=>{if(!indexes.medicines)return toast("Loading inventory.",true);archive.backup();},
   close: () => dialog.close(), print: () => window.print(), retry: () => location.reload(),
   sample: async () => (await ask("Import fictional records into Firestore? This uses permanent IDs. Existing sample doctors may be updated.")) && restore(sampleData(),true),
   logout: () => preview ? location.replace("index.html") : signOut(auth), menu: toggleMenu, find: openFinder, dismiss: () => finder.close(), doctor: showDoctor,

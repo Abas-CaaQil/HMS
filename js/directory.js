@@ -1,4 +1,4 @@
-import { SCHEMA, STATUSES } from "./schema.js";
+import { SCHEMA, STATUSES, ROLES, roleGroup, duties } from "./schema.js";
 import { totals } from "./overview.js";
 import { $, esc, icon, action, button, badge, patientStatus, empty, table, money, dateLabel, person, heading, roleName } from "./ui.js";
 
@@ -15,16 +15,16 @@ const titles = {
   records: ["Medical history", "Review diagnoses and treatments by patient or clinician.", "Add record", "clipboard-plus"],
   bills: ["Billing overview", "Track charges, record payments and print receipts.", "Create bill", "plus"],
   medicines: ["Medicine inventory","Review low stock and batches expiring within 30 days.","Add medicine","package-plus"],
-  accounts: ["Staff access", "Manage staff logins and assigned roles.", "Add staff login", "user-plus"]
+  accounts: ["Staff access", "Manage staff logins and assigned roles.", "Add account", "user-plus"]
 };
 const filterFields = {
   patients: ["gender", "All genders", ["Female", "Male"]],
   appointments: ["status", "All statuses", STATUSES],
   bills: ["payment", "All balances", ["Paid", "Partial", "Unpaid"]],
   medicines: ["alert","All batches",["Low stock","Expires soon","Expired","In stock"]],
-  accounts: ["role", "All roles", ["admin", "staff", "doctor", "receptionist", "cashier"]]
+  accounts: ["role", "All roles", ROLES]
 };
-const staffFields = [{ key: "name", label: "Name" }, { key: "email", label: "Email" }, { key: "role", label: "Role" }];
+const staffFields = [{ key: "name", label: "Name" }, { key: "email", label: "Email" }, { key: "role", label: "Role" }, { key:"duties", label:"Duties" }];
 const payment = row => row.total <= row.paid ? "Paid" : row.paid ? "Partial" : "Unpaid";
 const pageSize = 10;
 function listLabel(view) {
@@ -78,6 +78,7 @@ function cell(model, view, row, field) {
   if (view==="doctors" && field.key==="name")
     return `<span class="person">${portrait(row)}<strong translate="no">${esc(value)}</strong></span>`;
   if (field.key === "name") return view === "departments" ? `<strong>${esc(value)}</strong>` : person(value);
+  if (view==="accounts" && field.key==="duties") return esc(duties[row.role] || "");
   if (field.key === "role") return `<span class="tag">${roleName(value,row.superAdmin)}</span>`;
   if (field.type === "ref") {
     const name = model.nameOf(field.to, value);
@@ -114,8 +115,7 @@ function rowActions(view, row, { me, canWrite, preview }) {
   }
   if (canWrite(view)) {
     actions.push(button("edit", row.id, "pencil", "Edit"));
-    if ((view !== "bills" || me.role === "admin") && !(view === "patients" && me.role === "receptionist")
-      && !(view==="records" && me.role==="doctor")) {
+    if (me.role === "admin") {
       actions.push(button("delete", row.id, "trash-2", "Delete"));
     }
   }
@@ -146,12 +146,12 @@ export function renderRows(view, model, page) {
     if (view==="medicines" && filter) {
       const flags=stockFlags(row);
       if (filter==="In stock" ? flags.length : !flags.includes(filter)) return false;
-    } else if (filter && filter !== (bills ? payment(row) : view === 'doctors' ? row.specialty : row[filterFields[view][0]])) return false;
+    } else if (filter && filter !== (staff ? roleGroup(row.role) : bills ? payment(row) : view === 'doctors' ? row.specialty : row[filterFields[view][0]])) return false;
     return !query || String(row.hospitalId || (row.patientId && model.patientCode(row.patientId)) || "").toLowerCase().includes(query) ||
       (view==="appointments" && (visitLabel(row)+" "+model.departmentName(row)).toLowerCase().includes(query)) ||
       (!["patients","appointments"].includes(view) && row.id.toLowerCase().includes(query)) ||
       (view==="doctors" && [row.degree,row.nationality,row.languages,row.university,row.email].join(" ").toLowerCase().includes(query)) ||
-      fields.map(f => f.type === "ref" ? nameOf(f.to, row[f.key]) : row[f.key]).join(" ").toLowerCase().includes(query);
+      fields.map(f => staff && f.key==="role" ? roleGroup(row.role) : f.type === "ref" ? nameOf(f.to, row[f.key]) : row[f.key]).join(" ").toLowerCase().includes(query);
   });
   const order=$("#sort-order")?.value;
   list.sort((a,b)=>isDated(view)? (order==="old"?1:-1)*String(a.date).localeCompare(b.date) ||

@@ -1,4 +1,5 @@
 import {today,shiftDay,esc,icon,roleName,money,table,dateLabel,action} from "./ui.js";
+import {duties} from "./schema.js";
 import {stockFlags} from "./domain.js";
 export function notices(m){
   const rows=[],add=(page,count,title)=>{if(count)rows.push({page,count,title});};
@@ -27,14 +28,15 @@ export function inbox(m){
   return notices(m).map(r=>`<a class="notice-link" href="#${r.page}">${esc(r.title)} <b>${r.count}</b>${icon("arrow-right")}</a>`).join("")||"<p>No outstanding alerts.</p>";
 }
 export function workspace(m){
-  const shortcuts={admin:[["patients","Patients"],["queue","Queue"],["appointments","Appointments"],["reports","Reports"]],
+  const shortcuts={admin:[["accounts","Staff accounts"],["doctors","Doctors"],["reports","Reports"],["activity","Activity log"]],
     doctor:[["queue","My queue"],["records","Clinical notes"],["appointments","Schedule"]],
     receptionist:[["patients","Directory"],["queue","Check-ins"],["appointments","Schedule"]],
     cashier:[["bills","Balances"],["reports","Reconciliation"]],
-    staff:[["patients","Directory"],["medicines","Stock"],["bills","Billing"]]};
+    staff:[["patients","Patients"],["appointments","Appointments"],["queue","Check-ins"],["bills","Billing"]]};
   return `<div class="workspace-strip"><strong>${roleName(m.me.role,m.me.superAdmin)} workspace</strong>
     <svg viewBox="0 0 168 32" aria-hidden="true"><path d="M0 17H35l6-7 7 7h17l7-15 9 28 8-18 6 5h20l6-6 6 6h41"/></svg>
-    ${shortcuts[m.me.role].map(([key,title])=>`<a href="#${key}">${title}</a>`).join("")}</div>`;
+    ${shortcuts[m.me.role].map(([key,title])=>`<a href="#${key}">${title}</a>`).join("")}
+    <span style="flex-basis:100%">${duties[m.me.role]}</span></div>`;
 }
 export function ledger(bills,from="",to=""){
   return bills.flatMap(b=>(b.payments||[]).filter(p=>(!from||p.date>=from)&&(!to||p.date<=to)).map(p=>({...p,bill:b.id,patientId:b.patientId})));

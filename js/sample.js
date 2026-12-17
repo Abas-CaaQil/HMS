@@ -78,7 +78,7 @@ export function previewData() {
   }
   const accounts=[
     {id:"preview",name:"Sara Ali",email:"admin@example.invalid",role:"admin",department:"Administration",title:"Office manager",address:"Mogadishu, Somalia",bio:"Coordinates the sample clinic."},
-    {id:"front",name:"Omar Nur",email:"staff@example.invalid",role:"receptionist"},
+    {id:"front",name:"Omar Nur",email:"staff@example.invalid",role:"staff"},
     {id:"doctor",name:data.doctors[1].name,email:"doctor@example.invalid",role:"doctor",doctorId:"doc2"}
   ];
   const activity=[["front","appointments","apt5","Patient called"],["doctor","records","rec1","Created"],["front","patients","pat6","Created"]]

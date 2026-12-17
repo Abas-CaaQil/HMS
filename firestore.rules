@@ -35,7 +35,7 @@ service cloud.firestore {
       allow create, update: if admin() && uid != request.auth.uid && logged('users',uid)
         && (resource == null || resource.data.role != 'admin')
         && !('superAdmin' in request.resource.data)
-        && request.resource.data.role in ['admin','staff','doctor','cashier','receptionist']
+        && request.resource.data.role in ['admin','staff','doctor']
         && (request.resource.data.role != 'doctor' || (request.resource.data.doctorId is string
           && request.resource.data.doctorId.size() > 0
           && exists(/databases/$(database)/documents/doctors/$(request.resource.data.doctorId))));
@@ -153,7 +153,7 @@ service cloud.firestore {
         && ((resource!=null && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['hospitalId']))
           || ((resource==null || (admin() && !('hospitalId' in resource.data))) && patientNumber(request.resource.data,id)))
         && logged('patients',id);
-      allow delete: if role(['admin','staff']);
+      allow delete: if admin();
     }
     match /doctors/{id} {
       allow read: if member();
@@ -251,7 +251,7 @@ service cloud.firestore {
           && (resource.data.status == 'Cancelled'
             || (request.resource.data.status != 'Cancelled' && key(resource.data) == key(request.resource.data))
             || freed(resource.data,id))) || clinicalUpdate(resource.data,request.resource.data));
-      allow delete: if front() && (resource.data.status == 'Cancelled' || freed(resource.data,id))
+      allow delete: if admin() && (resource.data.status == 'Cancelled' || freed(resource.data,id))
         && deskReleased(resource.data,id);
     }
     match /appointmentSlots/{slot} {
@@ -290,7 +290,7 @@ service cloud.firestore {
         && request.resource.data.quantity is int && request.resource.data.quantity >= 0
         && request.resource.data.threshold is int && request.resource.data.threshold >= 0
         && request.resource.data.expiry.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}');
-      allow delete: if role(['admin','staff']);
+      allow delete: if admin();
     }
     match /bills/{id} {
       allow read: if role(['admin','staff','cashier']);

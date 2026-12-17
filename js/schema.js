@@ -5,7 +5,17 @@ const pick = (key, label, options) => f(key, label, "select", { options });
 
 export const STATUSES = ["Scheduled", "Completed", "Cancelled"];
 export const METHODS = ["Cash", "Mobile money", "Card", "Insurance"];
-const ALL = ["admin", "staff", "receptionist", "cashier", "doctor"];
+export const ROLES = ["admin","doctor","staff"];
+// Older staff accounts retain their narrower database permissions until reassigned.
+export const roleGroup = role => ["cashier","receptionist"].includes(role) ? "staff" : ROLES.includes(role) ? role : null;
+export const duties = {
+  admin:"Manage accounts, doctors, departments, reports and backups.",
+  doctor:"Review assigned patients, run consultations and write clinical notes.",
+  staff:"Register patients, schedule appointments, manage check-ins and collect payments.",
+  receptionist:"Register patients, schedule appointments and manage check-ins.",
+  cashier:"Record payments, issue receipts and reconcile balances."
+};
+const ALL = [...ROLES, "receptionist", "cashier"];
 const FRONT = ["admin", "staff", "receptionist"];
 const MONEY = ["admin", "staff", "cashier"];
 

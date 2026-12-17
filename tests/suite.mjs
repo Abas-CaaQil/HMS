@@ -3,6 +3,23 @@ import {lockFile,unlockFile} from "../js/vault.js";
 import {forecast,ledger} from "../js/insights.js";
 import {advance,remaining} from "../js/workflow.js";
 import {today,shiftDay} from "../js/ui.js";
+import {ROLES,roleGroup,SCHEMA} from "../js/schema.js";
+import {workspace} from "../js/insights.js";
+assert.deepEqual(ROLES,["admin","doctor","staff"]);
+for(const role of ROLES) assert.equal(roleGroup(role),role);
+for(const role of ["cashier","receptionist"]) assert.equal(roleGroup(role),"staff");
+assert.equal(roleGroup("unknown"),null);
+assert(!SCHEMA.records.read.includes("staff"));
+assert(!SCHEMA.bills.read.includes("doctor"));
+assert(!SCHEMA.bills.read.includes("receptionist"));
+assert(!SCHEMA.appointments.read.includes("cashier"));
+for(const role of ROLES) {
+  const strip=workspace({me:{role}});
+  assert.equal(strip.includes('href="#accounts"'),role==="admin");
+  assert.equal(strip.includes('href="#records"'),role==="doctor");
+  assert.equal(strip.includes('href="#bills"'),role==="staff");
+}
+console.log("OK role labels, duties and dashboard shortcuts");
 const sample={type:"records",notes:"Fictional only",rows:[{phone:"555-0100"}]};
 const encrypted=await lockFile(sample,"local test passphrase");
 assert(!JSON.stringify(encrypted).includes("555-0100"));

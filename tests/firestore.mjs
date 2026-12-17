@@ -112,6 +112,22 @@ try {
   const changed=env.authenticatedContext("owner",{email:"other@example.invalid",email_verified:true}).firestore();
   await assertFails(getDocs(collection(changed,"users")));
   console.log("OK protected administrator profile, email binding and role restrictions");
+  for(const role of ["cashier","receptionist","unknown"]) {
+    await assert.rejects(adminOps.saveEntity("users","newAccount",{role},"Login created",true));
+  }
+  await adminOps.saveEntity("users","newAccount",{role:"staff"},"Login created",true);
+  await assert.rejects(adminOps.saveEntity("users","newAccount",{role:"doctor",doctorId:"missing"}));
+  await adminOps.saveEntity("users","newAccount",{role:"doctor",doctorId:"d1"});
+  await adminOps.saveEntity("users","newAccount",{role:"admin",doctorId:""});
+  for(const db of [staff,clinician]) {
+    await assertFails(getDocs(collection(db,"users")));
+    await assertFails(getDocs(collection(db,"activity")));
+    await assertFails(deleteDoc(doc(db,"patients","p1")));
+    await assertFails(deleteDoc(doc(db,"appointments","other")));
+  }
+  await assertFails(getDocs(collection(clinician,"bills")));
+  await assertSucceeds(getDocs(collection(staff,"bills")));
+  console.log("OK three assignable roles and distinct operational permissions");
   globalThis.testOps=adminOps;
   const flow=(await read("js/workflow.js")).replace("./ui.js",ui)
     .replace('await import("./firebase.js")','({db:globalThis.mhcConnections.admin,auth:{currentUser:{uid:"admin"}}})')
@@ -153,7 +169,8 @@ try {
   const registered=await getDocs(query(collection(admin,"patients"),where("hospitalId","==","A100")));
   assert.equal(registered.size,1);
   await assert.rejects(ops.saveEntity("patients",registered.docs[0].id,{hospitalId:"A999"}));
-  await ops.saveEntity("patients",registered.docs[0].id,null);
+  await assert.rejects(ops.saveEntity("patients",registered.docs[0].id,null));
+  await adminOps.saveEntity("patients",registered.docs[0].id,null);
   assert.equal(await ops.saveEntity("patients",null,person),"A102");
   await adminOps.numberExisting("patients","p1");
   await adminOps.numberExisting("patients","p1");

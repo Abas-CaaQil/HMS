@@ -1,3 +1,4 @@
+import { ROLES, roleGroup, duties } from "./schema.js";
 import { auth,db } from "./firebase.js";
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword, verifyBeforeUpdateEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -7,7 +8,7 @@ import { saveVisit, saveEntity, adjustStock, logEvent, numberExisting } from "./
 import { queueOptions } from "./workspace.js";
 import { patientCard, prescription, invoice, squarePhoto } from "./care.js";
 
-export function workspaceActions({model,find,open,ask,edit,toast,updateRows}) {
+export function workspaceActions({addAccount,loginFields,model,find,open,ask,edit,toast,updateRows}) {
   function toggle(name,id) {
     document.querySelectorAll(`[data-act="${name}"]`).forEach(b=>b.setAttribute("aria-pressed", b.dataset.id===id));
     updateRows();
@@ -128,22 +129,45 @@ export function workspaceActions({model,find,open,ask,edit,toast,updateRows}) {
       });
   }
 
-  function role(id) {
-    const user = model().accounts.find(a=>a.id===id);
-    if (!user || user.role==="admin") return;
-    const roles = ["staff","receptionist","cashier","doctor","admin"];
-    const doctors = model().data.doctors.filter(d=>!model().accounts.some(a=>a.id!==id && a.doctorId===d.id));
-    open("Change role",`<p translate="no">${esc(user.name)}</p><label class="wide">Role<select name="role">
-      ${roles.map(r=>`<option value="${r}" ${r===user.role?"selected":""}>${roleName(r)}</option>`).join("")}</select></label>
-      <label class="wide">Doctor profile<select name="doctorId"><option value="">Choose…</option>
-      ${doctors.map(d=>`<option translate="no" value="${esc(d.id)}" ${user.doctorId===d.id?"selected":""}>${esc(d.name)}</option>`).join("")}</select></label>`,
-      async ({role,doctorId})=>{
-        if (role==="doctor" && !doctorId) throw Error("Select a doctor profile.");
-        if (role==="admin" && !await ask("Grant this account full administrative access?")) throw Error("Role unchanged.");
-        await saveEntity("users",id,{role,doctorId:role==="doctor"?doctorId:""},"Role updated");
+  function accountForm(id,initial="staff") {
+    const {me,accounts,data}=model();
+    if(me.role!=="admin") return;
+    const user=id && accounts.find(a=>a.id===id);
+    if(id && (!user || user.role==="admin")) return;
+    const selected=user ? roleGroup(user.role) : initial;
+    const doctors=data.doctors.filter(d=>!accounts.some(a=>a.id!==id && a.doctorId===d.id));
+    open(user?"Change role":"Add account",`
+      ${user?`<p class="wide" translate="no">${esc(user.name)}</p>`:""}
+      <label class="wide">Role<select name="role" required>
+      ${ROLES.map(r=>`<option value="${r}" ${r===selected?"selected":""}>${roleName(r)}</option>`).join("")}</select></label>
+      <small class="wide" data-duties aria-live="polite"></small>
+      <label class="wide">Doctor profile<select name="doctorId" required><option value="">Choose…</option>
+      ${doctors.map(d=>`<option translate="no" value="${esc(d.id)}" ${user?.doctorId===d.id?"selected":""}>${esc(d.name)}</option>`).join("")}</select></label>
+      ${user?"":`<label class="wide">Full name<input name="name" required></label>${loginFields}`}`,
+      async ({role,doctorId,name,email,password})=>{
+        if(!ROLES.includes(role) || model().me.role!=="admin") throw Error("Role unchanged.");
+        const doctor=role==="doctor" && doctors.find(d=>d.id===doctorId);
+        if(role==="doctor" && !doctor) throw Error("Select a doctor profile.");
+        if(doctor && model().accounts.some(a=>a.id!==id && a.doctorId===doctorId)) throw Error("This doctor already has a login.");
+        if(role==="admin" && !await ask("Grant this account full administrative access?")) throw Error("Role unchanged.");
+        if(user && role==="staff" && user.role!=="staff" && roleGroup(user.role)==="staff"
+          && !await ask("Allow both patient registration and billing for this account?")) throw Error("Role unchanged.");
+        const profile={role,doctorId:doctor?doctorId:""};
+        if(user) return saveEntity("users",id,profile,"Role updated");
+        const fullName=doctor?doctor.name:name.trim();
+        if(!fullName) throw Error("Enter the name.");
+        return addAccount(email,password,{...profile,name:fullName});
       });
-    const sync=()=>$("#dialog [name=doctorId]").closest("label").hidden=$("#dialog [name=role]").value!=="doctor";
-    $("#dialog [name=role]").onchange=sync;
+    const form=$("#dialog form");
+    const sync=()=>{
+      const role=form.elements.role.value;
+      form.querySelector("[data-duties]").textContent=duties[role];
+      for(const key of ["name","doctorId"]) {
+        const field=form.elements.namedItem(key);
+        if(field) field.closest("label").hidden=field.disabled=(key==="doctorId")!==(role==="doctor");
+      }
+    };
+    form.elements.role.onchange=sync;
     sync();
   }
 
@@ -181,6 +205,7 @@ export function workspaceActions({model,find,open,ask,edit,toast,updateRows}) {
       <option value="first">Urgent cases first</option><option value="boost" ${model().policy==="boost"?"selected":""}>30-minute urgent boost</option></select></label>`,
       ({policy})=>saveEntity("settings","queue",{policy},"Queue priority updated",true)),
     ...Object.fromEntries(["urgent","call","consult","finish","cancelVisit"].map(k=>[k,id=>progress(id,k)])),
-    checkin,role,password,rename,backfill,changeEmail,numberRegisters
+    account:()=>accountForm(null,"doctor"),staff:()=>accountForm(null),role:id=>accountForm(id),
+    checkin,password,rename,backfill,changeEmail,numberRegisters
   };
 }
