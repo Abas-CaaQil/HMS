@@ -38,7 +38,8 @@ export async function unseal(secret,sealed) {
 }
 
 export async function showPatientQR(id,model,open) {
-  const link=new URL("patient.html",location.href);
+  // A phone cannot reach localhost or the desktop's private development server.
+  const link=new URL("https://abas-caaqil.github.io/HMS/patient.html");
   const copy=summary(id,model.data);
   let revoke;
   if(model.preview) link.hash="demo-"+id;
@@ -65,8 +66,8 @@ export async function showPatientQR(id,model,open) {
   const qr=qrcode(0,"M");
   qr.addData(link.href);
   qr.make();
-  open("Patient QR",`<p>${model.preview?"Fictional preview only":"Show only to this patient. Anyone with the code can open this copy for 10 minutes."}</p>
-    <div class="qr" style="width:min(100%,340px);margin:auto;background:white">${qr.createSvgTag({cellSize:5,margin:20,scalable:true})}</div>
+  open("Scan with your phone",`<p>Open your phone camera and tap the link. No login is needed.</p><p>${model.preview?"Fictional preview only":"Show only to this patient. Anyone with the code can open this copy for 10 minutes."}</p>
+    <div class="qr" style="width:min(100%,360px);margin:auto;background:white">${qr.createSvgTag({cellSize:5,margin:20,scalable:true})}</div>
     <p id="share-note" role="status"></p>${revoke?'<button type="button" id="revoke-share">End access now</button>':""}`);
   const note=document.querySelector("#share-note");
   note.textContent=copy["Patient details"][0]["Full name"]+" · "+copy["Patient details"][0]["Patient ID"];

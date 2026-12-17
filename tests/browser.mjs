@@ -120,6 +120,55 @@ const go=async view=>{
   await page.waitForSelector('#main[data-view="'+view+'"]');
 };
 const snap=async name=>page.screenshot({path:join(output,name+".png"),animations:"disabled"});
+async function checkPhoneQR(id,name) {
+  await page.click('#list [data-act="sharePatient"][data-id="'+id+'"]');
+  await page.click('#confirm [value="yes"]');
+  const shot=await page.locator('#dialog .qr').screenshot();
+  const address=await page.evaluate(async encoded=>{
+    const image=new Image();
+    image.src="data:image/png;base64,"+encoded;
+    await image.decode();
+    const canvas=document.createElement('canvas');
+    canvas.width=image.width;canvas.height=image.height;
+    const context=canvas.getContext('2d');
+    context.drawImage(image,0,0);
+    return window.jsQR(context.getImageData(0,0,image.width,image.height).data,image.width,image.height)?.data;
+  },shot.toString("base64"));
+  const site="https://abas-caaqil.github.io/HMS/";
+  assert.ok(address?.startsWith(site+"patient.html#"));
+  const phone=await browser.newContext({viewport:{width:390,height:844},isMobile:true,serviceWorkers:"block"});
+  const reads=[];
+  await phone.route("**/*",async route=>{
+    const url=route.request().url();
+    const prefix="https://firestore.googleapis.com/v1/projects/hospital-e5/databases/(default)/documents/patientShares/";
+    if(url.startsWith(prefix)){
+      reads.push(url);
+      const result=await fetch(endpoint+"/v1/projects/"+project+"/databases/(default)/documents/patientShares/"+url.slice(prefix.length));
+      return route.fulfill({status:result.status,contentType:"application/json",headers:{"access-control-allow-origin":"*"},body:await result.text()});
+    }
+    if(url.startsWith(site)&&/^(patient\.html|js\/[\w.-]+|assets\/[\w.-]+)$/.test(url.slice(site.length)))
+      return route.fulfill({path:join(process.cwd(),url.slice(site.length))});
+    return route.abort();
+  });
+  const mobile=await phone.newPage();
+  mobile.setDefaultTimeout(12000);
+  await mobile.goto(address);
+  await mobile.waitForSelector("#view:enabled");
+  assert.equal(reads.length,0);
+  assert.equal(mobile.url(),site+"patient.html");
+  await mobile.click("#view");
+  await mobile.waitForSelector("dl");
+  assert.ok((await mobile.innerText("main")).includes(name));
+  assert.equal(reads.length,1);
+  await page.click("#revoke-share");
+  await page.waitForSelector("#share-note:has-text('QR access ended')");
+  await mobile.goto(address);
+  await mobile.click("#view");
+  await mobile.waitForSelector("main:has-text('unavailable')");
+  await phone.close();
+  await page.keyboard.press("Escape");
+  console.log("OK desktop QR to independent phone browser, no login, then revoked");
+}
 async function responsive(area){
   for(const width of widths){
     await page.setViewportSize({width,height:width>1000?960:810});
@@ -366,6 +415,7 @@ try {
   await page.waitForSelector('.recent button:has-text("Test Patient")');
   await click('.recent button:has-text("Test Patient")');
   await responsive("patient-profile");
+  await page.click("#dialog details:has([data-act=card]) summary");
   await action("card");
   assert.match(await page.innerText(".id-card"),/A108/);
   await responsive("qr");
@@ -383,6 +433,7 @@ try {
   assert.match(await page.innerText("#dialog"),/Phone/);
   assert.match(await page.innerText("#dialog"),/A108/);
   await page.keyboard.press("Escape");
+  await checkPhoneQR(await page.locator('.patient-link:has-text("Test Patient")').first().getAttribute("data-id"),"Test Patient");
   console.log("OK profiles, slots, registration, live dashboard and QR image round trip");
   const staff=await workspace("staff","app.html#doctors");
   await go("doctors");

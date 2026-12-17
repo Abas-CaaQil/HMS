@@ -102,6 +102,7 @@ function rowActions(view, row, { me, canWrite, preview }) {
   if (view === "accounts") return row.role === "admin" ? "—" :
     button("role",row.id,"user-cog","Change role")+button("revoke",row.id,"user-x","Remove access");
   if (view==="doctors") actions.push(button("profile",row.id,"contact","Profile"));
+  if (view==="patients" && me.role==="admin" && row.hospitalId) actions.push(button("sharePatient",row.id,"qr-code","Show phone QR"));
   if (view==="patients" && canWrite(view)) actions.push(button("archive",row.id,row.archived?"archive-restore":"archive",row.archived?"Restore patient":"Archive patient"));
   if (view==="records" && row.prescription) actions.push(button("prescription",row.id,"printer","Prescription"));
   if (view==="medicines" && canWrite(view)) actions.push(button("stock",row.id,"package-plus","Adjust stock"));

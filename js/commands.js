@@ -164,7 +164,7 @@ export function workspaceActions({model,find,open,ask,edit,toast,updateRows}) {
     bookPatient:patientId=>edit("appointments",null,{patientId}),
     note:patientId=>edit("records",null,{patientId}),
     arrive:async id=>{if(await ask("Check in this patient now?")) await progress(id,"checkin");},
-    card:id=>open("Patient ID card",patientCard(find("patients",id))),
+    card:id=>open("Staff only · Sign-in required",patientCard(find("patients",id))),
     prescription:id=>open("Prescription",prescription(find("records",id),model())),
     invoice:id=>open("Invoice",invoice(find("bills",id),model())),
     archive:async id=>{

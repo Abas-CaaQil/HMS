@@ -656,7 +656,10 @@ function changePage(step) {
 const actions = {
   sharePatient:async id=>{
     if(me.role!=="admin") return;
-    if(!preview && !await ask("Confirm the patient agrees to share this record. Anyone with this QR can see their details and medical history for 10 minutes. Show it only to this patient.")) return;
+    const selected=find("patients",id);
+    if(!selected?.hospitalId) return toast("Patient ID unavailable.",true);
+    if(!preview && !await ask(`Share ${selected.name} (${selected.hospitalId}) with their consent? Anyone with this QR can view the record without login for 10 minutes.`)) return;
+    if(find("patients",id)?.hospitalId!==selected.hospitalId) return toast("Patient ID changed. Please try again.",true);
     const {showPatientQR}=await import("./share.js");
     await showPatientQR(id,model(),open);
   },
@@ -665,7 +668,7 @@ const actions = {
   scan:()=>{if(canRead("patients")) scanPatient(open,viewPatient);},
   board:()=>{if(canWrite("appointments")) board.launch();},
   ...(preview?{
-    card:id=>open("Patient ID card",patientCard(find("patients",id))),
+    card:id=>open("Staff only · Sign-in required",patientCard(find("patients",id))),
     prescription:id=>open("Prescription",prescription(find("records",id),model())),
     invoice:id=>open("Invoice",invoice(find("bills",id),model())),
     layout:id=>togglePreview("layout",id),archiveTab:id=>togglePreview("archiveTab",id)
