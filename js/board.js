@@ -1,0 +1,52 @@
+// No Firebase SDK, credentials, patient references or persistent queue storage.
+const $ = id=>document.getElementById(id);
+const key = location.hash.slice(1);
+if(new URLSearchParams(location.search).get("demo")==="1") document.querySelector("h1").textContent="Queue board · Demo";
+history.replaceState(null,"",location.pathname);
+let last = 0, rows = null, page = 0, previous;
+const labels = window.mhcText;
+function show() {
+  const active = navigator.onLine && Date.now()-last < 12000 && rows;
+  const called = active ? rows.filter(a=>a.called) : [];
+  const waiting = active ? rows.filter(a=>!a.called) : [];
+  const pages = Math.max(Math.ceil(called.length/4),Math.ceil(waiting.length/8),1);
+  page %= pages;
+  const render = (id,list,size)=>{
+    const el=$(id);
+    el.closest("section").hidden = !list.length;
+    const start = page%Math.max(1,Math.ceil(list.length/size))*size;
+    el.replaceChildren(...list.slice(start,start+size).map(a=>{
+      const li=document.createElement("li");
+      const desk=document.createElement("small");
+      desk.textContent=labels("Desk")+" "+a.desk;
+      li.append(a.code,desk);
+      return li;
+    }));
+  };
+  const state=JSON.stringify([active,page]);
+  if (state===previous) return;
+  previous=state;
+  render("called",called,4);
+  render("waiting",waiting,8);
+  $("pages").textContent=pages>1 ? (page+1)+" / "+pages : "";
+  $("message").hidden=Boolean(active && rows.length);
+  $("message").textContent=labels(active?"No tickets waiting":"Waiting for the reception screen…");
+}
+if (/^[a-f0-9-]{36}$/.test(key) && window.BroadcastChannel) {
+  const feed = new BroadcastChannel("mhc-"+key);
+  feed.onmessage=({data})=>{
+    rows=Array.isArray(data) && data.every(a=>a && /^[A-Z2-9]{6}$/.test(a.code) &&
+      Number.isInteger(a.desk) && typeof a.called==="boolean") ? data : null;
+    last=Date.now();
+    show();
+  };
+  const poll=()=>{feed.postMessage("refresh");show();};
+  poll();
+  setInterval(poll,3000);
+  setInterval(()=>{page++;show();},8000);
+  addEventListener("offline",show);
+  document.addEventListener("visibilitychange",poll);
+}
+const clock=()=>$("clock").textContent=new Date().toLocaleTimeString("en-GB",{timeZone:"Africa/Mogadishu",hour:"2-digit",minute:"2-digit"})+" EAT";
+clock();
+setInterval(clock,10000);

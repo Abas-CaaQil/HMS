@@ -1,0 +1,22 @@
+{
+  "id": "./",
+  "name": "Mogadishu Health Cluster",
+  "short_name": "MHC",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#102a43",
+  "icons": [
+    {
+      "src": "images/cluster-icon.webp",
+      "type": "image/webp",
+      "sizes": "192x192"
+    },
+    {
+      "src": "images/install.svg",
+      "type": "image/svg+xml",
+      "sizes": "512x512 any"
+    }
+  ]
+}

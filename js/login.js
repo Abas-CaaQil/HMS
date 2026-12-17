@@ -1,13 +1,16 @@
 import { auth, db, configured } from "./firebase.js";
-import { signInWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail, signOut }
+import { signInWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail, signOut, setPersistence, browserSessionPersistence }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
+const destination = "app.html" + (location.hash.startsWith("#patient/") ? location.hash : "");
 let signingIn = false;
 const form = document.querySelector("#login");
 const msg = document.querySelector("#msg");
-const button = form.querySelector("button");
+const button = form.querySelector('[type="submit"]');
+const forgot = document.querySelector("#forgot");
+button.disabled = false;
 msg.textContent = sessionStorage.getItem("loginError") || "";
 sessionStorage.removeItem("loginError");
 
@@ -16,22 +19,25 @@ if (!configured) {
   button.disabled = true;
 }
 
-onAuthStateChanged(auth, user => { if (user && !signingIn) location.replace("app.html"); });
+onAuthStateChanged(auth, user => { if (user && !signingIn) location.replace(destination); });
 
 form.addEventListener("submit", async e => {
   e.preventDefault();
   button.disabled = true;
-  button.textContent = "Signing in…";
+  if (signingIn || !configured) return;
+  forgot.disabled = true;
+  button.querySelector("span").textContent = "Signing in…";
+  button.classList.add("busy");
   msg.textContent = "";
   signingIn = true;
   const role = new FormData(form).get("role");
   try {
+    await setPersistence(auth, browserSessionPersistence); // closing the tab signs out
     const { user } = await signInWithEmailAndPassword(auth, form.email.value.trim(), form.password.value);
     const actual = (await getDoc(doc(db, "users", user.uid))).data()?.role;
-    if (actual !== role) throw { code: "wrong-role", actual };
-    location.replace("app.html");
+    if (actual !== role) throw { code: "wrong-role" };
+    location.replace(destination);
   } catch (err) {
-    console.error(err);
     if (auth.currentUser) await signOut(auth);
     signingIn = false;
     const messages = {
@@ -40,22 +46,32 @@ form.addEventListener("submit", async e => {
       "permission-denied": "Database blocked access. Contact the administrator."
     };
     // One message for a wrong email, password or role, so nothing is revealed.
-    sessionStorage.setItem("loginError", messages[err.code] || "Incorrect email, password or role.");
-    location.reload();
+    msg.className = "error";
+    msg.textContent = messages[err.code] || "Incorrect email, password or role.";
+    form.password.value = "";
+    forgot.disabled = button.disabled = false;
+    button.querySelector("span").textContent = "Sign in";
+    button.classList.remove("busy");
+    form.password.focus();
   }
 });
 
-document.querySelector("#forgot").addEventListener("click", async () => {
+forgot.addEventListener("click", async () => {
+  msg.className = "error";
   const email = form.email.value.trim();
   if (!email || !form.email.checkValidity()) {
     msg.textContent = "Type your email above, then click Forgot password.";
     return;
   }
   try {
+    forgot.disabled = true;
     await sendPasswordResetEmail(auth, email);
+    msg.className = "success";
     msg.textContent = "If this email has an account, a reset link was sent. Check spam too.";
   } catch {
     msg.textContent = "Could not send the reset email. Try again later.";
+  } finally {
+    forgot.disabled = signingIn;
   }
 });
 

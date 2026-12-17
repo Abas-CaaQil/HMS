@@ -1,0 +1,60 @@
+// No Firebase, network or test dependencies required. Run with Node 22+.
+import assert from "node:assert/strict";
+import { today, shiftDay } from "../js/ui.js";
+import { dialNumber, stockFlags, dailyRevenue, nextOpening, freeTimes, queueOrder, queueChange } from "../js/domain.js";
+import { contact } from "../js/care.js";
+import { patientIdFromCode } from "../js/scanner.js";
+import { projection, queueRows } from "../js/display.js";
+
+const date = shiftDay(today(),1);
+const doctor = {id:"d1",departmentId:"dept",schedule:{days:[0,1,2,3,4,5,6],start:"09:00",end:"10:00",interval:30}};
+const visit = {id:"visit",doctorId:"d1",status:"Scheduled",date,time:"09:00"};
+assert.deepEqual(freeTimes(doctor,date,[visit]),["09:30"]);
+assert.deepEqual(freeTimes(doctor,date,[{...visit,status:"Cancelled"}]),["09:00","09:30"]);
+assert.deepEqual(freeTimes(doctor,shiftDay(today(),-1),[]),[]);
+assert.equal(nextOpening({...doctor,onLeave:true},[]),null);
+assert.deepEqual(nextOpening(doctor,[visit,...["09:00","09:30"].map(time=>({...visit,time,date:today()}))]),{day:date,time:"09:30"});
+
+const row = {...visit,date:today(),patientId:"private",reason:"private"};
+const checkin = {...row,...queueChange(row,"checkin")};
+assert.match(checkin.queueCode,/^[A-Z2-9]{6}$/);
+const urgent = {...checkin,id:"second",queueCode:"BC2345",urgent:true,queuedAt:new Date(Date.parse(checkin.queuedAt)+40*60000).toISOString()};
+assert.equal(queueOrder([checkin,urgent],"first")[0],urgent);
+assert.equal(queueOrder([checkin,urgent],"boost")[0],checkin);
+assert.throws(()=>queueChange(checkin,"finish"));
+const model={me:{role:"staff"},data:{doctors:[doctor,{id:"d2",departmentId:"dept2"}],
+  appointments:[checkin,urgent,{...checkin,id:"third",doctorId:"d2"}]}};
+const subset=queueRows(model,"dept");
+assert.equal(subset.live.length,2);
+assert.deepEqual(projection(subset),[{code:urgent.queueCode,desk:1,called:false},{code:checkin.queueCode,desk:1,called:false}]);
+assert.equal(projection(queueRows(model)),null);
+assert.deepEqual(projection({live:[{...urgent,stage:"In consultation"}],desks:subset.desks}),[]);
+console.log("OK availability, cancellations, department, urgency, queue transitions and public fields");
+
+const bills=[{date,payments:[{date:today(),amount:0.1},{date:today(),amount:0.2},{date,amount:20},{amount:40}]}];
+assert.equal(dailyRevenue(bills).length,7);
+assert.equal(dailyRevenue(bills).at(-1).amount,0.3);
+assert.deepEqual(stockFlags({quantity:2,threshold:2,expiry:shiftDay(today(),-1)}),["Expired","Low stock"]);
+assert.deepEqual(stockFlags({quantity:20,threshold:2,expiry:shiftDay(today(),31)}),[]);
+assert.equal(dialNumber("061 000 0000"),"+252610000000");
+assert.equal(dialNumber("00252 61 000 0000"),"+252610000000");
+assert.equal(dialNumber("+1 (202) 555-0100"),"+12025550100");
+assert.equal(dialNumber("000-000-000"),"");
+assert.equal(dialNumber("javascript:void(0)"),"");
+assert.equal(dialNumber("+252000000000"),"");
+const approved={phone:"+1 (202) 555-0100",approvedPhone:"+12025550100"};
+assert.match(contact(approved),/href="tel:\+12025550100"/);
+assert.match(contact(approved),/href="https:\/\/wa.me\/12025550100"/);
+assert.doesNotMatch(contact({...approved,phone:"+1 (202) 555-0101"}),/href=/);
+assert.doesNotMatch(contact({phone:approved.phone}),/href=/);
+console.log("OK contact approval, revocation on change, phone and WhatsApp targets");
+assert.ok(!freeTimes(doctor,date,[{...visit,time:"09:00",durationMinutes:60}]).includes("09:30"));
+const base="https://example.invalid/hospital/app.html";
+assert.equal(patientIdFromCode(base+"#patient/A100~doc",base),"A100~doc");
+assert.equal(patientIdFromCode(base+"?demo=1#patient/A100~doc",base),"");
+assert.equal(patientIdFromCode(base+"#patient/private",base),"private");
+assert.equal(patientIdFromCode(base+"#patient/a%2Fb",base),"");
+assert.equal(patientIdFromCode("https://example.invalid/app.html#patient/test",base),"");
+assert.equal(patientIdFromCode("https://invalid.example/hospital/app.html#patient/private",base),"");
+assert.equal(patientIdFromCode("not a link",base),"");
+console.log("OK payment dates, integer cents, stock thresholds and QR link checks");

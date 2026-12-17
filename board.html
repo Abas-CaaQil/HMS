@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Queue board | Mogadishu Health Cluster</title>
+  <link rel="icon" href="images/cluster-icon.webp">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/board.css">
+  <script src="js/preferences.js"></script>
+  <script type="module" src="js/board.js"></script>
+  <link rel="stylesheet" href="css/identity.css">
+</head>
+<body>
+  <header><img src="images/mogadishu-health-cluster-logo.webp" alt="Mogadishu Health Cluster">
+    <h1>Queue board</h1><time id="clock"></time></header>
+  <main aria-live="polite">
+    <p id="message" role="status">Waiting for the reception screen…</p>
+    <section hidden><h2>Now serving</h2><ul id="called"></ul></section>
+    <section hidden><h2>Waiting</h2><ul id="waiting"></ul></section>
+  </main>
+  <footer><span translate="no">Mogadishu, Somalia</span><span>Keep your ticket ready.</span> <span id="pages"></span></footer>
+</body></html>

@@ -1,0 +1,17 @@
+body {background:#0b233d;color:#fff;min-height:100dvh}
+header,footer {display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1.5vw 4vw;flex-wrap:wrap}
+header {background:white;color:#102a43}
+header img {width:clamp(120px,16vw,260px)}
+h1, time {font-size:clamp(20px,2.3vw,40px);font-weight:650}
+main {padding:3vw 4vw;display:grid;gap:2.5vw}
+h2 {color:#8bdad2;font-size:clamp(20px,2vw,36px);margin-bottom:1vw}
+ul {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.2vw}
+li {background:#183b5b;text-align:center;border-radius:16px;padding:1.5vw 1vw;font-size:clamp(22px,3vw,68px);font-weight:750;letter-spacing:.03em}
+#called li {background:#1261db;font-size:clamp(25px,4vw,88px)}
+#called li:only-child {grid-column:1/-1;font-size:clamp(34px,7vw,130px);padding-block:2vw}
+#called li:only-child small {font-size:clamp(20px,2.4vw,50px)}
+#called:has(li:nth-child(2):last-child) {grid-template-columns:1fr 1fr}
+#called:has(li:nth-child(3):last-child) {grid-template-columns:repeat(3,1fr)}
+small {display:block;font-size:clamp(16px,1.5vw,36px);font-weight:500;letter-spacing:0}
+p, footer {font-size:clamp(17px,1.6vw,36px);color:#c4d6e8}
+@media (max-width:680px){ul,#called:has(li:nth-child(3):last-child){grid-template-columns:1fr 1fr;gap:10px}li{padding:12px 4px}header{padding:16px}h1{order:3;width:100%}}

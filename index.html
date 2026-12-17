@@ -3,40 +3,73 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sign in | E5 Hospital</title>
+  <meta name="theme-color" content="#102A43">
+  <title>Sign in | Mogadishu Health Cluster</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="images/cluster-icon.webp">
+  <script src="js/preferences.js"></script>
+  <link rel="icon" href="images/cluster-icon.webp">
+  <link rel="preload" href="assets/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <link rel="stylesheet" href="css/clinical.css">
+  <script defer src="assets/lucide.min.js"></script>
+  <script defer src="js/brand.js"></script>
+  <link rel="stylesheet" href="css/identity.css">
 </head>
 <body class="login">
-  <form id="login">
-    <i data-lucide="hospital"></i>
-    <h1>E5 Hospital</h1>
-    <p>Choose your role and sign in</p>
-    <label>Sign in as
-      <select name="role" required>
-        <option value="">Choose role…</option>
-        <option value="admin">Admin</option>
-        <option value="doctor">Doctor</option>
-        <option value="staff">Staff</option>
-        <option value="receptionist">Receptionist</option>
-        <option value="cashier">Cashier</option>
-      </select>
-    </label>
-    <label>Email<input name="email" type="email" autocomplete="username" required></label>
-    <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
-    <p id="msg" class="error" role="alert"></p>
-    <button class="primary">Sign in</button>
-    <button type="button" id="forgot">Forgot password?</button>
-  </form>
-  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
-  <script>window.lucide?.createIcons();</script>
-  <script>
-    // Never let the browser submit the form itself (that would put the password in the address bar).
-    document.querySelector("#login").addEventListener("submit", e => e.preventDefault());
-    addEventListener("load", () => {
-      if (!window.loginReady) document.querySelector("#msg").textContent =
-        "Login script did not load. Check that the js folder is uploaded, or use Live Server instead of double-clicking.";
-    });
-  </script>
+  <div class="showcase">
+    <div class="portal-label"><i data-lucide="hospital"></i>Staff portal</div>
+    <div class="intro">
+      <svg aria-hidden="true" viewBox="0 0 122 32"><path d="M1 17H32L39 9L47 29L57 2L65 23L71 17H121"/></svg>
+      <h2>Connected care.<br><span>One team.</span></h2>
+      <p>Manage patients, appointments and billing in one shared workspace.</p>
+    </div>
+    <span class="location" translate="no"><i data-lucide="map-pin"></i>Mogadishu, Somalia</span>
+  </div>
+  <main class="signin">
+    <form id="login" method="post">
+      <div class="login-top"><div class="preferences noprint">
+        <button type="button" class="language" data-pref="language" aria-label="Switch language"><i data-lucide="languages"></i><span translate="no">SO</span></button>
+        <button type="button" class="icon" data-pref="theme" aria-label="Dark mode"><i data-lucide="moon"></i></button>
+      </div><div class="brand"><img src="images/mogadishu-health-cluster-logo.webp" width="575" height="188" alt="Mogadishu Health Cluster"></div></div>
+      <h1>Welcome back</h1>
+      <p>Sign in to your staff account to continue.</p>
+      <p class="network" role="status" hidden>Offline. Reconnect to continue.</p>
+      <div class="fields">
+        <label>Account role
+          <span class="control"><i data-lucide="contact"></i>
+            <select name="role" required>
+              <option value="">Select your role</option>
+              <option value="admin">Admin</option>
+              <option value="doctor">Doctor</option>
+              <option value="staff">Staff</option>
+              <option value="receptionist">Receptionist</option>
+              <option value="cashier">Cashier</option>
+            </select>
+          </span>
+        </label>
+        <label>Email address
+          <span class="control"><i data-lucide="mail"></i>
+            <input name="email" type="email" placeholder="you@example.com" autocomplete="username" required>
+          </span>
+        </label>
+        <div>
+          <div class="split"><label for="password">Password</label><button type="button" class="link" id="forgot">Forgot password?</button></div>
+          <div class="control">
+            <i data-lucide="lock-keyhole"></i>
+            <input id="password" name="password" type="password" placeholder="Enter your password" autocomplete="current-password" required>
+            <button type="button" class="icon" id="reveal" aria-label="Show password" aria-controls="password"><i data-lucide="eye"></i></button>
+          </div>
+        </div>
+      </div>
+      <p id="msg" class="error" role="alert"></p>
+      <button type="submit" class="primary" disabled><span>Sign in</span><i data-lucide="arrow-right"></i></button>
+      <div class="notice"><i data-lucide="shield-check"></i>Automatic sign-out after 10 minutes of inactivity</div>
+      <a class="demo-link" href="app.html?demo=1"><i data-lucide="presentation"></i>Explore the sample hospital</a>
+      <noscript>Enable JavaScript to sign in.</noscript>
+    </form>
+  </main>
   <script type="module" src="js/login.js"></script>
 </body>
 </html>

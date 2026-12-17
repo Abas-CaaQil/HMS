@@ -1,0 +1,35 @@
+// Only public application files enter this cache. Firestore, Auth and QR links stay out.
+const prefix = "mhc-shell-" + new URL(self.registration.scope).pathname + "-";
+const version = prefix + "5";
+const assets = [
+  "offline.html","images/pulse.svg","css/identity.css","css/style.css","css/workspace.css","css/responsive.css","css/clinical.css",
+  "images/cluster-icon.webp","images/install.svg","images/mogadishu-health-cluster-logo.webp",
+  "images/team.jpg","images/demo-doctors.jpg","images/hospital.jpg","images/doctor-teal.webp","images/doctor-sky.webp","images/doctor-lilac.webp",
+  "assets/inter-latin.woff2","assets/lucide.min.js","assets/qrcode.js","assets/jsQR.js",
+  "css/board.css","js/board.js","js/display.js","js/scanner.js",
+  ...["preferences","brand","care","domain","ui","directory","overview","workspace","schema","commands","operations","app","login","sample"].map(name=>"js/"+name+".js")
+].map(file=>new URL(file,self.registration.scope).href);
+self.addEventListener("install",event=>event.waitUntil(caches.open(version).then(cache=>cache.addAll(assets))));
+self.addEventListener("activate",event=>event.waitUntil(
+  caches.keys().then(names=>Promise.all(names.filter(n=>n.startsWith(prefix) && n!==version).map(n=>caches.delete(n)))).then(()=>self.clients.claim())
+));
+self.addEventListener("fetch",event=>{
+  const request=event.request;
+  if(request.method!=="GET" || !request.url.startsWith(self.registration.scope)) return;
+  if(request.mode==="navigate") {
+    event.respondWith(fetch(request).catch(()=>caches.open(version).then(cache=>cache.match(assets[0]))));
+  } else if(assets.includes(request.url)){
+    event.respondWith(caches.open(version).then(async cache=>{
+      const cached=await cache.match(request);
+      if(cached && !request.url.endsWith(".js") && !request.url.endsWith(".css")) return cached;
+      try {
+        const response=await fetch(request);
+        if(response.ok && !response.redirected) await cache.put(request,response.clone());
+        return response;
+      } catch(error) {
+        if(cached) return cached;
+        throw error;
+      }
+    }));
+  }
+});
