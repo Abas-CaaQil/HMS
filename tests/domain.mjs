@@ -35,10 +35,10 @@ assert.deepEqual(freeTimes(doctor,shiftDay(today(),-1),[]),[]);
 assert.equal(nextOpening({...doctor,onLeave:true},[]),null);
 assert.deepEqual(nextOpening(doctor,[visit,...["09:00","09:30"].map(time=>({...visit,time,date:today()}))]),{day:date,time:"09:30"});
 
-const row = {...visit,date:today(),patientId:"private",reason:"private"};
+const row = {...visit,dayNumber:1,date:today(),patientId:"private",reason:"private"};
 const checkin = {...row,...queueChange(row,"checkin")};
-assert.match(checkin.queueCode,/^[A-Z2-9]{6}$/);
-const urgent = {...checkin,id:"second",queueCode:"BC2345",urgent:true,queuedAt:new Date(Date.parse(checkin.queuedAt)+40*60000).toISOString()};
+assert.equal(checkin.queueCode,undefined);
+const urgent = {...checkin,id:"second",dayNumber:2,queueCode:"BC2345",urgent:true,queuedAt:new Date(Date.parse(checkin.queuedAt)+40*60000).toISOString()};
 assert.equal(queueOrder([checkin,urgent],"first")[0],urgent);
 assert.equal(queueOrder([checkin,urgent],"boost")[0],checkin);
 assert.throws(()=>queueChange(checkin,"finish"));
@@ -46,8 +46,10 @@ const model={me:{role:"staff"},data:{doctors:[doctor,{id:"d2",departmentId:"dept
   appointments:[checkin,urgent,{...checkin,id:"third",doctorId:"d2"}]}};
 const subset=queueRows(model,"dept");
 assert.equal(subset.live.length,2);
-assert.deepEqual(projection(subset),[{code:urgent.queueCode,desk:1,called:false},{code:checkin.queueCode,desk:1,called:false}]);
+assert.deepEqual(projection(subset),[{number:2,name:"",desk:1,called:false},{number:1,name:"",desk:1,called:false}]);
 assert.equal(projection(queueRows(model)),null);
+assert.equal(projection(subset,[{id:"private",name:"Sahra Ali Nur",phone:"123"}])[0].name,"Sahra N.");
+assert.equal(projection({...subset,live:[{...checkin,dayNumber:0}]}),null);
 assert.deepEqual(projection({live:[{...urgent,stage:"In consultation"}],desks:subset.desks}),[]);
 console.log("OK availability, cancellations, department, urgency, queue transitions and public fields");
 

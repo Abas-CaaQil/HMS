@@ -35,7 +35,11 @@ export function queuePage(model) {
     <div class="panel queue-tools"><label>Queue date<select id="queue-date">${dates.map(d=>`<option value="${esc(d)}" ${model.queueDay===d?"selected":""}>${esc(d)}</option>`).join("")}</select></label>
     ${front?`<label>Department<select id="queue-department">
       <option value="">All departments</option>${data.departments.map(d=>`<option translate="no" value="${esc(d.id)}" ${model.department===d.id?"selected":""}>${esc(d.name)}</option>`).join("")}</select></label>
-      <p>${icon("shield-check")}<span>Give patients their ticket code. Project only the board tab. Priority is set by staff and does not replace clinical triage.</span></p>
+      ${model.queueDay===today()?`<label>Board display<select id="board-names">
+        <option value="number">Number only</option>
+        <option value="short" ${model.boardNames?"selected":""}>Number and short name</option>
+      </select></label>`:""}
+      <p>${icon("shield-check")}<span>Use the daily appointment number. Only show short names with patient permission. Priority can change the order.</span></p>
     `:""}</div>
     ${serving.length?`<section class="now-serving panel"><h3>${icon("radio")}Now serving</h3>
       ${serving.map(a=>`<article><strong>${visitLabel(a)}</strong><div><b translate="no">${esc(nameOf("patients",a.patientId))}</b>
@@ -55,10 +59,9 @@ export function queuePage(model) {
     </section>
     <section class="panel directory">
       <div class="split panel-head"><h3>Patient flow</h3><small>${orderLabel}</small></div>
-      ${table(["Position","No.","Patient","Doctor","Appointment time","Check-in","Status","Actions"],all.map(a=>[
-        policy && a.stage==="Waiting" ? "No. "+(waiting.filter(v=>v.doctorId===a.doctorId).indexOf(a)+1) : "—",
-        visitLabel(a),`<div class="visit-detail">`+person(nameOf("patients",a.patientId))+`<small class="visit-reason">${esc(model.patientCode(a.patientId))}</small>`+(a.urgent?`<span class="badge red">Emergency</span>`:"")+
-          (a.queueCode?`<strong class="ticket" translate="no">${esc(a.queueCode)}</strong>`:"")+"</div>",`<div class="visit-detail">${esc(nameOf("doctors",a.doctorId))}<small class="visit-reason">${esc(model.departmentName(a))}</small></div>`,esc(a.time),
+      ${table(["Position","Appointment No.","Patient","Doctor","Appointment time","Check-in","Status","Actions"],all.map(a=>[
+        policy && a.stage==="Waiting" ? (waiting.filter(v=>v.doctorId===a.doctorId).indexOf(a)+1) : "—",
+        visitLabel(a),`<div class="visit-detail">`+person(nameOf("patients",a.patientId))+`<small class="visit-reason">${esc(model.patientCode(a.patientId))}</small>`+(a.urgent?`<span class="badge red">Emergency</span>`:"")+"</div>",`<div class="visit-detail">${esc(nameOf("doctors",a.doctorId))}<small class="visit-reason">${esc(model.departmentName(a))}</small></div>`,esc(a.time),
         a.queuedAt? new Date(a.queuedAt).toLocaleString(locale(),{timeZone:zone,day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"—",
         badge(a.stage),actions(a)
       ]),empty("No check-ins yet","list-ordered",front?action("quick","calendar-plus","Book appointment","link","appointments"):""))}

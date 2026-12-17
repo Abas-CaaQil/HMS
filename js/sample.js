@@ -53,9 +53,9 @@ export function sampleData() {
     schedule: {days:[6,0,1,2,3,4,5],start:"08:00",end:"17:00",interval:15}
   }));
   demo.patients.forEach((p,i) => Object.assign(p,{registered:shiftDay(day,-[6,3,3,2,1,0,9,8][i]),archived:i>=6}));
-  for(const [i,stage,code] of [[1,"Completed","DMQ23A"],[2,"Waiting","DMQ24B"],[3,"Waiting","DMQ25C"],[4,"Called","DMQ26D"],[5,"Cancelled","DMQ27E"]]){
+  for(const [i,stage] of [[1,"Completed"],[2,"Waiting"],[3,"Waiting"],[4,"Called"],[5,"Cancelled"]]){
     const a=demo.appointments[i];
-    Object.assign(a,{stage,checkedIn:day,queuedAt:day+"T"+a.time+":00+03:00",queueCode:code});
+    Object.assign(a,{stage,checkedIn:day,queuedAt:day+"T"+a.time+":00+03:00"});
   }
   for(const a of demo.appointments) a.departmentId=demo.doctors.find(d=>d.id===a.doctorId).departmentId;
   demo.medicines = [

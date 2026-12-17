@@ -111,12 +111,12 @@ const canRead = c => SCHEMA[c].read.includes(me.role);
 const canWrite = c => SCHEMA[c].write.includes(me.role);
 const find = (c, id) => indexes[c]?.get(id);
 const nameOf = (c, id) => find(c, id)?.name ?? "Unknown";
-let department = "", queueDay="", visitsOnline = false;
-const model = () => ({ data, accounts, requests, me, ops, chartDays, nameOf, canRead, canWrite, policy, activity, department, missing,preview,queueDay:queueDay||today(),
+let department = "", queueDay="", visitsOnline = false, boardNames=preview;
+const model = () => ({ data, accounts, requests, me, ops, boardNames, chartDays, nameOf, canRead, canWrite, policy, activity, department, missing,preview,queueDay:queueDay||today(),
   patientCode:id=>find("patients",id)?.hospitalId || "Pending ID",
   departmentName:a=>nameOf("departments",a.departmentId || find("doctors",a.doctorId)?.departmentId) });
 const board = presenter(()=>me && policy && canWrite("appointments") && visitsOnline && (preview || auth.currentUser)
-  ? projection(queueRows(model(),department)) : null,preview);
+  ? projection(queueRows({...model(),queueDay:today()},department),boardNames?data.patients:[]) : null,preview);
 
 function toast(text, bad) {
   const t = $("#toast");
@@ -291,7 +291,7 @@ function start() {
   let day = today();
   setInterval(()=>{
     if (today() !== day || (["dashboard","doctors"].includes(view) && !document.querySelector("dialog[open], #main :focus, #main details[open]"))) {
-      if(day!==today()){queueDay="";board.send();}
+      if(day!==today()){queueDay="";boardNames=preview;board.send();}
       day = today();
       if (!waiting.size) render();
     }
@@ -315,7 +315,7 @@ function start() {
       if (c==="appointments") visitsOnline=!snap.metadata.fromCache && !snap.metadata.hasPendingWrites;
       data[c] = snap.docs.map(d => ({ ...d.data(), id: d.id }));
       if(c==="departments" && department && !data[c].some(d=>d.id===department)) department="";
-      if(["departments","appointments","doctors"].includes(c)) board.send();
+      if(["patients","departments","appointments","doctors"].includes(c)) board.send();
       indexes[c] = new Map(data[c].map(row => [row.id, row]));
       if(c==="patients") {
         const pending=dialog.open && dialog.querySelector("[data-awaiting-id]")?.dataset.awaitingId;
@@ -829,6 +829,7 @@ document.addEventListener("change", async e => {
   const el = e.target;
   try {
     if(el.id==="chart-days"){chartDays=Number(el.value);render();$("#chart-days").focus();}
+    if(el.id==="board-names"){boardNames=el.value==="short";board.send();}
     if(el.id==="queue-date") {queueDay=el.value===today()?"":el.value;render();board.send();}
     if (el.id==="queue-department") {
       department=el.value;

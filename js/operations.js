@@ -201,10 +201,11 @@ export async function saveVisit(model, id, changes, command = "save", expected, 
       if (isLive(old) && (next.patientId !== old.patientId || slotKey(old) !== slotKey(next)) && next.status !== "Cancelled")
         throw Error("Finish or cancel the active visit before rescheduling.");
       if (next.status !== old.status) {
-        if (next.status === "Scheduled") Object.assign(next,{stage:"",urgent:false,queuedAt:"",checkedIn:"",queueCode:""});
+        if (next.status === "Scheduled") Object.assign(next,{stage:"",urgent:false,queuedAt:"",checkedIn:""});
         else if (old.stage) next.stage = next.status;
       }
     }
+    if (!removing && model.me.role!=="doctor") delete next.queueCode;
     const before = slotKey(old);
     const after = removing ? "" : slotKey(next);
     if(restoring && next.dayNumber!=null && (old?.date!==next.date || old?.dayNumber!==next.dayNumber))

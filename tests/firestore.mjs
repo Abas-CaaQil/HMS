@@ -239,7 +239,9 @@ try {
     await ops.saveVisit(model,id,{},"call",await current());
   }
   assert.equal((await getDoc(desk)).data().visit,id);
-  assert.match((await current()).queueCode,/^[A-Z2-9]{6}$/);
+  assert.equal((await current()).queueCode,undefined);
+  assert.equal((await current()).dayNumber,1);
+  assert.equal((await getDoc(second)).data().dayNumber,2);
   for (const cmd of ["consult","finish"]) await docOps.saveVisit({...model,me:{role:"doctor"}},id,{},cmd,await current());
   assert.equal((await current()).status,"Completed");
   assert(!(await getDoc(desk)).exists());

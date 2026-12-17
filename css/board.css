@@ -15,3 +15,8 @@ li {background:#183b5b;text-align:center;border-radius:16px;padding:1.5vw 1vw;fo
 small {display:block;font-size:clamp(16px,1.5vw,36px);font-weight:500;letter-spacing:0}
 p, footer {font-size:clamp(17px,1.6vw,36px);color:#c4d6e8}
 @media (max-width:680px){ul,#called:has(li:nth-child(3):last-child){grid-template-columns:1fr 1fr;gap:10px}li{padding:12px 4px}header{padding:16px}h1{order:3;width:100%}}
+
+li{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+li span{display:block;font-weight:600;font-size:clamp(16px,1.65vw,32px);letter-spacing:0;line-height:1.25;margin:.25em auto}
+#called li:only-child span{font-size:clamp(22px,3vw,54px)}
+#waiting li small{color:#abdcd9}

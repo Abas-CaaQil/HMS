@@ -19,7 +19,14 @@ function show() {
       const li=document.createElement("li");
       const desk=document.createElement("small");
       desk.textContent=labels("Desk")+" "+a.desk;
-      li.append(a.code,desk);
+      li.append("No. "+a.number);
+      if(a.name){
+        const name=document.createElement("span");
+        name.translate=false;
+        name.textContent=a.name;
+        li.append(name);
+      }
+      li.append(desk);
       return li;
     }));
   };
@@ -35,7 +42,7 @@ function show() {
 if (/^[a-f0-9-]{36}$/.test(key) && window.BroadcastChannel) {
   const feed = new BroadcastChannel("mhc-"+key);
   feed.onmessage=({data})=>{
-    rows=Array.isArray(data) && data.every(a=>a && /^[A-Z2-9]{6}$/.test(a.code) &&
+    rows=Array.isArray(data) && data.every(a=>a && Number.isSafeInteger(a.number) && a.number>0 && typeof a.name==="string" && a.name.length<=36 &&
       Number.isInteger(a.desk) && typeof a.called==="boolean") ? data : null;
     last=Date.now();
     show();

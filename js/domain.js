@@ -80,9 +80,7 @@ export function queueChange(row, command) {
   const stale = "This visit changed. Refresh the queue and try again.";
   if (!row || row.status !== "Scheduled") throw Error(stale);
   if (command === "checkin" && !row.stage && row.date === today()) {
-    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    const queueCode = Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>alphabet[n%32]).join("");
-    return { stage:"Waiting", queuedAt:new Date().toISOString(), checkedIn:today(), urgent:false,queueCode };
+    return { stage:"Waiting", queuedAt:new Date().toISOString(), checkedIn:today(), urgent:false };
   }
   if (command === "urgent" && row.stage === "Waiting") return { urgent:!row.urgent };
   if (command === "call" && row.stage === "Waiting") return { stage:"Called" };

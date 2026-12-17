@@ -14,14 +14,18 @@ export function queueRows(model, department = "") {
   return {desks,doctors,visits,live};
 }
 
-export function projection({live,desks}) {
-  const codes = new Set();
+export function projection({live,desks}, patients=[]) {
+  const names=new Map(patients.map(p=>[p.id,p.name]));
+  const numbers = new Set();
   const rows = [];
   for (const a of live) {
     if (a.stage==="In consultation") continue;
-    if (!/^[A-Z2-9]{6}$/.test(a.queueCode) || codes.has(a.queueCode)) return null;
-    codes.add(a.queueCode);
-    rows.push({code:a.queueCode,desk:desks.get(a.doctorId),called:a.stage==="Called"});
+    const number=a.dayNumber;
+    if(!Number.isSafeInteger(number) || number<1 || numbers.has(number))return null;
+    numbers.add(number);
+    const parts=String(names.get(a.patientId)||"").trim().split(/\s+/);
+    const name=parts[0].slice(0,32)+(parts.length>1?" "+Array.from(parts.at(-1))[0]+".":"");
+    rows.push({number,name,desk:desks.get(a.doctorId),called:a.stage==="Called"});
   }
   return rows;
 }
@@ -39,7 +43,7 @@ export function presenter(snapshot,preview=false) {
   window.addEventListener("online",send);
   return {send, close, launch() {
     if (!window.BroadcastChannel) throw Error("This browser cannot open the queue board.");
-    if (!snapshot()) throw Error("Some check-ins have missing or duplicate codes. Finish those visits before presenting.");
+    if (!snapshot()) throw Error("Missing or duplicate appointment numbers. Ask Admin to check numbering in Settings.");
     close();
     const key = crypto.randomUUID();
     channel = new BroadcastChannel("mhc-"+key);
