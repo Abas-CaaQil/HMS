@@ -1,46 +1,254 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function hasRole(roles) {
-      return request.auth != null
-        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in roles;
+    function profile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
-    function validBill() {
-      let b = request.resource.data;
-      return b.total is number && b.paid is number && b.total > 0 && b.paid >= 0 && b.paid <= b.total;
+    function role(roles) {
+      return request.auth != null && profile().role in roles;
     }
-
-    // Profiles hold roles. Users may read their own, only admins may change any.
+    function admin() { return role(['admin']); }
+    function front() { return role(['admin','staff','receptionist']); }
+    function member() { return role(['admin','staff','doctor','receptionist','cashier']); }
+    function ownDoctor(a) {
+      return role(['doctor']) && profile().doctorId != '' && a.doctorId == profile().doctorId;
+    }
+    function logged(area,id) {
+      let event = request.resource.data.eventId;
+      let log = getAfter(/databases/$(database)/documents/activity/$(event)).data;
+      return event is string && log.actor == request.auth.uid && log.at == request.time
+        && log.record == id && log.area == area && log.result == 'success';
+    }
+    match /activity/{event} {
+      allow read: if admin();
+      allow create: if member() && request.resource.data.keys().hasOnly(['actor','area','record','action','at','result'])
+        && request.resource.data.actor == request.auth.uid && request.resource.data.at == request.time
+        && request.resource.data.area in ['patients','doctors','departments','medicines','appointments','records','bills','users','settings']
+        && request.resource.data.record is string && request.resource.data.action is string
+        && request.resource.data.action.size() <= 70 && request.resource.data.result in ['success','failed'];
+      allow update, delete: if false;
+    }
     match /users/{uid} {
       allow get: if request.auth != null && request.auth.uid == uid;
-      allow read, write: if hasRole(['admin']);
+      allow read: if admin();
+      allow create, update: if admin() && uid != request.auth.uid && logged('users',uid)
+        && (resource == null || resource.data.role != 'admin')
+        && request.resource.data.role in ['admin','staff','doctor','cashier','receptionist']
+        && (request.resource.data.role != 'doctor' || (request.resource.data.doctorId is string
+          && request.resource.data.doctorId.size() > 0
+          && exists(/databases/$(database)/documents/doctors/$(request.resource.data.doctorId))));
+      allow update: if member() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','eventId','email','phone','title','department','address','bio','photo'])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['email']) ||
+          (admin() && request.auth.token.email_verified == true && request.resource.data.email == request.auth.token.email))
+        && validProfile(request.resource.data)
+        && request.resource.data.name is string && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 100 && logged('users',uid);
+      allow delete: if admin() && request.auth.uid != uid && resource.data.role != 'admin';
+      function validProfile(p) {
+        return p.get('phone','') is string && p.get('phone','').size() <= 30
+          && p.get('title','') is string && p.get('title','').size() <= 90
+          && p.get('department','') is string && p.get('department','').size() <= 90
+          && p.get('address','') is string && p.get('address','').size() <= 180
+          && p.get('bio','') is string && p.get('bio','').size() <= 500
+          && p.get('photo','') is string && p.get('photo','').size() <= 180000;
+      }
+    }
+    function increment(first) {
+      let next=request.resource.data;
+      return next.keys().hasOnly(['value','record']) && next.value is int
+        && next.record is string && next.record.size()>0
+        && next.value == (resource == null ? first : resource.data.value + 1);
+    }
+    match /counters/patients {
+      allow get: if front();
+      allow create,update: if front() && increment(100) && linkedPatient();
+      function linkedPatient() {
+        let path=/databases/$(database)/documents/patients/$(request.resource.data.record);
+        return (!exists(path) || (admin() && !('hospitalId' in get(path).data)))
+          && getAfter(path).data.hospitalId == 'A'+string(request.resource.data.value);
+      }
+    }
+    match /appointmentDays/{day} {
+      allow get: if front();
+      allow create,update: if front() && increment(1) && linkedVisit();
+      function linkedVisit() {
+        let path=/databases/$(database)/documents/appointments/$(request.resource.data.record);
+        let next=getAfter(path).data;
+        return next.date==day && next.dayNumber==request.resource.data.value &&
+          (!exists(path) || get(path).data.date!=day || !('dayNumber' in get(path).data));
+      }
+    }
+    function newNumber(path,id) {
+      return getAfter(path).data.record==id && (!exists(path) || getAfter(path).data.value!=get(path).data.value);
+    }
+    function patientNumber(p,id) {
+      let path=/databases/$(database)/documents/counters/patients;
+      return newNumber(path,id) && p.hospitalId=='A'+string(getAfter(path).data.value);
+    }
+    function visitNumber(a,id) {
+      let path=/databases/$(database)/documents/appointmentDays/$(a.date);
+      return newNumber(path,id) && a.dayNumber==getAfter(path).data.value;
+    }
+    match /settings/queue {
+      allow get: if member();
+      allow create, update: if admin() && request.resource.data.policy in ['first','boost']
+        && request.resource.data.keys().hasOnly(['policy','eventId']) && logged('settings','queue');
     }
     match /patients/{id} {
-      allow read: if hasRole(['admin', 'staff', 'receptionist', 'cashier', 'doctor']);
-      allow write: if hasRole(['admin', 'staff', 'receptionist']);
+      allow read: if front() || role(['cashier']) || (role(['doctor']) && profile().doctorId != ''
+        && profile().doctorId in resource.data.assignedDoctors);
+      allow create, update: if front() && request.resource.data.name is string
+        && request.resource.data.age is int && request.resource.data.age >= 0 && request.resource.data.age <= 130
+        && ((resource!=null && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['hospitalId']))
+          || ((resource==null || (admin() && !('hospitalId' in resource.data))) && patientNumber(request.resource.data,id)))
+        && logged('patients',id);
+      allow delete: if role(['admin','staff']);
     }
     match /doctors/{id} {
-      allow read: if hasRole(['admin', 'staff', 'receptionist', 'cashier', 'doctor']);
-      allow write: if hasRole(['admin']);
+      allow read: if member();
+      allow create, update: if admin() && logged('doctors',id);
+      allow delete: if admin();
     }
     match /departments/{id} {
-      allow read: if hasRole(['admin', 'staff', 'receptionist', 'cashier', 'doctor']);
-      allow write: if hasRole(['admin']);
+      allow read: if member();
+      allow create, update: if admin() && logged('departments',id);
+      allow delete: if admin();
+    }
+    function key(a) { return a.doctorId + '_' + a.date + '_' + a.time; }
+    function occupied(a,id) {
+      return getAfter(/databases/$(database)/documents/appointmentSlots/$(key(a))).data.visit == id;
+    }
+    function freed(a,id) {
+      let path = /databases/$(database)/documents/appointmentSlots/$(key(a));
+      return !existsAfter(path) || getAfter(path).data.visit != id;
+    }
+    function serving(a) {
+      return a.status == 'Scheduled' && a.get('stage','') in ['Called','In consultation'];
+    }
+    function deskReserved(a,id) {
+      return !serving(a) || getAfter(/databases/$(database)/documents/serving/$(a.doctorId)).data.visit == id;
+    }
+    function deskReleased(old,id) {
+      let path = /databases/$(database)/documents/serving/$(old.doctorId);
+      return !serving(old) || !existsAfter(path) || getAfter(path).data.visit != id;
+    }
+    match /serving/{doctorId} {
+      function permitted() {
+        return front() || (role(['doctor']) && profile().doctorId == doctorId);
+      }
+      function activeVisit(id) {
+        let path = /databases/$(database)/documents/appointments/$(id);
+        return existsAfter(path) && getAfter(path).data.doctorId == doctorId && serving(getAfter(path).data);
+      }
+      allow get: if permitted();
+      allow create: if permitted() && request.resource.data.keys().hasOnly(['visit'])
+        && request.resource.data.visit is string && activeVisit(request.resource.data.visit);
+      allow delete: if permitted() && !activeVisit(resource.data.visit);
+    }
+    function clockMinutes(s) {
+      let parts=s.split(':');
+      return int(parts[0])*60+int(parts[1]);
+    }
+    function validOpening(a) {
+      let d=get(/databases/$(database)/documents/doctors/$(a.doctorId)).data;
+      let s=d.get('schedule',{'days':[6,0,1,2,3,4],'start':'08:00','end':'17:00','interval':30});
+      let ymd=a.date.split('-');
+      let day=timestamp.date(int(ymd[0]),int(ymd[1]),int(ymd[2]));
+      let minute=clockMinutes(a.time);
+      let first=clockMinutes(s.start);
+      let dow=(int(day.toMillis() / 86400000)+4)%7;
+      return a.status=='Scheduled' && !d.get('onLeave',false) && dow in s.days
+        && s.interval in [15,30,60] && a.durationMinutes==s.interval
+        && a.get('departmentId','')==d.get('departmentId','')
+        && first<=minute && minute+s.interval<=clockMinutes(s.end) && (minute-first)%s.interval==0
+        && day+duration.value(minute-180,'m')>request.time;
+    }
+    function bookingAllowed(a) {
+      return (resource!=null && resource.data.date==a.date && resource.data.time==a.time
+        && resource.data.doctorId==a.doctorId &&
+        (resource.data.status==a.status || a.status!='Scheduled') &&
+        resource.data.get('durationMinutes',0)==a.get('durationMinutes',0))
+        || (admin() && getAfter(/databases/$(database)/documents/activity/$(a.eventId)).data.action=='Appointment restored')
+        || validOpening(a);
+    }
+    function validVisit(a,id) {
+      return a.doctorId is string && a.doctorId.size() > 0 && a.patientId is string && a.patientId.size() > 0
+        && a.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') && a.time.matches('([01][0-9]|2[0-3]):[0-5][0-9]')
+        && a.status in ['Scheduled','Completed','Cancelled']
+        && a.get('stage','') in ['','Waiting','Called','In consultation','Completed','Cancelled']
+        && (a.status == 'Cancelled' || occupied(a,id)) && bookingAllowed(a);
+    }
+    function clinicalUpdate(old,a) {
+      return ownDoctor(old) && old.status == 'Scheduled'
+        && a.diff(old).affectedKeys().hasOnly(['stage','status','eventId']) &&
+          ((old.stage == 'Called' && a.stage == 'In consultation' && a.status == 'Scheduled') ||
+           (old.stage == 'In consultation' && a.stage == 'Completed' && a.status == 'Completed'));
     }
     match /appointments/{id} {
-      allow read: if hasRole(['admin', 'staff', 'receptionist'])
-        || (hasRole(['doctor']) && resource.data.doctorId
-          == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('doctorId', ''));
-      allow write: if hasRole(['admin', 'staff', 'receptionist']);
+      allow read: if front() || ownDoctor(resource.data);
+      allow create: if front() && logged('appointments',id) && validVisit(request.resource.data,id)
+        && visitNumber(request.resource.data,id)
+        && deskReserved(request.resource.data,id);
+      allow update: if logged('appointments',id) &&
+        deskReserved(request.resource.data,id) &&
+        ((serving(request.resource.data) && resource.data.doctorId == request.resource.data.doctorId)
+          || deskReleased(resource.data,id)) &&
+        ((front() && ((resource.data.date==request.resource.data.date &&
+             !request.resource.data.diff(resource.data).affectedKeys().hasAny(['dayNumber'])) ||
+             ((resource.data.date!=request.resource.data.date || !('dayNumber' in resource.data)) && visitNumber(request.resource.data,id)))
+          && ((admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['dayNumber','eventId'])) || validVisit(request.resource.data,id))
+          && (resource.data.status == 'Cancelled'
+            || (request.resource.data.status != 'Cancelled' && key(resource.data) == key(request.resource.data))
+            || freed(resource.data,id))) || clinicalUpdate(resource.data,request.resource.data));
+      allow delete: if front() && (resource.data.status == 'Cancelled' || freed(resource.data,id))
+        && deskReleased(resource.data,id);
+    }
+    match /appointmentSlots/{slot} {
+      allow get: if front();
+      allow create: if front() && request.resource.data.keys().hasOnly(['visit'])
+        && request.resource.data.visit is string && assigned(request.resource.data.visit);
+      allow delete: if front() && !assigned(resource.data.visit);
+      function assigned(id) {
+        let path = /databases/$(database)/documents/appointments/$(id);
+        return existsAfter(path) && getAfter(path).data.status != 'Cancelled' && key(getAfter(path).data) == slot;
+      }
     }
     match /records/{id} {
-      allow read, write: if hasRole(['admin', 'doctor']);
+      function linked(a) {
+        let visit = get(/databases/$(database)/documents/appointments/$(a.appointmentId)).data;
+        return ownDoctor(visit) && visit.patientId == a.patientId && visit.status != 'Cancelled';
+      }
+      function validNote(a) {
+        return a.patientId is string && a.doctorId is string
+          && a.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+          && a.diagnosis is string && a.diagnosis.size() > 0
+          && a.treatment is string && a.treatment.size() > 0;
+      }
+      allow read: if admin() || ownDoctor(resource.data);
+      allow delete: if admin();
+      allow create: if logged('records',id) && validNote(request.resource.data)
+        && (admin() || (ownDoctor(request.resource.data) && linked(request.resource.data)));
+      allow update: if logged('records',id) && validNote(request.resource.data)
+        && (admin() || (ownDoctor(resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['date','diagnosis','treatment','prescription','lab','eventId'])));
+    }
+    match /medicines/{id} {
+      allow read: if role(['admin','staff','doctor']);
+      allow create, update: if role(['admin','staff']) && logged('medicines',id)
+        && request.resource.data.quantity is int && request.resource.data.quantity >= 0
+        && request.resource.data.threshold is int && request.resource.data.threshold >= 0
+        && request.resource.data.expiry.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}');
+      allow delete: if role(['admin','staff']);
     }
     match /bills/{id} {
-      allow read: if hasRole(['admin', 'staff', 'cashier']);
-      allow create, update: if hasRole(['admin', 'staff', 'cashier']) && validBill();
-      allow delete: if hasRole(['admin']);
+      allow read: if role(['admin','staff','cashier']);
+      allow create, update: if role(['admin','staff','cashier']) && logged('bills',id)
+        && request.resource.data.total is number && request.resource.data.paid is number
+        && request.resource.data.total > 0 && request.resource.data.paid >= 0
+        && request.resource.data.paid <= request.resource.data.total;
+      allow delete: if admin();
     }
   }
 }
