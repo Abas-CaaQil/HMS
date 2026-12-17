@@ -3,26 +3,79 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>E5 Hospital Management</title>
+  <meta name="theme-color" content="#102A43">
+  <title>Dashboard | Mogadishu Health Cluster</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="images/cluster-icon.webp">
+  <script src="js/preferences.js"></script>
+  <link rel="icon" href="images/cluster-icon.webp">
+  <link rel="preload" href="assets/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/workspace.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <link rel="stylesheet" href="css/clinical.css">
+  <script defer src="assets/lucide.min.js"></script>
+  <script defer src="assets/jsQR.js"></script>
+  <script defer src="js/brand.js"></script>
+  <link rel="stylesheet" href="css/identity.css">
 </head>
 <body class="locked">
-  <aside>
-    <div class="brand"><i data-lucide="hospital"></i>E5 Hospital</div>
-    <nav id="nav"></nav>
-    <button data-act="logout"><i data-lucide="log-out"></i>Sign out</button>
-  </aside>
-  <div class="page">
-    <header>
-      <button class="icon" id="burger" data-act="menu" aria-label="Menu"><i data-lucide="menu"></i></button>
-      <h1 id="title">Dashboard</h1>
-      <span id="who"></span>
-    </header>
-    <main id="main"><p class="empty">Loading hospital records…</p></main>
+  <div class="boot" role="status">
+    <div class="brand"><img src="images/mogadishu-health-cluster-logo.webp" width="575" height="188" alt="Mogadishu Health Cluster"></div>
+    <p><span class="spinner"></span>Opening your workspace…</p>
+    <noscript>Enable JavaScript to continue.</noscript>
   </div>
-  <dialog id="dialog"></dialog>
+  <a href="#main" class="skip">Skip to content</a>
+  <aside id="sidebar" aria-label="Main menu">
+    <div class="side-head">
+      <a href="#dashboard" class="brand"><img src="images/mogadishu-health-cluster-logo.webp" width="575" height="188" alt="Mogadishu Health Cluster"></a>
+      <button class="icon" data-act="menu" aria-label="Close menu"><i data-lucide="x"></i></button>
+    </div>
+    <nav id="nav" aria-label="Workspace"></nav>
+    <div class="side-foot">
+      <button data-act="logout" title="Sign out" aria-label="Sign out"><i data-lucide="log-out"></i><span>Sign out</span></button>
+    </div>
+  </aside>
+  <div id="scrim" data-act="menu"></div>
+  <div class="page">
+    <header class="topbar">
+      <button class="icon" id="burger" data-act="menu" aria-controls="sidebar" aria-label="Toggle navigation"><i data-lucide="panel-left"></i></button>
+      <h1 id="title">Dashboard</h1>
+      <button class="finder" data-act="find" aria-label="Search patients, doctors and pages" aria-keyshortcuts="Control+k Meta+k">
+        <i data-lucide="search"></i><span>Search workspace</span><kbd>Ctrl K</kbd>
+      </button>
+      <div class="preferences noprint">
+        <button type="button" class="language" data-pref="language" aria-label="Switch language"><i data-lucide="languages"></i><span translate="no">SO</span></button>
+        <button type="button" class="icon" data-pref="theme" aria-label="Dark mode"><i data-lucide="moon"></i></button>
+      </div>
+      <a id="who" href="#settings" aria-label="Settings"></a>
+    </header>
+    <div class="demo-notice" id="demo-notice" hidden><span>Read-only demo · Fictional data</span><a href="index.html">Exit demo</a></div>
+    <p class="network" role="status" hidden>Offline. Records may be outdated. Reconnect to save changes.</p>
+    <section class="warning-line" id="setup-hint" role="status" aria-live="polite" hidden>
+      <div><strong>Could not load</strong><ul id="service-errors"></ul></div>
+      <button type="button" data-act="retryServices">Try again</button>
+    </section>
+    <main id="main" tabindex="-1" aria-busy="true">
+      <div class="skeleton" role="status"><span class="sr">Loading records…</span><div></div><div></div><div></div><div></div><div></div><div></div></div>
+    </main>
+    <footer class="site-location noprint" translate="no">Mogadishu Health Cluster · Mogadishu, Somalia</footer>
+  </div>
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  <dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="ask">
+    <form method="dialog">
+      <div class="dialog-body"><h2 id="confirm-title">Confirm action</h2><p id="ask"></p></div>
+      <menu><button value="no" autofocus>Cancel</button><button value="yes" class="primary">Confirm</button></menu>
+    </form>
+  </dialog>
+  <dialog id="finder" aria-label="Search workspace">
+    <div class="control"><i data-lucide="search"></i>
+      <input type="search" id="lookup" placeholder="Search patients, doctors or pages" aria-label="Search patients, doctors or pages" autocomplete="off">
+      <button class="icon" data-act="dismiss" aria-label="Close search"><i data-lucide="x"></i></button>
+    </div>
+    <div id="matches"></div>
+  </dialog>
   <div id="toast" role="status"></div>
-  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

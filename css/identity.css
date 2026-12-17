@@ -1,0 +1,116 @@
+/* A single continuous trace decorates the workspace, including small screens. */
+body {isolation:isolate}
+.page,main.signin,.boot {isolation:isolate;position:relative}
+body::before,.page::before,.signin::before,.boot::before {
+  content:"";position:fixed;z-index:-1;inset:0;pointer-events:none;
+  background:url("../images/pulse.svg") center 13vh / max(770px,84vw) auto repeat;
+  opacity:.054;animation:clinical-trace 36s ease-in-out infinite alternate;
+}
+body:has(.page,.signin)::before {display:none}
+@keyframes clinical-trace {from{background-position:48% 13vh}to{background-position:calc(48% + 54px) calc(13vh + 12px)}}
+.intro svg path {stroke-dasharray:185;animation:heart-draw 7s ease-in-out infinite}
+@keyframes heart-draw {0%,10%{stroke-dashoffset:185}36%,77%{stroke-dashoffset:0}100%{stroke-dashoffset:-185}}
+@media (prefers-reduced-motion:reduce),print {
+  body::before,.page::before,.signin::before,.boot::before,.intro svg path {animation:none!important}
+}
+@media print {
+  body::before,.page::before,.demo-notice,.site-location {display:none!important}
+}
+.face-4 {object-position:0% center}
+.face-5 {object-position:50% center}
+.face-6 {object-position:100% center}
+.face-7 {object-position:60% center}
+.face-8,.hero-team img:nth-child(2) {object-position:96% center}
+.doctor-card .doc-photo,.doc-summary .doc-photo {overflow:hidden}
+.portrait-options img {min-width:0;max-width:100%;height:auto}
+.portrait-options label {min-width:0;grid-template-columns:minmax(0,1fr)}
+.portrait-options {grid-template-columns:repeat(4,minmax(0,1fr))}
+.portrait-options:has(label:nth-child(9)) {grid-template-columns:repeat(3,minmax(0,1fr))}
+.hero::before {background:radial-gradient(circle at 70% 20%,#72dfd780,transparent 54%),linear-gradient(110deg,#3094ed05,#83c5fa5e);width:61%}
+.hero-team {position:absolute;right:4%;inset-block:0;width:33%;max-width:330px;display:flex;align-items:center;justify-content:end;z-index:-1}
+.hero-team .hero-colleague {background:url("../images/team.jpg") 99% 24%/331% auto no-repeat}
+.hero-team img,.hero-team .hero-colleague {width:49%;max-width:138px;object-fit:cover;aspect-ratio:1/1;min-width:0;border:4px solid #ffffffef;border-radius:25%;box-shadow:0 8px 18px #0d385c23;transform:rotate(5deg) translateY(-3%)}
+.hero-team img:first-child {transform:rotate(-5deg) translateY(3%);z-index:1;margin-right:-7%}
+.hero-team small {position:absolute;z-index:2;right:42%;top:50%;transform:translateY(min(3vw,39px));font-weight:700;font-size:11px;padding:2px 6px;background:#0e2d49ec;color:white;border-radius:9px}
+.demo-notice,.booking-summary,.profile-intro,.now-serving h3,.demo-link,.contact a,.form-grid .clear-photo {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.demo-notice,.booking-summary {justify-content:space-between;padding:12px 20px;background:var(--tint);color:var(--navy);font-weight:650;font-size:13px}
+.demo-notice {border-bottom:1px solid var(--line)}
+.demo-notice a,.demo-link,.contact a {color:var(--blue);font-weight:650}
+.demo-link {margin:18px 0 0;justify-content:center;font-size:14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--white)}
+.demo-link:hover,.demo-link:focus-visible {background:var(--tint)}
+.demo-link svg {color:var(--teal)}
+.booking-summary {border-radius:12px;border-left:3px solid var(--teal)}
+.site-location {font-size:12px;color:var(--muted);padding:12px 4% 26px;text-align:center}
+.now-serving {padding:18px 22px;background:linear-gradient(112deg,#0a314b,#09665e);color:#fff}
+.now-serving h3 {color:#aefff2;font-size:14px;margin:0}
+.now-serving article {display:grid;grid-template-columns:auto 1fr 1fr auto;align-items:center;gap:18px;margin-top:12px}
+.now-serving article strong {color:white;letter-spacing:-.04em;font-size:23px}
+.now-serving article div {overflow-wrap:anywhere;font-size:14px}
+.now-serving article small {color:#c4ece9;display:block;margin-top:4px}
+#main .visit-number {color:var(--blue);white-space:nowrap;font-variant-numeric:tabular-nums}
+.visit-reason,.print-brand small,.profile-intro small {display:block;font-size:12px;color:var(--muted);margin-top:4px;overflow-wrap:anywhere;white-space:normal}
+.visit-reason {max-width:230px}
+.visit-detail {min-width:0;overflow-wrap:anywhere}
+.visit-detail .patient-link {padding-left:0;min-height:0;text-align:left}
+.visit-detail .person {padding-left:0}
+.visit-detail .ticket {display:block;width:fit-content;margin-top:6px}
+.doc-photo .face-8 {transform:scale(1.34);object-position:right center;transform-origin:99% 28%}
+.doc-photo:has(.face-8) {overflow:hidden}
+.doc-photo .face-7 {object-position:59% center}
+@media(max-width:480px){
+  #main .doctor-directory .toolbar {display:flex;flex-direction:column;align-items:stretch}
+  .doctor-directory .toolbar .control,.doctor-directory .toolbar #filter {width:100%;max-width:none}
+  .doctor-directory .toolbar .switcher button {flex:1}
+  #main .doctor-directory .toolbar .switcher {display:flex;width:100%}
+  .visit-detail .person .avatar {display:none}
+  .visit-detail .ticket {margin-left:auto}
+}
+.preview .print-brand::after {content:"DEMO";font-weight:bold;letter-spacing:.08em;color:#355373}
+.print-brand {display:grid;justify-items:start;gap:3px}
+.print-brand small {color:#536477}
+.profile-intro {margin-bottom:16px}
+.profile-intro .portrait,.profile-intro .avatar {width:62px;height:62px;object-fit:cover;border-radius:20px;flex:none}
+.profile-intro>div {flex:1;min-width:0;overflow-wrap:anywhere}
+.settings-layout .actions {flex-wrap:wrap}
+.settings-layout h3:not(:first-child) {margin-top:25px}
+.settings-layout dl {grid-template-columns:repeat(2,minmax(0,1fr))}
+.settings-layout dd {word-break:break-word;white-space:pre-wrap}
+.settings-layout dl>div:first-child {grid-column:1/-1}
+.form-grid .clear-photo {align-content:center;display:flex}
+.clear-photo input {width:18px;min-height:18px;accent-color:var(--blue)}
+.contact summary {color:var(--blue);cursor:pointer;white-space:nowrap}
+.contact a {font-size:13px;min-height:38px;padding:5px 0}
+.contact a svg {width:16px}
+[hidden] {display:none!important}
+.preview .side-foot button {color:#dcfce7}
+#main[data-view=appointments] td,#main[data-view=appointments] th,#main[data-view=queue] td,#main[data-view=queue] th {padding-inline:10px}
+#main[data-view=appointments] td .patient-link,#main[data-view=queue] .person {white-space:normal}
+#main[data-view=appointments] .patient-link .avatar {display:none}
+#main[data-view=appointments] td {font-size:13px}
+@media(max-width:880px){
+  .hero-team {right:3%;width:35%}
+  .hero-team img,.hero-team .hero-colleague {border-width:3px}
+  .hero-team small {transform:translateY(3vw)}
+}
+@media(max-width:620px){
+  .hero-team {width:37%;height:62%;top:0}
+  .hero-team small {transform:translateY(3vw);font-size:9px}
+  .hero-team img,.hero-team .hero-colleague {border-width:2px}
+  .hero .hero-actions {max-width:100%;width:100%}
+  .hero h2,.hero .date,.hero .demo-marker {max-width:56%}
+  .settings-layout dl {grid-template-columns:minmax(0,1fr)}
+  .now-serving article {grid-template-columns:auto minmax(0,1fr);gap:12px}
+  .now-serving article>div:nth-child(3) {grid-column:1/-1}
+  .now-serving article>.badge {grid-column:1/-1;justify-self:start}
+  .switcher:has([data-act=archiveTab]) {display:flex;flex-wrap:wrap;max-width:100%}
+  .switcher [data-act=archiveTab] {padding:7px 8px;font-size:12px}
+  .switcher [data-act=archiveTab] svg {display:none}
+  .portrait-options {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .portrait-options:has(label:nth-child(4)) {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .portrait-options label,.portrait-options label span {font-size:11px}
+  .booking-summary {padding:10px}
+  .visit-reason {max-width:100%}
+}
+@media(min-width:621px) and (max-width:1070px) {
+  .hero .hero-actions {max-width:58%;flex-wrap:wrap}
+}

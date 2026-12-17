@@ -1,0 +1,217 @@
+import { auth, db } from "./firebase.js";
+import { doc, collection, writeBatch, runTransaction, serverTimestamp, getDocFromServer } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { slotKey, freeTimes, queueChange, isLive, schedule } from "./domain.js";
+import { today } from "./ui.js";
+
+export function audit(writer, action, target, result = "success") {
+  const log = doc(collection(db, "activity"));
+  writer.set(log, { actor:auth.currentUser.uid, action, result, record:target.id,
+    area:target.parent.id, at:serverTimestamp() });
+  return log.id;
+}
+
+export async function logEvent(action, target, result) {
+  const writer = writeBatch(db);
+  audit(writer, action, target, result);
+  await writer.commit();
+}
+
+// Keep diagnostic entries free of names, medical notes, passwords and error details.
+async function tracked(target, action, work) {
+  if (globalThis.navigator?.onLine===false) throw Error("Offline. Reconnect to continue.");
+  try { return await work(); }
+  catch (error) {
+    if (auth.currentUser && globalThis.navigator?.onLine) logEvent(action,target,"failed").catch(() => {});
+    throw error;
+  }
+}
+
+// The record and its counter advance in one transaction. Rules check both sides.
+const proposals=new WeakMap();
+async function registerTransaction(work) {
+  // Two initial writes can both observe a missing counter. Rules may reject
+  // the stale proposal before the SDK detects a transaction conflict.
+  for(let attempt=0;;attempt++) {
+    let current;
+    try {
+      return await runTransaction(db,tx=>{current=tx;return work(tx);});
+    } catch(error) {
+      const proposal=proposals.get(current);
+      if(error.code!=="permission-denied" || !proposal || attempt>=5) throw error;
+      const latest=(await getDocFromServer(proposal.ref)).data()?.value;
+      if(!(latest>=proposal.value)) throw error;
+    }
+  }
+}
+async function reserveNumber(tx,target,row,old) {
+  const patient=target.parent.id==="patients";
+  const key=patient?"hospitalId":"dayNumber";
+  if (old?.[key] != null && (patient || row.date===old.date)) return {fields:{[key]:old[key]}};
+  const ref=patient?doc(db,"counters","patients"):doc(db,"appointmentDays",row.date);
+  const last=(await tx.get(ref)).data()?.value ?? (patient?99:0);
+  if(!Number.isSafeInteger(last) || last<(patient?99:0)) throw Error("Invalid numbering counter. Contact an administrator.");
+  const value=last+1;
+  proposals.set(tx,{ref,value});
+  return {ref,entry:{value,record:target.id},fields:{[key]:patient?"A"+value:value}};
+}
+function issue(tx,number) {
+  if(number.ref) tx.set(number.ref,number.entry);
+  return number.fields;
+}
+
+export function numberExisting(area,id) {
+  if(!["patients","appointments"].includes(area)) throw Error("Unknown register.");
+  const target=doc(db,area,id);
+  return tracked(target,"Number assigned",()=>registerTransaction(async tx=>{
+    const row=(await tx.get(target)).data();
+    if (!row) return;
+    const number=await reserveNumber(tx,target,row,row);
+    if(!number.ref) return;
+    tx.update(target,{...issue(tx,number),eventId:audit(tx,"Number assigned",target)});
+  }));
+}
+
+export function saveEntity(area, id, values, action = id ? "Edited" : "Created", replace = false) {
+  const target = id ? doc(db,area,id) : doc(collection(db,area));
+  if(area==="patients" && values && (!id || replace)) {
+    return tracked(target,action,()=>registerTransaction(async tx=>{
+      const old=id?(await tx.get(target)).data():null;
+      const {careVisits,assignedDoctors,hospitalId,...profile}=values;
+      if(hospitalId && old?.hospitalId!==hospitalId) throw Error("A numbered backup needs a matching patient register.");
+      const number=await reserveNumber(tx,target,profile,old);
+      const fields=issue(tx,number);
+      tx.set(target,{...profile,...fields,eventId:audit(tx,action,target)},{merge:true});
+      return fields.hospitalId;
+    }));
+  }
+  return tracked(target,action,async () => {
+    const batch = writeBatch(db);
+    const eventId = audit(batch,action,target);
+    if (values === null) batch.delete(target);
+    else if (!id || replace) batch.set(target,{...values,eventId});
+    else batch.update(target,{...values,eventId});
+    await batch.commit();
+  });
+}
+
+export async function adjustStock(id, delta) {
+  const target = doc(db,"medicines",id);
+  await tracked(target,"Stock adjusted",() => runTransaction(db,async tx => {
+    const current = (await tx.get(target)).data();
+    const quantity = current?.quantity + delta;
+    if (!Number.isSafeInteger(delta) || !delta || !Number.isSafeInteger(quantity) || quantity < 0)
+      throw Error("Enter a non-zero adjustment that leaves stock at zero or more.");
+    tx.update(target,{quantity,eventId:audit(tx,"Stock adjusted",target)});
+  }));
+}
+
+export async function recordPayment(id, amount, method) {
+  const target = doc(db,"bills",id);
+  await tracked(target,"Payment recorded",() => runTransaction(db,async tx => {
+    const b = (await tx.get(target)).data();
+    const cents = Math.round(amount*100);
+    if (!b || !Number.isSafeInteger(cents) || cents<=0 || cents/100!==amount ||
+      !["Cash","Card","Mobile money","Insurance"].includes(method)) throw Error("Enter a valid payment.");
+    const paid = (Math.round(b.paid*100)+cents)/100;
+    if (paid > b.total) throw Error("Payment is more than the balance.");
+    tx.update(target, { paid, payments:[...(b.payments || []), {amount,method,date:today()}],
+      eventId:audit(tx,"Payment recorded",target) });
+  }));
+}
+
+const queueLabels = {checkin:"Checked in",call:"Patient called",consult:"Consultation started",
+  finish:"Consultation completed",cancelVisit:"Visit cancelled"};
+const conflict = "This doctor already has an appointment at that time.";
+const serving = a=>isLive(a) && a.stage!=="Waiting" ? a.doctorId : "";
+
+// Keep the reverse index on the patient in the same transaction as the visit.
+// Removing one visit must not revoke a second assignment to the same doctor.
+async function readCareChanges(tx,target,old,next,requireActive) {
+  const updates = [];
+  for (const id of new Set([old?.patientId,next?.patientId].filter(Boolean))) {
+    const ref = doc(db,"patients",id);
+    const patient = (await tx.get(ref)).data();
+    const active = next?.patientId===id && next.status!=="Cancelled";
+    if (active && (!patient || (requireActive && patient.archived))) throw Error("Select an active patient.");
+    if (!patient) continue;
+    const visits = {...patient.careVisits};
+    if (active) visits[target.id] = next.doctorId;
+    else delete visits[target.id];
+    const assignedDoctors = [...new Set(Object.values(visits))].sort();
+    if (visits[target.id]!==patient.careVisits?.[target.id] ||
+        JSON.stringify(assignedDoctors)!==JSON.stringify(patient.assignedDoctors || []))
+      updates.push({ref,visits,assignedDoctors});
+  }
+  return updates;
+}
+
+// Every writer (including restore, cancellation and inline status changes) uses the
+// same deterministic slot document. Read both locks before making any writes.
+export async function saveVisit(model, id, changes, command = "save", expected) {
+  const target = id ? doc(db,"appointments",id) : doc(collection(db,"appointments"));
+  const snapshot = expected ?? model.data.appointments.find(a => a.id === id);
+  const restoring = command === "restore";
+  const operation = queueLabels[command] || (command === "urgent" ? (snapshot?.urgent ? "Priority cleared" : "Marked urgent")
+    : command === "delete" ? "Appointment deleted" : restoring ? "Appointment restored" :
+    changes?.status === "Cancelled" ? "Appointment cancelled" : id ? "Appointment updated" : "Appointment booked");
+  return tracked(target,operation,() => registerTransaction(async tx => {
+    const old = id ? (await tx.get(target)).data() : null;
+    if (id && !restoring && (!old || !snapshot || old.eventId !== snapshot.eventId))
+      throw Error("This visit changed. Refresh the queue and try again.");
+    const removing = command === "delete";
+    const flow = command in queueLabels || command === "urgent";
+    const next = restoring ? {...changes} : {...old,...(flow ? queueChange(old,command) : changes)};
+    if (old && !flow && !restoring && !removing) {
+      if (isLive(old) && (next.patientId !== old.patientId || slotKey(old) !== slotKey(next)) && next.status !== "Cancelled")
+        throw Error("Finish or cancel the active visit before rescheduling.");
+      if (next.status !== old.status) {
+        if (next.status === "Scheduled") Object.assign(next,{stage:"",urgent:false,queuedAt:"",checkedIn:"",queueCode:""});
+        else if (old.stage) next.stage = next.status;
+      }
+    }
+    const before = slotKey(old);
+    const after = removing ? "" : slotKey(next);
+    if(restoring && next.dayNumber!=null && (old?.date!==next.date || old?.dayNumber!==next.dayNumber))
+      throw Error("A numbered backup needs a matching appointment register.");
+    if (!removing && !restoring && (!old || old.date!==next.date || old.time!==next.time || old.doctorId!==next.doctorId)
+        && next.status!=="Scheduled") throw Error("Book an available time before changing the visit status.");
+    if (after && model.data.appointments.some(a => a.id !== id && slotKey(a) === after)) throw Error(conflict);
+    if (after && !restoring && !flow && next.status === "Scheduled" && (before !== after || old?.status!=="Scheduled")) {
+      const doctor = (await tx.get(doc(db,"doctors",next.doctorId))).data();
+      if (!doctor || next.date < today() || !freeTimes({...doctor,id:next.doctorId},next.date,model.data.appointments,id).includes(next.time))
+        throw Error("Choose an available date and time.");
+      next.durationMinutes=schedule(doctor).interval;
+      next.departmentId=doctor.departmentId || "";
+    }
+    // Doctors can advance their assigned visit without access to other slot records.
+    const clinical = model.me.role === "doctor";
+    const requireActive = !restoring && (!old || old.patientId!==next.patientId ||
+      command==="checkin" || (next.status==="Scheduled" && before!==after));
+    const care = clinical ? [] : await readCareChanges(tx,target,old,removing?null:next,requireActive);
+    const slot = key => doc(db,"appointmentSlots",key);
+    const prior = before && before !== after ? (await tx.get(slot(before))).data() : null;
+    const occupied = after && !clinical ? (await tx.get(slot(after))).data() : null;
+    if (occupied && occupied.visit !== target.id) throw Error(conflict);
+    // Two receptionists may see different next patients after a priority change.
+    // Serialize the call on the doctor as well as the individual appointment.
+    const fromDesk = old && serving(old);
+    const toDesk = !removing && serving(next);
+    const desk = doctorId=>doc(db,"serving",doctorId);
+    const previous = fromDesk && fromDesk!==toDesk ? (await tx.get(desk(fromDesk))).data() : null;
+    const current = toDesk ? (await tx.get(desk(toDesk))).data() : null;
+    if (current && current.visit!==target.id) throw Error("This doctor is already serving another patient.");
+    const number=removing || clinical ? null : await reserveNumber(tx,target,next,old);
+    if(number) Object.assign(next,issue(tx,number));
+    if (previous?.visit===target.id) tx.delete(desk(fromDesk));
+    if (toDesk && !current) tx.set(desk(toDesk),{visit:target.id});
+    for (const {ref,visits,assignedDoctors} of care) {
+      tx.update(ref,{careVisits:visits,assignedDoctors,eventId:audit(tx,"Care team updated",ref)});
+    }
+    if (prior?.visit === target.id) tx.delete(slot(before));
+    if (after && !occupied && !clinical) tx.set(slot(after),{visit:target.id});
+    const eventId = audit(tx,operation,target);
+    if (removing) tx.delete(target);
+    else tx.set(target,{...next,eventId});
+    return next.dayNumber;
+  }));
+}

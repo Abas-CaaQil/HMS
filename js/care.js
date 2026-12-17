@@ -1,0 +1,275 @@
+import { qrcode } from "../assets/qrcode.js";
+import { $, esc, today, badge, patientStatus, action, button, icon, dateLabel, brand, empty, money, avatar } from "./ui.js";
+import { weekdays, schedule, worksOn, shortId, freeTimes, nextOpening, availableNow } from "./domain.js";
+import { visitLabel } from "./ui.js";
+import { dialNumber } from "./domain.js";
+export function contact(row) {
+  const n=dialNumber(row.phone);
+  if(!n || n!==row.approvedPhone) return esc(row.phone||"—");
+  return `<details class="contact"><summary translate="no">${esc(row.phone)}</summary>
+    <a href="tel:${n}">${icon("phone")}Call</a>
+    <a href="https://wa.me/${n.slice(1)}" target="_blank" rel="noopener noreferrer">${icon("message-circle")}WhatsApp</a></details>`;
+}
+import { SCHEMA } from "./schema.js";
+
+// Preserve the existing 1–3 demo IDs. Missing photos get a stable illustration
+// across searches, pagination and devices, without writing to the database.
+const portraits = ["teal","sky","lilac","aqua","navy","violet","scrubs","ice"];
+const portraitUrl = key => ["aqua","navy","violet"].includes(key)?"images/demo-doctors.jpg":
+  ["scrubs","ice"].includes(key)?"images/team.jpg":`images/doctor-${key}.webp`;
+const uploaded = d => typeof d.photo==="string" && /^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(d.photo);
+function portraitChoice(d) {
+  if (uploaded(d) && !d.usePortrait) return "uploaded";
+  if (Number.isInteger(d.portrait) && portraits[d.portrait-1]) return d.portrait;
+  if (/^doc[123]$/.test(d.id)) return Number(d.id.slice(-1));
+  let hash=0;
+  for(const char of String(d.id || d.name || "")) hash=(Math.imul(hash,31)+char.charCodeAt(0))>>>0;
+  return [2,1,3][hash%3];
+}
+
+export function portrait(d) {
+  const choice=portraitChoice(d);
+  if (choice==="uploaded") return `<img class="portrait" alt="" src="${d.photo}">`;
+  return `<img class="portrait ai-portrait face-${choice}" alt="AI portrait" title="AI portrait" src="${portraitUrl(portraits[choice-1])}">`;
+}
+
+export function profileAvatar(me,doctor) {
+  if (uploaded(me)) return `<img class="portrait" alt="" src="${me.photo}">`;
+  return doctor ? portrait(doctor) : avatar(me.name);
+}
+
+function portraitPicker(old,count) {
+  const selected=old.id ? portraitChoice(old) : [2,1,3][count%3];
+  const option=(value,source,label)=>`<label>
+    <input type="radio" name="portraitChoice" value="${value}" ${selected===value?"checked":""}>
+    <img class="face-${value}" src="${source}" alt=""><span>${label}</span></label>`;
+  return `<fieldset class="wide portrait-picker"><legend>Profile picture</legend>
+    <div class="portrait-options">
+      ${uploaded(old)?option("uploaded",old.photo,"Uploaded photo"):""}
+      ${portraits.map((key,i)=>option(i+1,portraitUrl(key),["Teal","Blue","Plum","Aqua","Navy","Violet","Scrubs","Ice"][i])).join("")}
+    </div>
+    <p>Choose an AI portrait or upload a photo.</p>
+    <label>Doctor photograph<input id="photo" type="file" accept="image/png,image/jpeg,image/webp"></label>
+  </fieldset>`;
+}
+
+export function setupPortraitPicker() {
+  const file=$("#photo");
+  const options=document.querySelectorAll(".portrait-options input");
+  for(const option of options) option.onchange=()=>{file.value="";};
+  file.onchange=()=>{
+    if(file.files.length) for(const option of options) option.checked=false;
+  };
+}
+function availability(d,model) {
+  return d.onLeave ? '<span class="badge amber">On leave</span>' :
+    !d.schedule ? '<span class="tag">Default hours</span>' :
+    model.canWrite("appointments") && availableNow(d,model.data.appointments) ? '<span class="badge green">On shift and free</span>' :
+    worksOn(d,today()) ? '<span class="badge green">On duty today</span>' : '<span class="tag">Off today</span>';
+}
+function opening(d,model) {
+  if (!model.canWrite("appointments") || d.onLeave) return "";
+  const slot = nextOpening(d, model.data.appointments);
+  return slot ? `<div class="next-slot">${icon("calendar-clock")}<span>Next opening</span>
+    <strong>${slot.day===today()?"<span>Today</span>":dateLabel(slot.day)} · ${esc(slot.time)}</strong></div>` :
+    '<small>No openings in the next 60 days.</small>';
+}
+function hours(d) {
+  const s = schedule(d);
+  return `<div class="weekdays">${[6,0,1,2,3,4,5].map(i =>
+    `<span class="${s.days.includes(i) && !d.onLeave ? "working" : ""}">${weekdays[i]}</span>`).join("")}</div>
+    <small>${icon("clock")} ${esc(s.start)} – ${esc(s.end)} · ${esc(s.interval)} min</small>`;
+}
+function book(d,model) {
+  return model.canWrite("appointments") && !d.onLeave ? action("book","calendar-plus","Book appointment","primary",d.id) : "";
+}
+export function doctorCards(list,model) {
+  return `<div class="doctor-grid">${list.map(d => `<article class="doctor-card panel">
+    <div class="split"><div class="doc-photo">${portrait(d)}</div>${availability(d,model)}</div>
+    <h3 translate="no">${esc(d.name)}</h3><p translate="no">${esc(d.specialty)} · ${esc(model.nameOf("departments",d.departmentId))}</p>
+    <div class="credentials">
+      ${d.degree ? `<span>${icon("graduation-cap")}<b translate="no">${esc(d.degree)}</b></span>` : ""}
+      ${d.experience != null ? `<span>${icon("briefcase-medical")}${esc(d.experience)} <span>years</span></span>` : ""}
+    </div>
+    ${d.demo?'<small class="sample-tag">Fictional profile details</small>':""}
+    ${d.phone?contact(d):""}
+    ${hours(d)}${opening(d,model)}
+    <footer>${action("profile","contact","Profile","",d.id)}${book(d,model)}
+      ${model.canWrite("doctors") ? button("doctorEdit",d.id,"pencil","Edit") : ""}</footer>
+    </article>`).join("")}</div>`;
+}
+export function doctorProfile(d,model) {
+  return `<div class="doc-summary"><div class="doc-photo">${portrait(d)}</div><div>${availability(d,model)}
+    <h3 translate="no">${esc(d.specialty)}</h3><p translate="no">${esc(model.nameOf("departments",d.departmentId))}</p></div></div>
+    ${d.demo?'<small class="sample-tag">Fictional profile details</small>':""}
+    ${d.bio?`<p translate="no">${esc(d.bio)}</p>`:""}
+    ${d.bio?`<p translate="no">${esc(d.bio)}</p>`:""}
+    <dl>${[["Degree",d.degree],["Years of experience",d.experience],["Age",d.age],["Nationality",d.nationality],
+      ["Languages",d.languages],["Phone",d.phone],["Email",d.email],["University",d.university]]
+      .map(([label,value])=>`<div><dt>${label}</dt><dd>${label==="Phone"?contact(d):esc(value ?? "") || "—"}</dd></div>`).join("")}</dl>
+    <h3>Weekly availability</h3>${hours(d)}${opening(d,model)}
+    <div class="actions">${book(d,model)}${model.canWrite("doctors") ? action("doctorEdit","pencil","Edit","",d.id) : ""}</div>`;
+}
+export function doctorFields(old,count) {
+  const s = schedule(old);
+  return `${portraitPicker(old,count)}
+    <label>Years of experience<input type="number" name="experience" min="0" max="80" value="${esc(old.experience)}"></label>
+    <label>Age<input type="number" name="age" min="18" max="120" step="1" value="${esc(old.age)}"></label>
+    ${[["degree","Degree"],["nationality","Nationality"],["university","University"],["languages","Languages"],["email","Email"]]
+       .map(([key,label])=>`<label>${label}<input type="${key==="email"?"email":"text"}" name="${key}" maxlength="120" value="${esc(old[key])}"></label>`).join("")}
+    <label>Professional biography<textarea name="bio" rows="3" maxlength="600">${esc(old.bio)}</textarea></label>
+    <fieldset class="wide"><legend>Weekly availability</legend><div class="days-edit">${[6,0,1,2,3,4,5].map(i=>
+      `<label><input type="checkbox" value="${i}" ${s.days.includes(i)?"checked":""}>${weekdays[i]}</label>`).join("")}</div></fieldset>
+    <label>Start time<input type="time" name="start" required value="${esc(s.start)}"></label>
+    <label>End time<input type="time" name="end" required value="${esc(s.end)}"></label>
+    <label>Slot duration<select name="interval">${[15,30,60].map(n=>`<option value="${n}" ${n===s.interval?"selected":""}>${n} min</option>`).join("")}</select></label>
+    <label>Availability<select name="leave"><option value="">On schedule</option><option value="leave" ${old.onLeave?"selected":""}>On leave</option></select></label>`;
+}
+export async function doctorValues(values) {
+  const days = Array.from(document.querySelectorAll(".days-edit input:checked"),input=>Number(input.value));
+  const {start,end,interval,leave} = values;
+  const minutes = t => Number(t.slice(0,2))*60+Number(t.slice(3));
+  if (!days.length || minutes(end)-minutes(start)<Number(interval)) throw Error("Select working days and valid hours.");
+  values.schedule = {days,start,end,interval:Number(interval)};
+  values.onLeave = Boolean(leave);
+  for (const key of ["start","end","interval","leave"]) delete values[key];
+  for (const key of ["experience","age"]) values[key] = values[key] ? Number(values[key]) : null;
+  for (const key of ["degree","nationality","university","languages","email"]) values[key]=values[key].trim();
+  if (values.age && values.experience>values.age-18) throw Error("Check the age and years of experience.");
+  const file = $("#photo").files[0];
+  const choice=values.portraitChoice;
+  delete values.portraitChoice;
+  if (!file) {
+    if (choice==="uploaded") values.usePortrait=false;
+    else if (/^[1-8]$/.test(choice)) {
+      values.portrait=Number(choice);
+      values.usePortrait=true;
+    } else throw Error("Choose an AI portrait or upload a photo.");
+    return;
+  }
+  values.photo = await squarePhoto(file);
+  values.usePortrait=false;
+}
+
+export async function squarePhoto(file) {
+  if (file.size > 5000000 || !["image/jpeg","image/png","image/webp"].includes(file.type))
+    throw Error("Choose a JPG, PNG or WebP under 5 MB.");
+  const image = await createImageBitmap(file);
+  const size = Math.min(image.width,image.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 280;
+  canvas.getContext("2d").drawImage(image,(image.width-size)/2,(image.height-size)/2,size,size,0,0,280,280);
+  image.close();
+  return canvas.toDataURL("image/jpeg",.82);
+}
+
+export function setupSlots(old,model) {
+  const form = $("#dialog form");
+  const {doctorId,date,time} = form.elements;
+  const summary=()=>{
+    $("#patient-code").textContent=form.elements.patientId.value?model.patientCode(form.elements.patientId.value):"Patient ID";
+    $("#visit-code").textContent=old.dayNumber && date.value===old.date ? visitLabel(old) : "Appointment number assigned on save";
+  };
+  form.elements.patientId.addEventListener("change",summary);
+  const doctor = () => model.data.doctors.find(d=>d.id===doctorId.value);
+  const help = $("#slot-help");
+  const department = $("#booking-department");
+  const doctors = Array.from(doctorId.options);
+  const byId = new Map(model.data.doctors.map(d=>[d.id,d]));
+  department.value = doctor()?.departmentId || "";
+  function filterDoctors() {
+    const selected = doctorId.value;
+    const options = doctors.filter(o=>!o.value || !department.value || byId.get(o.value)?.departmentId===department.value);
+    doctorId.replaceChildren(...options);
+    doctorId.value = options.some(o=>o.value===selected)?selected:"";
+  }
+  filterDoctors();
+  department.onchange = () => {
+    filterDoctors();
+    if (doctorId.options.length===2) doctorId.selectedIndex=1;
+    time.value="";
+    refresh(true);
+  };
+  function refresh(changeDay) {
+    const d = doctor();
+    const next = changeDay && d && nextOpening(d,model.data.appointments);
+    if (changeDay && d) date.value = next?.day || today();
+    summary();
+    const times = freeTimes(d,date.value,model.data.appointments,old.id);
+    const original = old.id && old.doctorId === doctorId.value && old.date === date.value;
+    if (original && !times.includes(old.time)) times.push(old.time);
+    const previous = time.value;
+    time.innerHTML = '<option value="">Choose time</option>' + times.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join("");
+    time.value = original ? old.time : changeDay ? "" : times.includes(previous) ? previous : "";
+    help.innerHTML = !d ? "Select a doctor to see open slots." :
+      `<div class="slot-caption"><b>${times.length ? "Available slots" : "No slots on this day"}</b>
+       <small>${times.length} · EAT</small></div><div class="time-grid">${times.map(t=>
+         `<button type="button" data-time="${esc(t)}" aria-pressed="${time.value===t}">${esc(t)}</button>`).join("")}</div>`;
+  }
+  const mark = () => help.querySelectorAll("[data-time]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.time===time.value));
+  time.onchange = mark;
+  help.onclick = e=>{
+    const target = e.target.closest("[data-time]");
+    if (target) { time.value = target.dataset.time; mark(); }
+  };
+  date.min = old.date && old.date<today()?old.date:today();
+  doctorId.addEventListener("change",()=>refresh(true));
+  date.addEventListener("change",()=>{time.value="";refresh(false);});
+  refresh(!old.id);
+}
+
+export function patientDetail(p, model) {
+  const { data,canRead,nameOf } = model;
+  const events = ["appointments","records"].filter(canRead).flatMap(c =>
+    data[c].filter(r=>r.patientId===p.id).map(row=>({c,row})))
+    .sort((a,b)=>(b.row.date+(b.row.time||"23:59")).localeCompare(a.row.date+(a.row.time||"23:59")));
+  const doctors=[...new Set(events.filter(({row})=>row.status!=="Cancelled").map(({row})=>nameOf("doctors",row.doctorId)))];
+  return `<div class="split patient-intro"><div>${patientStatus(p)} <strong>${esc(p.hospitalId||"Pending ID")}</strong></div>
+    ${p.hospitalId?action("card","qr-code","Patient ID card","",p.id):""}</div>
+    <dl>${SCHEMA.patients.fields.slice(1).map(f => `<div><dt>${f.label}</dt><dd>${f.key==="phone"?contact(p):esc(p[f.key])}</dd></div>`).join("")}
+    <div><dt>Registered</dt><dd>${p.registered?dateLabel(p.registered):"—"}</dd></div>
+    ${doctors.length?`<div><dt>Care team</dt><dd translate="no">${esc(doctors.join(", "))}</dd></div>`:""}</dl>
+    <div class="actions patient-tools">
+      ${!p.archived && model.canWrite("appointments")?action("bookPatient","calendar-plus","Book appointment","primary",p.id):""}
+      ${!p.archived && model.canWrite("records")?action("note","clipboard-plus","Add medical record","",p.id):""}
+    </div>
+    ${canRead("bills") ? `<details class="patient-bills"><summary>Billing history</summary>
+      ${data.bills.filter(b=>b.patientId===p.id).sort((a,b)=>b.date.localeCompare(a.date)).map(b=>
+        `<button type="button" data-act="invoice" data-id="${esc(b.id)}">#${esc(shortId(b.id))} · ${dateLabel(b.date)}
+        <span translate="no">${esc(b.description)}</span> ${money(b.paid)} / ${money(b.total)}</button>`).join("") || empty("No bills yet","receipt")}</details>`:""}
+    ${canRead("appointments") || canRead("records") ? `<h3>Visit timeline</h3>
+      ${!events.length ? empty("No visits recorded","history") : `<ol class="timeline">${events.map(({c,row:r}) =>
+        `<li><div class="split"><strong>${c==="appointments"?visitLabel(r)+" · ":""}${dateLabel(r.date)} ${esc(r.time)}</strong>
+        ${c==="records"?'<span class="badge green">Medical record</span>':badge(r.stage||r.status)}</div>
+        <p translate="no">${esc(nameOf("doctors",r.doctorId))}</p>
+        ${c==="records" ? SCHEMA.records.fields.slice(3).filter(f=>r[f.key]).map(f=>
+          `<div class="clinical-note"><b>${f.label}</b> <span translate="no">${esc(r[f.key])}</span></div>`).join("") +
+          (r.prescription ? action("prescription","printer","Prescription","link",r.id) : "") :
+          `<div translate="no">${esc(r.reason)}</div>`}</li>`).join("")}</ol>`}` : ""}`;
+}
+export function patientCard(p) {
+  const link = new URL(new URLSearchParams(location.search).get("demo")==="1"?"app.html?demo=1":"app.html",location.href);
+  if(!/^A[1-9]\d{2,}$/.test(p.hospitalId)) throw Error("Assign a patient ID before printing.");
+  link.hash = "patient/" + p.hospitalId + "~" + encodeURIComponent(p.id);
+  const qr = qrcode(0,"M");
+  qr.addData(link.href);
+  qr.make();
+  return `<div class="id-card">${brand}<div class="split"><div><small>Patient ID</small><h3 translate="no">${esc(p.name)}</h3>
+    <strong>${esc(p.hospitalId||"Pending ID")}</strong><p>Staff sign-in required</p></div>
+    <div class="qr" aria-label="Patient QR code">${qr.createSvgTag({cellSize:4,margin:16,scalable:true})}</div></div></div>
+    ${action("print","printer","Print card","primary noprint")}`;
+}
+export function prescription(r,model) {
+  return `<div class="receipt-head">${brand}${dateLabel(r.date)}</div>
+    <dl><div><dt>Patient</dt><dd translate="no">${esc(model.patientCode(r.patientId))} · ${esc(model.nameOf("patients",r.patientId))}</dd></div>
+    <div><dt>Doctor</dt><dd translate="no">${esc(model.nameOf("doctors",r.doctorId))}</dd></div></dl>
+    <div class="rx" translate="no">${esc(r.prescription)}</div>${action("print","printer","Print prescription","primary noprint")}`;
+}
+export function invoice(b, model) {
+  return `<div class="receipt-head">${brand}<div>#${esc(shortId(b.id))}<br>${dateLabel(b.date)}</div></div>
+    <dl><div><dt>Patient</dt><dd translate="no">${esc(model.patientCode(b.patientId))} · ${esc(model.nameOf("patients",b.patientId))}</dd></div>
+    <div><dt>Service</dt><dd translate="no">${esc(b.description)}</dd></div></dl>
+    ${badge(b.total<=b.paid?"Paid":b.paid?"Partial":"Unpaid")}
+    <div class="receipt-total"><div>Total <b>${money(b.total)}</b></div><div>Paid <b>${money(b.paid)}</b></div>
+    <div>Balance <b>${money(b.total-b.paid)}</b></div></div>${action("print","printer","Print invoice","primary noprint")}`;
+}

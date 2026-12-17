@@ -1,26 +1,116 @@
-import { auth, db, signupAuth } from "./firebase.js";
-import { onAuthStateChanged, signOut, createUserWithEmailAndPassword, deleteUser, setPersistence, inMemoryPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { collection, doc, getDoc, onSnapshot, addDoc, setDoc, updateDoc, deleteDoc, writeBatch, runTransaction, query as dbQuery, where }
-  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { SCHEMA, LINKS, STATUSES, METHODS } from "./schema.js";
-import { sampleData } from "./sample.js";
+// The public preview loads only local UI modules and fictional fixtures.
+const preview=new URLSearchParams(location.search).get("demo")==="1";
+const { auth, db, signupAuth } = preview ? {} : await import("./firebase.js");
+const { onAuthStateChanged, signOut, createUserWithEmailAndPassword, deleteUser, setPersistence, inMemoryPersistence } =
+  preview ? {} : await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+const { collection, doc, getDoc, onSnapshot, orderBy, limit, query:dbQuery, where, serverTimestamp } =
+  preview ? {} : await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+import { SCHEMA, LINKS, METHODS } from "./schema.js";
+import { sampleData, previewData } from "./sample.js";
 
-const $ = s => document.querySelector(s);
-const esc = v => String(v ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const money = n => "$" + Number(n || 0).toFixed(2);
-const today = () => new Date().toLocaleDateString("en-CA");
-const sum = (list, fn) => list.reduce((t, x) => t + Number(fn(x) || 0), 0);
+import { $, esc, money, today, dateLabel, avatar, roleName, icons, icon, button, table, empty, brand, badge } from "./ui.js";
+import { dashboard, reports, backup, totals } from "./overview.js";
+import { directory, renderRows } from "./directory.js";
+
+const { saveEntity,saveVisit,recordPayment,logEvent } = preview ? {} : await import("./operations.js");
+import { doctorFields, doctorValues, setupPortraitPicker, portrait, profileAvatar, setupSlots, doctorProfile, patientDetail } from "./care.js";
+import { queuePage, settingsPage, activityPanel, inventoryStats } from "./workspace.js";
+import { slotKey, validateStock, shortId, dialNumber } from "./domain.js";
+import { patientCard, prescription, invoice } from "./care.js";
+
+const { workspaceActions } = preview ? {} : await import("./commands.js");
+import { queueRows, projection, presenter } from "./display.js";
+import { scanPatient } from "./scanner.js";
+
 const data = Object.fromEntries(Object.keys(SCHEMA).map(k => [k, []]));
 const dialog = $("#dialog");
-let me, view = "dashboard", query = "", accounts = [];
+const sure = $("#confirm");
+// Styled replacement for the browser's confirm(); resolves true only on "Confirm".
+const ask = text => new Promise(done => {
+  $("#ask").textContent = text;
+  sure.returnValue = "";
+  sure.onclose = () => done(sure.returnValue === "yes");
+  sure.showModal();
+});
+const finder = $("#finder");
+// Discard patient details, form values and previous searches after the dialog closes.
+dialog.addEventListener("close", () => {
+  if (!dialog.open) dialog.replaceChildren();
+});
+finder.addEventListener("close", () => {
+  if (!finder.open) {
+    $("#lookup").value = "";
+    $("#matches").replaceChildren();
+  }
+});
+const indexes = {};
+const mobile = matchMedia("(max-width: 900px)");
+let me, view = "dashboard", accounts = [], nav = [], page = 1, range = "next";
+let linkedPatient = "", policy = null, activity = [];
+const defaultReport = () => ({from:"",to:"",search:""});
+let filters = defaultReport();
+const missing = new Map();
+const serviceLabels = {activity:"Activity log",settings:"Queue priority",medicines:"Inventory"};
+const patientLink = () => location.hash.startsWith("#patient/") ? location.hash : "";
+function updateServiceNotice() {
+  const reasons = {
+    "permission-denied": "Access denied. Ask an administrator to check your role and the published Firestore rules.",
+    "unauthenticated": "Sign in again to restore access.",
+    "unavailable": "Check your connection and try again.",
+    "resource-exhausted": "The Firestore quota may be exhausted. Contact the administrator."
+  };
+  const lines = Array.from(missing, ([area,{code,busy}])=>{
+    const message = busy ? "Retrying…" : reasons[code] || "The request failed. Try again.";
+    const project = db.app.options.projectId;
+    const adminHelp = !busy && me.role==="admin" && code==="permission-denied";
+    const path = area==="settings" ? "settings/queue" : area;
+    const help = adminHelp ? `<span>Compare the published rules with firestore.rules.</span>
+      <a class="link" target="_blank" rel="noopener noreferrer" href="https://console.firebase.google.com/project/${encodeURIComponent(project)}/firestore/rules">
+        <span>Open Firestore rules</span></a> <code translate="no">${esc(project)} / (default) / ${path}</code>`
+      : `<span>${message}</span>`;
+    return `<li><b>${serviceLabels[area]}</b> <code translate="no">(${esc(code)})</code> ${help}</li>`;
+  });
+  $("#service-errors").innerHTML=lines.join("");
+  $("#setup-hint").hidden=!missing.size;
+  $("#setup-hint button").disabled=[...missing.values()].every(s=>s.busy);
+}
 
+// Firestore stops a listener after an error. Reattach only failed listeners,
+// keeping the rest of the workspace and any unsaved form intact.
+function watchService(area, source, receive, refresh) {
+  function listen() {
+    onSnapshot(source,{includeMetadataChanges:true},snap=>{
+      if (snap.metadata.fromCache) return;
+      receive(snap);
+      if (missing.delete(area)) updateServiceNotice();
+      refresh();
+    },error=>{
+      missing.set(area,{code:error.code || "unknown",busy:false,listen});
+      receive(null);
+      updateServiceNotice();
+      refresh();
+    });
+  }
+  listen();
+}
+function retryServices() {
+  for (const service of missing.values()) {
+    if (service.busy) continue;
+    service.busy=true;
+    service.listen();
+  }
+  updateServiceNotice();
+}
 const canRead = c => SCHEMA[c].read.includes(me.role);
 const canWrite = c => SCHEMA[c].write.includes(me.role);
-const find = (c, id) => data[c].find(x => x.id === id);
+const find = (c, id) => indexes[c]?.get(id);
 const nameOf = (c, id) => find(c, id)?.name ?? "Unknown";
-const icons = () => window.lucide?.createIcons();
-const button = (act, id, icon, label) =>
-  `<button class="icon" data-act="${act}" data-id="${esc(id)}" title="${label}" aria-label="${label}"><i data-lucide="${icon}"></i></button>`;
+let department = "", queueDay="", visitsOnline = false;
+const model = () => ({ data, accounts, me, nameOf, canRead, canWrite, policy, activity, department, missing,preview,queueDay:queueDay||today(),
+  patientCode:id=>find("patients",id)?.hospitalId || "Pending ID",
+  departmentName:a=>nameOf("departments",a.departmentId || find("doctors",a.doctorId)?.departmentId) });
+const board = presenter(()=>me && policy && canWrite("appointments") && visitsOnline && (preview || auth.currentUser)
+  ? projection(queueRows(model(),department)) : null,preview);
 
 function toast(text, bad) {
   const t = $("#toast");
@@ -29,11 +119,16 @@ function toast(text, bad) {
   clearTimeout(t.timer);
   t.timer = setTimeout(() => t.className = "", 4000);
 }
-const fail = e => toast(e.code === "permission-denied" ? "Your role does not allow this action." : "Could not complete: " + e.message, true);
+const fail = e => toast(e.code === "permission-denied" ? "Your role does not allow this action." : e.message, true);
 
 // ---------- Sign in and live data ----------
-onAuthStateChanged(auth, async user => {
-  if (!user) return location.replace("index.html");
+if(!preview) onAuthStateChanged(auth, async user => {
+  if (!user) {
+    board.close();
+    for (const modal of document.querySelectorAll("dialog[open]")) modal.close();
+    document.body.classList.add("locked");
+    return location.replace("index.html"+patientLink());
+  }
   if (me) return;
   try {
     const profile = await getDoc(doc(db, "users", user.uid));
@@ -43,6 +138,21 @@ onAuthStateChanged(auth, async user => {
     }
     me = profile.data();
     start();
+    if (me.role==="admin" && user.emailVerified && user.email && me.email!==user.email) {
+      saveEntity("users",user.uid,{email:user.email},"Verified sign-in email synced")
+        .catch(()=>toast("Sign-in email verified. Staff directory sync failed. Check Firestore rules.",true));
+    }
+    onSnapshot(doc(db,"users",user.uid), live => {
+      const next = live.data();
+      if (!next || next.role !== me.role || next.doctorId !== me.doctorId) {
+        document.body.classList.add("locked");
+        signOut(auth);
+      } else if (next.eventId!==me.eventId || next.name!==me.name) {
+        me = next;
+        showIdentity();
+        if (["settings","dashboard"].includes(view) && $("#main").dataset.view) render();
+      }
+    }, () => signOut(auth));
   } catch (e) {
     console.error(e);
     sessionStorage.setItem("loginError", "Could not verify your account. Contact the administrator.");
@@ -50,214 +160,338 @@ onAuthStateChanged(auth, async user => {
   }
 });
 
+function showIdentity() {
+  const doctor=me.role==="doctor" && find("doctors",me.doctorId);
+  $("#who").innerHTML = `${profileAvatar(me,doctor)}<div><strong translate="no">${esc(me.name || "Staff")}</strong><span>${roleName(me.role)}</span></div>`;
+}
 function start() {
   document.body.classList.remove("locked");
+  // Sign out after 10 minutes without activity, in case someone leaves a computer open.
+  let idle;
+  const rest = () => {
+    clearTimeout(idle);
+    idle = setTimeout(() => {
+      sessionStorage.setItem("loginError", "You were signed out after 10 minutes of inactivity.");
+      signOut(auth);
+    }, 10 * 60 * 1000);
+  };
+  if(!preview) {
+    ["click", "keydown", "mousemove", "touchstart"].forEach(e => addEventListener(e, rest, { passive: true }));
+    rest();
+  }
   if (me.role === "doctor") {
     SCHEMA.appointments.title = "My appointments";
     if (!me.doctorId) toast("Your login is not linked to a doctor profile. Ask the administrator.", true);
   }
-  $("#who").textContent = `${me.name} (${me.role})`;
-  const nav = [["dashboard", "Dashboard", "layout-dashboard"],
+  showIdentity();
+  nav = [["dashboard", "Dashboard", "layout-dashboard"],
     ...Object.keys(SCHEMA).filter(c => canRead(c) && (c !== "departments" || me.role === "admin"))
       .map(c => [c, SCHEMA[c].title, SCHEMA[c].icon])];
   if (canRead("bills")) nav.push(["reports", "Reports", "chart-column"]);
   if (me.role === "admin") nav.push(["accounts", "Staff accounts", "id-card"], ["backup", "Backup", "database-backup"]);
-  $("#nav").innerHTML = nav.map(([v, t, i]) => `<a href="#${v}"><i data-lucide="${i}"></i>${t}</a>`).join("");
-
-  const waiting = new Set(Object.keys(SCHEMA).filter(canRead));
-  const route = () => {
-    const hash = location.hash.slice(1);
-    view = nav.some(n => n[0] === hash) ? hash : "dashboard";
-    query = "";
-    $("#nav").querySelectorAll("a").forEach(a => a.classList.toggle("on", a.hash === "#" + view));
-    $("#title").textContent = nav.find(n => n[0] === view)[1];
-    if (!waiting.size) render();
+  if (canRead("appointments")) nav.push(["queue","Patient queue","list-ordered"]);
+  if (me.role === "admin") nav.push(["activity","Activity log","history"]);
+  nav.push(["settings","Settings","settings"]);
+  const groups = {
+    Workspace: ["dashboard", "patients", "appointments", "queue", "records"],
+    Directory: ["doctors", "departments", "medicines"],
+    Finance: ["bills", "reports"],
+    Administration: ["accounts", "activity", "backup", "settings"]
   };
+  $("#nav").innerHTML = Object.entries(groups).map(([group, keys]) => {
+    const links = keys.map(key => nav.find(entry => entry[0] === key)).filter(Boolean);
+    return links.length ? `<div class="group"><h2>${group}</h2>${links.map(([key, title, symbol]) =>
+      `<a href="#${key}" title="${title}" aria-label="${title}">${icon(symbol)}<span>${title}</span></a>`).join("")}</div>` : "";
+  }).join("");
+  mobile.addEventListener("change", () => setMenu(false));
+  setMenu(false);
+  const waiting = new Set(Object.keys(SCHEMA).filter(canRead));
+  $(".finder").disabled = true;
+  const route = () => {
+    let hash = location.hash.slice(1);
+    if (patientLink() && canRead("patients")) {
+      try { linkedPatient = decodeURIComponent(hash.slice(8)); } catch { linkedPatient = ""; }
+      history.replaceState(null,"","#patients");
+      hash = "patients";
+    }
+    view = nav.some(n => n[0] === hash) ? hash : "dashboard";
+    page = 1;
+    for (const link of $("#nav").querySelectorAll("a")) {
+      if (link.hash === "#" + view) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    }
+    const title = nav.find(n => n[0] === view)[1];
+    $("#title").textContent = title;
+    document.title = title + " | Mogadishu Health Cluster";
+    if (!waiting.size) render();
+    window.scrollTo(0, 0);
+  };
+  if (preview) {
+    waiting.clear();
+    addEventListener("hashchange",route);
+    route();
+    return;
+  }
   if (me.role === "admin") onSnapshot(collection(db, "users"), snap => {
     accounts = snap.docs.map(d => ({ ...d.data(), id: d.id }));
-    if (view === "accounts" && !waiting.size) render();
+    if (["activity","accounts","dashboard"].includes(view) && !waiting.size) render();
   }, fail);
+  if (me.role==="admin") watchService("activity",dbQuery(collection(db,"activity"),orderBy("at","desc"),limit(100)),
+    snap=>{activity=snap ? snap.docs.map(d=>d.data()) : [];},
+    ()=>{if (!waiting.size && ["activity","dashboard"].includes(view)) render();});
+  if (canRead("appointments")) watchService("settings",doc(db,"settings","queue"),snap=>{
+    // Only a successful read of a missing policy uses the default.
+    policy = snap ? snap.data()?.policy || "first" : null;
+    board.send();
+  },()=>{if (!waiting.size && ["queue","settings"].includes(view)) render();});
+  if (waiting.has("medicines")) {
+    waiting.delete("medicines");
+    watchService("medicines",collection(db,"medicines"),snap=>{
+      data.medicines = snap ? snap.docs.map(d=>({...d.data(),id:d.id})) : [];
+      indexes.medicines = new Map(data.medicines.map(row=>[row.id,row]));
+    },()=>{if(!waiting.size && ["medicines","dashboard"].includes(view)) render();});
+  }
+  let day = today();
+  setInterval(()=>{
+    if (today() !== day || (["dashboard","doctors"].includes(view) && !document.querySelector("dialog[open], #main :focus, #main details[open]"))) {
+      if(day!==today()){queueDay="";board.send();}
+      day = today();
+      if (!waiting.size) render();
+    }
+  },60000);
   addEventListener("hashchange", route);
   route();
   for (const c of [...waiting]) {
-    // Doctors may only request their own appointments; the rules enforce the same.
-    const source = c === "appointments" && me.role === "doctor"
-      ? dbQuery(collection(db, c), where("doctorId", "==", me.doctorId || "unlinked"))
-      : collection(db, c);
-    onSnapshot(source, snap => {
+    // Keep the query constraints in sync with the rules, including QR lookups.
+    let source = collection(db,c);
+    if (me.role==="doctor" && ["appointments","records","patients"].includes(c)) {
+      if (!me.doctorId) {
+        waiting.delete(c);
+        continue;
+      }
+      source = dbQuery(source,c==="patients" ? where("assignedDoctors","array-contains",me.doctorId)
+        : where("doctorId","==",me.doctorId));
+    }
+    onSnapshot(source, {includeMetadataChanges:c==="appointments"}, snap => {
+      if (c==="appointments") visitsOnline=!snap.metadata.fromCache && !snap.metadata.hasPendingWrites;
       data[c] = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+      if(c==="departments" && department && !data[c].some(d=>d.id===department)) department="";
+      if(["departments","appointments","doctors"].includes(c)) board.send();
+      indexes[c] = new Map(data[c].map(row => [row.id, row]));
+      if (c==="doctors" && me.role==="doctor") showIdentity();
       waiting.delete(c);
       if (!waiting.size) render();
     }, e => {
-      $("#main").innerHTML = `<p class="error">Could not load ${c}. ${esc(e.message)} Reload to try again.</p>`;
+      if(c==="appointments") { visitsOnline=false; board.close(); }
+      waiting.add(c);
+      $(".finder").disabled = true;
+      $("#main").setAttribute("aria-busy", "false");
+      $("#main").innerHTML = empty(`Could not load ${esc(SCHEMA[c].title.toLowerCase())}`, "cloud-off",
+        `<p>${esc(e.message)}</p><button data-act="retry">Try again</button>`);
+      icons();
     });
   }
   icons();
 }
 
-// ---------- Views ----------
-function table(head, rows, empty) {
-  if (!rows.length) return `<p class="empty">${empty}</p>`;
-  return `<div class="scroll"><table><thead><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr></thead>
-    <tbody>${rows.map(r => `<tr>${r.map(v => `<td>${v}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+// ---------- Navigation and workspace search ----------
+function setMenu(open) {
+  const drawer = mobile.matches && open;
+  document.body.classList.toggle("menu", drawer);
+  $(".page").inert = drawer;
+  $("#sidebar").inert = mobile.matches && !drawer;
+  $("#burger").setAttribute("aria-expanded", mobile.matches ? drawer : !document.body.classList.contains("compact-nav"));
+  if (drawer) $(".side-head button").focus();
+}
+function toggleMenu() {
+  if (!mobile.matches) document.body.classList.toggle("compact-nav");
+  setMenu(!document.body.classList.contains("menu"));
+  if (!document.body.classList.contains("menu")) $("#burger").focus();
+}
+function matches() {
+  const q = $("#lookup").value.trim().toLowerCase();
+  const hits = nav.filter(([, title]) => [title,window.mhcText(title)].join(" ").toLowerCase().includes(q))
+    .map(([key, title, symbol]) => `<a href="#${key}">${icon(symbol)}${title}</a>`);
+  if (q) for (const c of ["patients", "doctors"]) {
+    const list = data[c].filter(row => `${row.name} ${row.phone || ""} ${row.hospitalId || ""}`.toLowerCase().includes(q)).slice(0, 6);
+    for (const row of list) hits.push(`<button type="button" data-act="${c === "patients" ? "view" : "doctor"}" data-id="${esc(row.id)}">
+      ${c==="doctors"?portrait(row):avatar(row.name)}${esc(row.name)}<small>${c === "patients" ? esc(row.hospitalId||"Pending ID") : "Doctor"}</small></button>`);
+  }
+  $("#matches").innerHTML = hits.join("") || empty("No matches found", "search-x");
+  icons();
+}
+function openFinder() {
+  if (!me || $(".finder").disabled || $("dialog[open]") || document.body.classList.contains("menu")) return;
+  $("#lookup").value = "";
+  matches();
+  finder.showModal();
+}
+function showDoctor(id) {
+  const doctor = find("doctors",id);
+  if(doctor) open(esc(doctor.name),doctorProfile(doctor,model()));
 }
 
-function cell(c, row, field) {
-  if (field.type === "ref") return esc(nameOf(field.to, row[field.key]));
-  if (field.key === "total") return money(row.total);
-  if (field.key === "status" && canWrite(c))
-    return `<select data-status="${esc(row.id)}" aria-label="Status">${STATUSES.map(s =>
-      `<option ${s === row.status ? "selected" : ""}>${s}</option>`).join("")}</select>`;
-  return esc(row[field.key]);
+function updateRows(reset = true) {
+  page = renderRows(view, model(), reset ? 1 : page);
+  icons();
 }
-
-function rows() {
-  const { fields } = SCHEMA[view];
-  const text = r => fields.map(f => f.type === "ref" ? nameOf(f.to, r[f.key]) : r[f.key]).join(" ").toLowerCase();
-  const list = data[view].filter(r => text(r).includes(query))
-    .sort((a, b) => fields[0].type === "ref" ? String(b.date).localeCompare(a.date) : String(a.name).localeCompare(b.name));
-  const bills = view === "bills";
-  const head = [...fields.map(f => f.label), ...(bills ? ["Paid", "Balance"] : []), "Actions"];
-  return table(head, list.map(r => [
-    ...fields.map(f => cell(view, r, f)),
-    ...(bills ? [money(r.paid), `<b class="${r.total > r.paid ? "due" : ""}">${money(r.total - r.paid)}</b>`] : []),
-    (view === "patients" ? button("view", r.id, "eye", "View patient") : "") +
-    (bills ? (r.total > r.paid ? button("pay", r.id, "wallet", "Record payment") : "") + button("receipt", r.id, "printer", "Print receipt") : "") +
-    (canWrite(view) ? button("edit", r.id, "pencil", "Edit") : "") +
-    (canWrite(view) && (!bills || me.role === "admin") && !(view === "patients" && me.role === "receptionist") ? button("delete", r.id, "trash-2", "Delete") : "")
-  ]), query ? "Nothing matches your search." : "No entries yet.");
-}
-
-const stat = (label, value, icon) => `<div class="stat"><i data-lucide="${icon}"></i><span>${label}</span><strong>${value}</strong></div>`;
-
-function dashboard() {
-  const next = data.appointments.filter(a => a.status === "Scheduled" && a.date >= today())
-    .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).slice(0, 6);
-  return `<div class="stats">
-    ${stat("Total patients", data.patients.length, "users")}
-    ${stat("Total doctors", data.doctors.length, "stethoscope")}
-    ${stat("Total appointments", canRead("appointments") ? data.appointments.length : "Restricted", "calendar-days")}
-    ${stat("Total revenue", canRead("bills") ? money(sum(data.bills, b => b.paid)) : "Restricted", "wallet")}
-  </div>${canRead("appointments") ? `<section><h2>Upcoming appointments</h2>${table(["Date", "Time", "Patient", "Doctor"],
-    next.map(a => [esc(a.date), esc(a.time), esc(nameOf("patients", a.patientId)), esc(nameOf("doctors", a.doctorId))]),
-    "No upcoming appointments.")}</section>` : ""}`;
-}
-
-function reports() {
-  const b = data.bills, payments = b.flatMap(x => x.payments || []);
-  const pairs = (title, list) => `<section><h2>${title}</h2>${table(["Item", "Value"], list, "No data yet.")}</section>`;
-  return `<button class="primary noprint" data-act="print"><i data-lucide="printer"></i>Print report</button>
-    ${pairs("Financial summary", [["Total billed", money(sum(b, x => x.total))], ["Total received", money(sum(b, x => x.paid))],
-      ["Outstanding", money(sum(b, x => x.total - x.paid))]])}
-    ${pairs("Received by payment method", METHODS.map(m => [m, money(sum(payments.filter(p => p.method === m), p => p.amount))]))}
-    ${canRead("appointments") ? pairs("Appointments by status", STATUSES.map(s => [s, data.appointments.filter(a => a.status === s).length])) : ""}`;
-}
-
-function staffPage() {
-  return `<button class="primary" data-act="staff"><i data-lucide="user-plus"></i>Add staff login</button>
-    <section>${table(["Name", "Email", "Role", "Actions"], accounts.map(a =>
-      [esc(a.name), esc(a.email || "Not recorded"), esc(a.role),
-       a.role === "admin" ? "" : button("revoke", a.id, "user-x", "Remove access")]), "No accounts yet.")}</section>`;
-}
-
-function backup() {
-  return `<section><h2>Back up records</h2><p>Download all hospital records as a JSON file. User accounts are not included.</p>
-    <button class="primary" data-act="export"><i data-lucide="download"></i>Download backup</button></section>
-    <section><h2>Restore a backup</h2><p>Entries with the same ID are overwritten. Other entries are kept.</p>
-    <input type="file" id="restore" accept=".json,application/json"></section>
-    <section><h2>Demo data</h2><p>Add fictional patients, doctors, appointments and bills.</p>
-    <button data-act="sample">Load sample data</button></section>`;
-}
-
 function render() {
   const main = $("#main");
-  if (view === "dashboard") main.innerHTML = dashboard();
-  else if (view === "accounts") main.innerHTML = staffPage();
-  else if (view === "reports") main.innerHTML = reports();
-  else if (view === "backup") { if (!$("#restore")) main.innerHTML = backup(); }
-  else {
+  main.setAttribute("aria-busy", "false");
+  $(".finder").disabled = false;
+  const context = model();
+  if (view === "dashboard") main.innerHTML = dashboard(context, range);
+  else if (view === "reports") main.innerHTML = reports(context,filters);
+  else if (view === "queue") main.innerHTML = queuePage(context);
+  else if (view === "activity") main.innerHTML = activityPanel(context);
+  else if (view === "settings") main.innerHTML = settingsPage(context,preview?me.email:auth.currentUser.email);
+  else if (view==="medicines" && !indexes.medicines) main.innerHTML = empty("Loading records…","loader");
+  else if (missing.has(view)) main.innerHTML = empty("Service unavailable","cloud-off");
+  else if (view === "backup") {
+    if (!$("#restore")) main.innerHTML = backup();
+  } else {
     if (main.dataset.view !== view || !$("#list")) {
-      main.innerHTML = `<div class="toolbar"><input id="search" type="search" placeholder="Search ${SCHEMA[view].title.toLowerCase()}" aria-label="Search">
-        ${canWrite(view) ? `<button class="primary" data-act="add"><i data-lucide="plus"></i>Add ${SCHEMA[view].one}</button>` : ""}
-        ${view === "doctors" && me.role === "admin" ? `<button data-act="account"><i data-lucide="user-plus"></i>Create doctor login</button>` : ""}</div>
-        <section id="list"></section>`;
+      main.innerHTML = directory(view, context);
+      page = 1;
+    } else if (view === "bills") $("#totals").innerHTML = totals(data.bills);
+    if (view==="medicines") $("#stock-totals").innerHTML = inventoryStats(data.medicines);
+    if (view==="doctors" && $("#filter")) {
+      const select = $("#filter");
+      const selected = select.value;
+      const options = [...new Set(data.doctors.map(d=>d.specialty))].sort().map(s=>{
+        const option = new Option(s,s);
+        option.translate = false;
+        return option;
+      });
+      select.replaceChildren(select.options[0],...options);
+      select.value = [...select.options].some(o=>o.value===selected)?selected:"";
     }
-    $("#list").innerHTML = rows();
+    page = renderRows(view, context, page);
   }
   main.dataset.view = view;
+  if (linkedPatient) { const id = linkedPatient; linkedPatient=""; viewPatient(id); }
   icons();
 }
 
 // ---------- Dialogs and forms ----------
 function open(title, body, onSave) {
-  dialog.innerHTML = `<form><h2>${title}</h2>${body}<p class="error" role="alert"></p><menu>
-    <button type="button" data-act="close">Close</button>${onSave ? `<button class="primary">Save</button>` : ""}</menu></form>`;
+  if (dialog.open) dialog.close();
+  dialog.className = onSave ? "editor" : "details";
+  dialog.innerHTML = `<form>
+    <div class="dialog-head"><h2 id="dialog-title">${title}</h2>${button("close", "", "x", "Close")}</div>
+    <div class="dialog-body"><div class="${onSave ? "form-grid" : "detail-content"}">${body}</div>
+    <p class="error" role="alert"></p></div><menu>
+    <button type="button" data-act="close">${onSave ? "Cancel" : "Close"}</button>
+    ${onSave ? '<button type="submit" class="primary">Save</button>' : ""}</menu></form>`;
   dialog.querySelector("form").onsubmit = async e => {
     e.preventDefault();
-    const save = e.target.querySelector("menu .primary");
+    if (!onSave) return;
+    const form = e.target;
+    const save = form.querySelector("menu .primary");
+    if (save.disabled) return;
     save.disabled = true;
     save.textContent = "Saving…";
+    form.querySelector(".error").textContent = "";
     try {
-      await onSave(Object.fromEntries(new FormData(e.target)));
-      dialog.close();
-      toast("Saved");
+      const result=await onSave(Object.fromEntries(new FormData(form)));
+      if (form.isConnected) dialog.close();
+      toast(typeof result==="string"?result:"Saved");
     } catch (err) {
-      e.target.querySelector(".error").textContent = err.message;
+      if (!form.isConnected || !dialog.open) return fail(err);
+      const error = form.querySelector(".error");
+      error.textContent = err.code==="permission-denied"?"Access denied. Ask an administrator to check your role and the published Firestore rules.":err.message;
+      error.scrollIntoView({ block: "nearest" });
       save.disabled = false;
       save.textContent = "Save";
     }
   };
+  if (onSave) dialog.querySelector("input, select, textarea")?.setAttribute("autofocus", "");
   dialog.showModal();
   icons();
 }
 
 function input(field, value) {
-  const attrs = `name="${field.key}" required`;
+  const attrs = `name="${field.key}" ${field.optional ? "" : "required"}`;
   if (field.type === "textarea") return `<textarea ${attrs} rows="3">${esc(value)}</textarea>`;
   if (field.type === "ref" || field.type === "select") {
-    const options = field.type === "ref" ? data[field.to].map(x => [x.id, x.name]) : field.options.map(o => [o, o]);
+    const options = field.type === "ref" ? data[field.to].filter(x=>!x.archived || x.id===value).map(x => [x.id,
+      field.to==="patients" ? (x.hospitalId||"Pending ID")+" · "+x.name : x.name]).sort((a, b) => String(a[1]).localeCompare(b[1])) : field.options.map(o => [o, o]);
     return `<select ${attrs}><option value="">Choose…</option>${options.map(([v, t]) =>
-      `<option value="${esc(v)}" ${v === value ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>`;
+      `<option ${field.type==="ref"?'translate="no"':""} value="${esc(v)}" ${v === value ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>`;
   }
-  const limits = field.key === "age" ? `min="0" max="130" step="1"` : field.key === "total" ? `min="0.01" step="0.01"` : "";
+  const limits = ["quantity","threshold"].includes(field.key)?'min="0" step="1"':field.key === "age" ? `min="0" max="130" step="1"` : field.key === "total" ? `min="0.01" step="0.01"` : "";
   return `<input ${attrs} type="${field.type}" ${limits} value="${esc(value)}">`;
 }
 
-function edit(c, id) {
+function edit(c, id, initial = {}) {
+  if (!canWrite(c)) return;
   const old = id ? find(c, id) : {};
-  const defaults = { date: today(), status: "Scheduled", blood: "Unknown" };
-  const body = SCHEMA[c].fields.map(f => `<label>${f.label}${input(f, old[f.key] ?? defaults[f.key] ?? "")}</label>`).join("");
+  if (!old) return toast("This entry is no longer available.", true);
+  const defaults = { date: today(), status: "Scheduled", blood: "Unknown", ...initial };
+  let body = SCHEMA[c].fields.map(f => {
+    if (c==="records" && me.role==="doctor" && (f.key==="doctorId" || (id && f.key==="patientId"))) {
+      const value = f.key==="doctorId" ? me.doctorId : old.patientId;
+      return `<label>${f.label}<input readonly value="${esc(nameOf(f.to,value))}">
+        <input type="hidden" name="${f.key}" value="${esc(value)}"></label>`;
+    }
+    if (c==="appointments" && f.key==="doctorId") return `<label>Department<select id="booking-department">
+      <option value="">All departments</option>${data.departments.map(d=>`<option translate="no" value="${esc(d.id)}">${esc(d.name)}</option>`).join("")}
+      </select></label><label>Doctor${input(f,old.doctorId ?? defaults.doctorId ?? "")}</label>`;
+    if (c==="appointments" && !id && f.key==="status") return '<label>Status<select name="status"><option value="Scheduled">Scheduled</option></select></label>';
+    if (c==="appointments" && f.key==="time") return '<label>Time<select name="time" required></select></label><div class="wide" id="slot-help"></div>';
+    return `<label>${f.label}${input(f, old[f.key] ?? defaults[f.key] ?? "")}</label>`;
+  }).join("");
+  if(c==="doctors") body += doctorFields(old,data.doctors.length);
+  if(["doctors","patients"].includes(c)) body+=`<label class="wide clear-photo"><input type="checkbox" name="verifyPhone"
+    ${old.approvedPhone && old.approvedPhone===dialNumber(old.phone)?"checked":""}>Verified for calls and WhatsApp</label>`;
+  if(c==="appointments") body=`<div class="booking-summary wide"><strong id="visit-code"></strong><span id="patient-code"></span></div>`+body;
+  if(c==="patients") body=`<div class="booking-summary wide"><strong>Patient ID</strong><span>${esc(old.hospitalId || (id?"Pending ID":"Assigned on save"))}</span></div>`+body;
   open(`${id ? "Edit" : "Add"} ${SCHEMA[c].one}`, body, async values => {
     for (const f of SCHEMA[c].fields) {
       values[f.key] = values[f.key].trim();
-      if (!values[f.key]) throw new Error(`Enter ${f.label.toLowerCase()}.`);
+      if (!values[f.key] && !f.optional) throw new Error(`Enter ${f.label.toLowerCase()}.`);
       if (f.type === "number") values[f.key] = Number(values[f.key]);
     }
-    if (c === "appointments" && values.status !== "Cancelled" && data.appointments.some(a => a.id !== id &&
-      a.status !== "Cancelled" && a.doctorId === values.doctorId && a.date === values.date && a.time === values.time))
-      throw new Error("This doctor already has an appointment at that time.");
+    if (c === "appointments") {
+      const no=await saveVisit(model(),id,values,"save",old);
+      return `${id?"Appointment updated":"Appointment booked"} · No. ${no} · ${values.date} · ${values.time} EAT`;
+    }
+    if(["patients","doctors"].includes(c)){
+      values.approvedPhone=values.verifyPhone ? dialNumber(values.phone) : "";
+      if(values.verifyPhone && !values.approvedPhone) throw Error("Enter a valid Somali or international phone number.");
+      delete values.verifyPhone;
+    }
+    if (c === "doctors") await doctorValues(values);
+    if (c === "patients" && !id) Object.assign(values,{registered:today(),createdAt:serverTimestamp()});
+    if (c === "medicines") {
+      validateStock(values);
+      if (id) delete values.quantity;
+    }
     if (c === "bills") {
       if (values.total < (old.paid || 0)) throw new Error("Total cannot be less than the amount already paid.");
       if (!id) Object.assign(values, { paid: 0, payments: [] });
     }
-    await (id ? updateDoc(doc(db, c, id), values) : addDoc(collection(db, c), values));
+    if(c==="records" && me.role==="doctor" && !id) {
+      const assigned=data.appointments.find(a=>a.patientId===values.patientId && a.status!=="Cancelled" && a.doctorId===me.doctorId);
+      if (!assigned) throw Error("Select an assigned patient.");
+      values.appointmentId=assigned.id;
+    }
+    const registered=await saveEntity(c,id,values);
+    if(c==="patients" && !id) return "Patient registered · "+registered;
   });
+  if(["patients","doctors"].includes(c)) $("#dialog [name=phone]").oninput=()=>{$("#dialog [name=verifyPhone]").checked=false;};
+  if(c==="appointments") setupSlots(old,model());
+  if(c==="doctors") setupPortraitPicker();
+  if(c==="medicines" && id) $("#dialog [name=quantity]").readOnly = true;
 }
 
 function pay(id) {
   const bill = find("bills", id);
   const balance = (bill.total - bill.paid).toFixed(2);
-  open("Record payment", `<p>Balance: <b>${money(balance)}</b></p>
+  open("Record payment", `<p class="balance">${esc(nameOf("patients", bill.patientId))} · Balance due <b>${money(balance)}</b></p>
     <label>Amount<input name="amount" type="number" min="0.01" max="${balance}" step="0.01" required></label>
-    <label>Method<select name="method">${METHODS.map(m => `<option>${m}</option>`).join("")}</select></label>`,
-    ({ amount, method }) => runTransaction(db, async tx => {
-      // Re-read inside a transaction so two computers cannot overpay the same bill.
-      const target = doc(db, "bills", id);
-      const b = (await tx.get(target)).data();
-      const paid = Math.round((b.paid + Number(amount)) * 100) / 100;
-      if (paid > b.total) throw new Error("Payment is more than the balance.");
-      tx.update(target, { paid, payments: [...(b.payments || []), { amount: Number(amount), method, date: today() }] });
-    }));
+    <label>Method<select name="method">${METHODS.map(m => `<option value="${m}">${m}</option>`).join("")}</select></label>`,
+    ({amount,method})=>recordPayment(id,Number(amount),method));
 }
 
 // Creates the login and its role profile together, keeping the admin signed in.
@@ -265,7 +499,7 @@ async function addAccount(email, password, profile) {
   await setPersistence(signupAuth, inMemoryPersistence);
   const { user } = await createUserWithEmailAndPassword(signupAuth, email.trim(), password);
   try {
-    await setDoc(doc(db, "users", user.uid), { ...profile, email: email.trim() });
+    await saveEntity("users",user.uid,{...profile,email:email.trim()},"Login created",true);
   } catch (e) {
     await deleteUser(user); // do not leave a login without a role
     throw e;
@@ -299,50 +533,56 @@ function createStaff() {
 }
 
 async function revoke(id) {
-  if (!confirm("Remove this person's access?")) return;
-  await deleteDoc(doc(db, "users", id));
+  if (!await ask("Remove this person's access?")) return;
+  await saveEntity("users",id,null,"Access removed");
   toast("Access removed");
 }
 
 function viewPatient(id) {
+  const linked=/^(A[1-9]\d{2,})~(.+)$/.exec(id);
+  if(linked){
+    if(find("patients",linked[2])?.hospitalId!==linked[1]) return toast("Patient ID does not match this card.",true);
+    id=linked[2];
+  }
   const p = find("patients", id);
-  const history = (c, head, map) => canRead(c) ? `<h3>${SCHEMA[c].title}</h3>${table(head,
-    data[c].filter(x => x.patientId === id).sort((a, b) => b.date.localeCompare(a.date)).map(map), "None yet.")}` : "";
-  open(esc(p.name), `<dl>${SCHEMA.patients.fields.slice(1).map(f => `<dt>${f.label}</dt><dd>${esc(p[f.key])}</dd>`).join("")}</dl>
-    ${history("records", ["Date", "Doctor", "Diagnosis", "Treatment"], r =>
-      [esc(r.date), esc(nameOf("doctors", r.doctorId)), esc(r.diagnosis), esc(r.treatment)])}
-    ${history("appointments", ["Date", "Doctor", "Status"], a =>
-      [esc(a.date), esc(nameOf("doctors", a.doctorId)), esc(a.status)])}`);
+  if (!p) return toast("Patient no longer available.", true);
+  open(esc(p.name),patientDetail(p,model()));
 }
 
 function receipt(id) {
   const b = find("bills", id);
-  open("Payment receipt", `<p><b>E5 Hospital</b><br>Receipt ${esc(id.slice(0, 8).toUpperCase())}<br>Date: ${esc(b.date)}<br>
-    Patient: ${esc(nameOf("patients", b.patientId))}<br>Service: ${esc(b.description)}</p>
-    ${table(["Payment date", "Method", "Amount"], (b.payments || []).map(p => [esc(p.date), esc(p.method), money(p.amount)]), "No payments yet.")}
-    <p>Total: ${money(b.total)}<br>Paid: ${money(b.paid)}<br><b>Balance: ${money(b.total - b.paid)}</b></p>
-    <button type="button" class="primary noprint" data-act="print"><i data-lucide="printer"></i>Print receipt</button>`);
+  open("Payment receipt", `<div class="receipt-head">${brand}<div><strong>#${esc(shortId(id))}</strong><br>${dateLabel(b.date)}</div></div>
+    <dl><div><dt>Patient</dt><dd>${esc(model().patientCode(b.patientId))} · ${esc(nameOf("patients", b.patientId))}</dd></div>
+      <div><dt>Service</dt><dd>${esc(b.description)}</dd></div></dl>
+    ${table(["Payment date", "Method", "Amount"], (b.payments || []).map(p => [dateLabel(p.date), esc(p.method), money(p.amount)]),
+      empty("No payments yet", "receipt"))}
+    <div class="receipt-total"><div>Total <b>${money(b.total)}</b></div><div>Paid <b>${money(b.paid)}</b></div>
+      <div>Balance <b>${money(b.total - b.paid)}</b></div></div>
+    <button type="button" class="primary noprint" data-act="print">${icon("printer")}Print receipt</button>`);
 }
 
 async function remove(c, id) {
   const [key, others] = LINKS[c] || ["", []];
   const used = others.find(o => data[o].some(x => x[key] === id));
   if (used) return toast(`Cannot delete: it is still used in ${SCHEMA[used].title.toLowerCase()}.`, true);
-  if (!confirm(`Delete this ${SCHEMA[c].one}? This cannot be undone.`)) return;
-  await deleteDoc(doc(db, c, id));
+  if (!await ask(`Delete this ${SCHEMA[c].one}? This cannot be undone.`)) return;
+  if (c==="appointments") await saveVisit(model(),id,null,"delete");
+  else await saveEntity(c,id,null,"Deleted");
   toast("Deleted");
 }
 
 // ---------- Backup and restore ----------
 function download() {
+  if(!indexes.medicines || missing.has("medicines")) return toast("Inventory unavailable. Backup paused.",true);
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
   link.download = `hospital-backup-${today()}.json`;
   link.click();
   URL.revokeObjectURL(link.href);
+  logEvent("Backup exported",doc(db,"settings","backup")).catch(fail);
 }
 
-async function restore(source) {
+async function restore(source,samples=false) {
   const all = Object.keys(SCHEMA).flatMap(c => {
     const list = source?.[c] ?? [];
     if (!Array.isArray(list) || list.some(x => typeof x?.id !== "string" || !x.id || x.id.includes("/")))
@@ -350,41 +590,154 @@ async function restore(source) {
     return list.map(x => [c, x]);
   });
   if (!all.length) throw new Error("The file has no hospital records.");
-  for (let i = 0; i < all.length; i += 400) {
-    const batch = writeBatch(db);
-    all.slice(i, i + 400).forEach(([c, { id, ...fields }]) => batch.set(doc(db, c, id), fields));
-    await batch.commit();
+  // Validate duplicate appointments before writing. Let Firestore arbitrate races.
+  const seen = new Set();
+  for (const a of source.appointments || []) {
+    const key = slotKey(a);
+    if (key && seen.has(key)) throw Error("Duplicate appointment in backup.");
+    if (key) seen.add(key);
   }
-  toast(`${all.length} entries saved`);
+  for (const [c,row] of all) {
+    const prior=find(c,row.id);
+    if(samples && prior && !prior.demo) throw Error("A sample ID is in use. Open the read-only demo instead.");
+    if(c==="patients" && row.hospitalId && prior?.hospitalId!==row.hospitalId) throw Error("A numbered backup needs a matching patient register.");
+    if(c==="appointments" && row.dayNumber!=null && (prior?.dayNumber!==row.dayNumber || prior?.date!==row.date))
+      throw Error("A numbered backup needs a matching appointment register.");
+  }
+  let saved=0;
+  for (const [c,{id,...fields}] of all) {
+    const prior=find(c,id);
+    if(samples && prior){
+      if(c!=="doctors" || !["Dr. Amina Warsame","Dr. Yusuf Ali","Dr. Hodan Farah"].includes(prior.name)) continue;
+      await saveEntity("doctors",id,fields,"Sample profile updated");
+      saved++;continue;
+    }
+    if (c === "appointments") await saveVisit(model(),id,fields,"restore");
+    else await saveEntity(c,id,fields,"Restored",true);
+    saved++;
+  }
+  toast(`${saved} entries saved`);
 }
 
 // ---------- Events ----------
+function changePage(step) {
+  page += step;
+  updateRows(false);
+  $("#list").scrollIntoView({ block: "start" });
+  const target = $(step > 0 ? '[data-act="next"]' : '[data-act="prev"]');
+  (target.disabled ? $(".pager button:enabled") : target)?.focus({ preventScroll: true });
+}
 const actions = {
-  add: () => edit(view), edit: id => edit(view, id), delete: id => remove(view, id),
-  view: viewPatient, account: createLogin, staff: createStaff, revoke, pay, receipt, export: download, close: () => dialog.close(),
-  print: () => window.print(),
-  sample: () => confirm("Load the fictional sample data?") && restore(sampleData()),
-  logout: () => signOut(auth), menu: () => document.body.classList.toggle("menu")
+  retryServices,
+  scan:()=>{if(canRead("patients")) scanPatient(open,viewPatient);},
+  board:()=>{if(canWrite("appointments")) board.launch();},
+  ...(preview?{
+    card:id=>open("Patient ID card",patientCard(find("patients",id))),
+    prescription:id=>open("Prescription",prescription(find("records",id),model())),
+    invoice:id=>open("Invoice",invoice(find("bills",id),model())),
+    layout:id=>togglePreview("layout",id),archiveTab:id=>togglePreview("archiveTab",id)
+  }:workspaceActions({model,find,open,ask,edit,toast,updateRows})),
+  profile: showDoctor, resetReport:()=>{filters=defaultReport();render();},
+  add: () => edit(view), edit: id => edit(view, id), quick: c => edit(c), delete: id => remove(view, id),
+  view: viewPatient, account: createLogin, staff: createStaff, revoke, pay, receipt, export: download,
+  close: () => dialog.close(), print: () => window.print(), retry: () => location.reload(),
+  sample: async () => (await ask("Import fictional records into Firestore? This uses permanent IDs. Existing sample doctors may be updated.")) && restore(sampleData(),true),
+  logout: () => preview ? location.replace("index.html") : signOut(auth), menu: toggleMenu, find: openFinder, dismiss: () => finder.close(), doctor: showDoctor,
+  prev: () => changePage(-1), next: () => changePage(1),
+  clear: () => {
+    for (const field of document.querySelectorAll(".toolbar input, .toolbar select")) field.value = field.id==="sort-order"?"new":"";
+    updateRows();
+    $("#search").focus();
+  }
 };
 
 document.addEventListener("click", async e => {
-  if (e.target.closest("#nav a")) document.body.classList.remove("menu");
+  if (e.target.closest("#sidebar a") && mobile.matches) toggleMenu();
+  if (e.target.closest(".skip")) {
+    e.preventDefault();
+    $("#main").focus();
+  }
+  if (e.target.closest("#matches a, #matches button")) finder.close();
   const el = e.target.closest("[data-act]");
   if (!el) return;
+  if (el.dataset.busy || (preview && !previewActions.has(el.dataset.act))) return;
+  el.dataset.busy="true";
   try { await actions[el.dataset.act](el.dataset.id); } catch (err) { fail(err); }
+  finally { delete el.dataset.busy; }
+});
+document.addEventListener("keydown", e => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+    e.preventDefault();
+    openFinder();
+  }
+  if (e.key === "Escape" && document.body.classList.contains("menu")) toggleMenu();
+  if (e.target.id === "lookup" && e.key === "Enter") $("#matches :is(a, button)")?.click();
 });
 document.addEventListener("input", e => {
-  if (e.target.id !== "search") return;
-  query = e.target.value.trim().toLowerCase();
-  render();
+  if (e.target.id === "search") updateRows();
+  if (e.target.id === "lookup") matches();
 });
 document.addEventListener("change", async e => {
   const el = e.target;
   try {
-    if (el.dataset.status) await updateDoc(doc(db, "appointments", el.dataset.status), { status: el.value });
-    if (el.id === "restore" && el.files[0] && confirm("Restore this backup?")) {
-      await restore(JSON.parse(await el.files[0].text()));
-      el.value = "";
+    if(el.id==="queue-date") {queueDay=el.value===today()?"":el.value;render();board.send();}
+    if (el.id==="queue-department") {
+      department=el.value;
+      render();
+      board.send();
+      $("#queue-department").focus({preventScroll:true});
     }
-  } catch (err) { fail(err); }
+    if (["filter","date-filter","sort-order"].includes(el.id)) updateRows();
+    if (el.id === "range") {
+      range = el.value;
+      render();
+      $("#range").focus({ preventScroll: true });
+    }
+    if(preview) return;
+    if (el.dataset.status) {
+      el.disabled = true;
+      await saveVisit(model(),el.dataset.status,{status:el.value});
+    }
+    if (el.id === "restore" && el.files[0] && await ask("Restore this backup? Matching record IDs will be overwritten.")) {
+      el.disabled = true;
+      await restore(JSON.parse(await el.files[0].text()));
+    }
+  } catch (err) {
+    if (el.dataset.status && view === "appointments") updateRows(false);
+    fail(err);
+  } finally {
+    if (el.id === "restore") el.value = "";
+    el.disabled = false;
+  }
 });
+document.addEventListener("submit",e=>{
+  if(e.target.id!=="report-filters") return;
+  e.preventDefault();
+  const values=Object.fromEntries(new FormData(e.target));
+  if(values.to && values.from>values.to) return toast("End date must follow start date.",true);
+  filters=values;
+  render();
+});
+function togglePreview(name,id) {
+  document.querySelectorAll(`[data-act="${name}"]`).forEach(b=>b.setAttribute("aria-pressed",b.dataset.id===id));
+  updateRows();
+}
+const previewActions=new Set(["card","view","profile","doctor","prescription","invoice","receipt","layout","archiveTab","board","resetReport","close","print","logout","menu","find","dismiss","prev","next","clear"]);
+if(preview) {
+  const sample=previewData();
+  Object.assign(data,sample.data);
+  accounts=sample.accounts;activity=sample.activity;me=accounts[0];policy="first";visitsOnline=true;
+  for(const [key,rows] of Object.entries(data)) indexes[key]=new Map(rows.map(row=>[row.id,row]));
+  document.body.classList.add("preview");
+  $("#demo-notice").hidden=false;
+  $(".side-foot button span").textContent="Exit demo";
+  const lockPreview=()=>{
+    for(const b of document.querySelectorAll("[data-act]")) if(!previewActions.has(b.dataset.act)) b.hidden=true;
+    for(const input of document.querySelectorAll("[data-status], #restore")) input.disabled=true;
+    $("#restore")?.closest("label")?.setAttribute("hidden","");
+  };
+  new MutationObserver(lockPreview).observe(document.body,{childList:true,subtree:true});
+  start();
+  lockPreview();
+}
+window.appReady = true;
