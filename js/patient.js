@@ -2,7 +2,7 @@ import {site} from "./site.js";
 import { summary, unseal } from "./share.js";
 
 const main=document.querySelector("main"),button=document.querySelector("#view");
-let fragment=location.hash.slice(1),timer,poll,closed=false,requestKey="";
+let fragment=location.hash.slice(1),timer,poll,closed=false;
 history.replaceState(null,"",location.pathname);
 const demo=/^demo-pat\d+$/.test(fragment);
 const valid=/^[a-f0-9]{48}\.[a-f0-9]{64}$/.test(fragment);
@@ -11,7 +11,6 @@ function end(message="Your information is closed.") {
   clearTimeout(timer);
   clearInterval(poll);
   fragment="";
-  requestKey="";
   main.textContent=message;
 }
 window.addEventListener("pagehide",()=>end());
@@ -46,7 +45,6 @@ function render(data) {
       }
     }
   }
-  if(requestKey||demo)booking();
   window.scrollTo(0,0);
 }
 button.disabled=false;
@@ -62,33 +60,6 @@ function calendar(row){
   link.download="appointment.ics";
   link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),30000);
-}
-function booking(){
-  const section=add(main,"section");
-  add(section,"h2","Request a follow-up");
-  add(section,"p","The clinic will need to confirm your appointment. Times are in Mogadishu.");
-  const day=add(add(section,"label","Preferred date"),"input");
-  day.type="date";day.required=true;
-  day.min=new Date(Date.now()+10800000).toISOString().slice(0,10);
-  const period=add(add(section,"label","Time of day"),"select");
-  for(const text of ["Morning","Afternoon"])add(period,"option",text);
-  const send=add(section,"button",demo?"Preview request":"Send request");
-  const status=add(section,"p");status.setAttribute("role","status");
-  send.onclick=async()=>{
-    if(!day.reportValidity())return;
-    if(demo){status.textContent="Preview only. No request was sent.";return;}
-    send.disabled=true;
-    try{
-      const url="https://firestore.googleapis.com/v1/projects/"+site.projectId+"/databases/(default)/documents/bookingRequests/"+requestKey;
-      const result=await fetch(url+"?updateMask.fieldPaths=date&updateMask.fieldPaths=status&updateMask.fieldPaths=period&mask.fieldPaths=status",{
-        method:"PATCH",credentials:"omit",redirect:"error",cache:"no-store",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({fields:{date:{stringValue:day.value},period:{stringValue:period.value},status:{stringValue:"Requested"}}})
-      });
-      if(!result.ok)throw Error();
-      day.disabled=period.disabled=true;
-      status.textContent="Request received. Please wait for confirmation from the clinic.";
-    }catch{send.disabled=false;status.textContent="Unable to confirm the request. Please check with the clinic.";}
-  };
 }
 button.onclick=async()=>{
   if(!valid && !demo) return end(unavailable);
@@ -110,7 +81,6 @@ button.onclick=async()=>{
       if(!(remaining>0)) return end(unavailable);
       const decoded=await unseal(secret,fields.sealed.stringValue);
       data=decoded.copy||decoded;
-      if(/^[a-f0-9]{48}$/.test(decoded.requestKey))requestKey=decoded.requestKey;
       if(closed) return;
       poll=setInterval(async()=>{
         try {

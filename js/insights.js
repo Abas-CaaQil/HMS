@@ -8,10 +8,6 @@ export function notices(m){
   if(m.canRead("medicines"))add("medicines",count(d.medicines,x=>stockFlags(x).length),"Stock alerts");
   if(m.canRead("bills"))add("bills",count(d.bills,x=>x.paid<x.total),"Unpaid balances");
   if(ops){
-    add("requests",m.requests?.length,"Booking requests");
-    add("lab",count(ops,r=>r.kind==="lab"&&r.status==="Result entered"),"Results awaiting review");
-    add("rx",count(ops,r=>r.kind==="rx"&&r.status==="Pending"),"Pending prescriptions");
-    add("bed",count(ops,r=>r.kind==="bed"&&r.status==="Cleaning"),"Beds to clean");
     add("claim",count(ops,r=>r.kind==="claim"&&r.status==="Denied"),"Denied claims");
   }
   return rows;
@@ -30,7 +26,7 @@ export function inbox(m){
   return notices(m).map(r=>`<a class="notice-link" href="#${r.page}">${esc(r.title)} <b>${r.count}</b>${icon("arrow-right")}</a>`).join("")||"<p>No outstanding alerts.</p>";
 }
 export function workspace(m){
-  const shortcuts={admin:[["lab","Lab"],["bed","Ward map"],["rx","Pharmacy"],["reports","Reports"]],
+  const shortcuts={admin:[["patients","Patients"],["queue","Queue"],["appointments","Appointments"],["reports","Reports"]],
     doctor:[["queue","My queue"],["records","Clinical notes"],["appointments","Schedule"]],
     receptionist:[["patients","Directory"],["queue","Check-ins"],["appointments","Schedule"]],
     cashier:[["bills","Balances"],["reports","Reconciliation"]],
@@ -74,13 +70,6 @@ export function insight(m){
   return `<section class="panel insight"><div class="split"><h3>Workload outlook</h3>${action("brief","sparkles","Operations briefing","link")}</div><p>${done.length} completed visits in the last 28 full days${done.length?" · Busiest day: "+["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][byDay.indexOf(Math.max(...byDay))]:""}</p>
   <p>${estimate===null?"Weekly estimate needs at least six active weeks in the last eight.":"Next 7 days · "+estimate+" visits estimated from an eight-week linear trend."}</p>
   <small>Local planning estimate only. Missing data counts as zero.</small></section>`;
-}
-export function bookingDesk(m){
-  if(!m.requests)return "<p>Loading requests…</p>";
-  return `<section class="panel unit-ward"><h3>Patient booking requests</h3><p>Confirm availability with the patient before booking. Requests do not reserve time slots.</p>
-    ${m.requests.map(r=>`<article class="notice-link"><b>${esc(m.patientCode(r.patientId))} · ${esc(m.nameOf("patients",r.patientId))}</b>
-    ${dateLabel(r.date)} · ${esc(r.period)}
-    ${m.preview?"":action("scheduleRequest","calendar-plus","Book","primary",r.id)+action("closeRequest","check","Dismiss","",r.id)}</article>`).join("")||"<p>No pending requests.</p>"}</section>`;
 }
 export async function localBrief(m,open){
   const lines=notices(m).map(r=>r.title+" · "+r.count);

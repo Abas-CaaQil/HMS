@@ -1,12 +1,12 @@
 import {units,unitPage,taskActions,demoOps} from "./units.js";
-import {notify,inbox,bookingDesk,localBrief} from "./insights.js";
+import {notify,inbox,localBrief} from "./insights.js";
 import {archiveActions} from "./vault.js";
 // The public preview loads only local UI modules and fictional fixtures.
 const preview=new URLSearchParams(location.search).get("demo")==="1";
 const { auth, db, signupAuth } = preview ? {} : await import("./firebase.js");
 const { onAuthStateChanged, signOut, createUserWithEmailAndPassword, deleteUser, setPersistence, inMemoryPersistence } =
   preview ? {} : await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
-const { collection, doc, getDoc, deleteDoc, onSnapshot, orderBy, limit, query:dbQuery, where, serverTimestamp } =
+const { collection, doc, getDoc, onSnapshot, orderBy, limit, query:dbQuery, where, serverTimestamp } =
   preview ? {} : await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
 import { SCHEMA, LINKS, METHODS } from "./schema.js";
 import { sampleData, previewData } from "./sample.js";
@@ -53,8 +53,8 @@ let linkedPatient = "", policy = null, activity = [];
 const defaultReport = () => ({from:"",to:"",search:""});
 let filters = defaultReport();
 const missing = new Map();
-let ops=preview?demoOps():null,requests=preview?[{id:"demo",patientId:"pat1",date:today(),period:"Morning"}]:null,chartDays=7;
-const serviceLabels = {careOps:"Care operations",bookingRequests:"Booking requests",activity:"Activity log",settings:"Queue priority",medicines:"Inventory"};
+let ops=preview?demoOps():null,chartDays=7;
+const serviceLabels = {careOps:"Care operations",activity:"Activity log",settings:"Queue priority",medicines:"Inventory"};
 const patientLink = () => location.hash.startsWith("#patient/") ? location.hash : "";
 function updateServiceNotice() {
   const reasons = {
@@ -110,7 +110,7 @@ const canWrite = c => SCHEMA[c].write.includes(me.role);
 const find = (c, id) => indexes[c]?.get(id);
 const nameOf = (c, id) => find(c, id)?.name ?? "Unknown";
 let department = "", queueDay="", visitsOnline = false;
-const model = () => ({ data, accounts, me, ops, requests,chartDays, nameOf, canRead, canWrite, policy, activity, department, missing,preview,queueDay:queueDay||today(),
+const model = () => ({ data, accounts, me, ops, chartDays, nameOf, canRead, canWrite, policy, activity, department, missing,preview,queueDay:queueDay||today(),
   patientCode:id=>find("patients",id)?.hospitalId || "Pending ID",
   departmentName:a=>nameOf("departments",a.departmentId || find("doctors",a.doctorId)?.departmentId) });
 const board = presenter(()=>me && policy && canWrite("appointments") && visitsOnline && (preview || auth.currentUser)
@@ -211,12 +211,10 @@ function start() {
   if (me.role === "admin") nav.push(["activity","Activity log","history"]);
   if(me.role==="admin"){
     for(const [key,[title,symbol]] of Object.entries(units))nav.push([key,title,symbol]);
-    nav.push(["requests","Booking requests","calendar-clock"]);
   }
   nav.push(["settings","Settings","settings"]);
   const groups = {
     Workspace: ["dashboard", "patients", "appointments", "queue", "records"],
-    Care:["requests","lab","rx","bed"],
     Directory: ["doctors", "departments", "medicines"],
     Finance: ["bills","claim","reports"],
     Administration: ["accounts", "activity", "backup", "settings"]
@@ -263,13 +261,10 @@ function start() {
     const refresh=()=>{
       if(waiting.size)return;
       notify(model());
-      if(Object.hasOwn(units,view)||view==="requests")render();
+      if(Object.hasOwn(units,view))render();
     };
     watchService("careOps",collection(db,"careOps"),snap=>{
       ops=snap?snap.docs.map(d=>({...d.data(),id:d.id})):null;
-    },refresh);
-    watchService("bookingRequests",dbQuery(collection(db,"bookingRequests"),where("status","==","Requested")),snap=>{
-      requests=snap?snap.docs.map(d=>({...d.data(),id:d.id})):null;
     },refresh);
   }
   if (me.role==="admin") watchService("activity",dbQuery(collection(db,"activity"),orderBy("at","desc"),limit(100)),
@@ -395,7 +390,6 @@ function render() {
   const context = model();
   notify(context);
   if(Object.hasOwn(units,view))main.innerHTML=unitPage(view,context);
-  else if(view==="requests")main.innerHTML=missing.has("bookingRequests")?empty("Service unavailable"):bookingDesk(context);
   else if (view === "dashboard") main.innerHTML = dashboard(context, range);
   else if (view === "reports") main.innerHTML = reports(context,filters);
   else if (view === "queue") main.innerHTML = queuePage(context);
@@ -509,9 +503,7 @@ function edit(c, id, initial = {}) {
       if (f.type === "number") values[f.key] = Number(values[f.key]);
     }
     if (c === "appointments") {
-      if(defaults.requestId && (values.patientId!==defaults.patientId || !requests.some(r=>r.id===defaults.requestId)))throw Error("Reopen the requested patient before booking.");
       const no=await saveVisit(model(),id,values,"save",old);
-      if(defaults.requestId)await deleteDoc(doc(db,"bookingRequests",defaults.requestId)).catch(()=>toast("Booked. Dismiss the request manually.",true));
       return `${id?"Appointment updated":"Appointment booked"} · No. ${no} · ${values.date} · ${values.time} EAT`;
     }
     if(["patients","doctors"].includes(c)){
@@ -695,13 +687,6 @@ const actions = {
   ...taskActions({model,open,find,toast,ask}),
   brief:()=>localBrief(model(),open),
   alerts:()=>open("Operational alerts",inbox(model())),
-  scheduleRequest:id=>{
-    const r=requests?.find(r=>r.id===id);
-    if(me.role==="admin"&&r)edit("appointments",null,{date:r.date,patientId:r.patientId,requestId:id});
-  },
-  closeRequest:async id=>{
-    if(me.role==="admin"&&requests?.some(r=>r.id===id)&&await ask("Dismiss this request?"))await deleteDoc(doc(db,"bookingRequests",id));
-  },
   sharePatient:async id=>{
     if(me.role!=="admin") return;
     const selected=find("patients",id);

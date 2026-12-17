@@ -50,13 +50,11 @@ export async function showPatientQR(id,model,open) {
     const {audit}=await import("./operations.js");
     if(!navigator.onLine || !auth.currentUser || model.me.role!=="admin")
       throw Error("Reconnect as administrator to issue a patient QR.");
-    const requestKey=hex(random(24));
-    const {secret,sealed}=await seal({copy,requestKey});
+    const {secret,sealed}=await seal(copy);
     if(sealed.length>900000) throw Error("This record is too large for a temporary QR.");
     const token=hex(random(24)),ref=doc(db,"patientShares",token);
     const batch=writeBatch(db);
     batch.set(ref,{sealed,created:serverTimestamp()});
-    batch.set(doc(db,"bookingRequests",requestKey),{patientId:id,share:token,created:serverTimestamp(),status:"Ready"});
     audit(batch,"Temporary patient QR issued",doc(db,"patients",id));
     try { await batch.commit(); }
     catch(e) {
