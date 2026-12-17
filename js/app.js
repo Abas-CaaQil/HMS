@@ -1,3 +1,4 @@
+import {comingSoon,isPaused} from "./coming-soon.js";
 import {units,unitPage,taskActions,demoOps} from "./units.js";
 import {notify,inbox,localBrief} from "./insights.js";
 import {archiveActions} from "./vault.js";
@@ -380,6 +381,7 @@ function showDoctor(id) {
 }
 
 function updateRows(reset = true) {
+  if(isPaused(view))return;
   page = renderRows(view, model(), reset ? 1 : page);
   icons();
 }
@@ -389,7 +391,12 @@ function render() {
   $(".finder").disabled = false;
   const context = model();
   notify(context);
-  if(Object.hasOwn(units,view))main.innerHTML=unitPage(view,context);
+  if(isPaused(view)){
+    // Snapshot updates should not restart the entrance animation.
+    if(main.dataset.view!==view || !main.querySelector(".coming-soon"))
+      main.innerHTML=comingSoon(nav.find(([key])=>key===view));
+  }
+  else if(Object.hasOwn(units,view))main.innerHTML=unitPage(view,context);
   else if (view === "dashboard") main.innerHTML = dashboard(context, range);
   else if (view === "reports") main.innerHTML = reports(context,filters);
   else if (view === "queue") main.innerHTML = queuePage(context);
@@ -474,7 +481,7 @@ function input(field, value) {
 }
 
 function edit(c, id, initial = {}) {
-  if (!canWrite(c)) return;
+  if (isPaused(c) || !canWrite(c)) return;
   const old = id ? find(c, id) : {};
   if (!old) return toast("This entry is no longer available.", true);
   const defaults = { date: today(), status: "Scheduled", blood: "Unknown", ...initial };

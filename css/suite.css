@@ -1,3 +1,44 @@
+/* Shared launch view. Leave the hospital sign clear on portrait screens. */
+.coming-soon {
+  isolation:isolate;position:relative;overflow:hidden;display:grid;align-items:center;
+  min-height:clamp(440px,calc(100svh - 218px),930px);padding:clamp(28px,6vw,104px);
+  background:#102a43;color:white;border-radius:var(--radius);box-shadow:var(--shadow);
+  container-type:inline-size;
+}
+.launch-campus,.coming-soon::before {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.launch-campus {z-index:-2;object-fit:cover;object-position:73% 37%;animation:campus-arrival 1.6s ease-out}
+.coming-soon::before {
+  content:"";z-index:-1;
+  background:linear-gradient(90deg,#061b35e0,#08223c95 43%,#081d3012 78%),linear-gradient(0deg,#05182d65,transparent 65%);
+}
+.launch-content {display:grid;justify-items:start;gap:clamp(14px,2.1vw,30px);animation:launch-enter .65s ease-out}
+.launch-module,.launch-date,.coming-soon .launch-back {display:inline-flex;align-items:center;gap:12px}
+.launch-module {font-size:clamp(16px,2.2cqw,24px);font-weight:600;letter-spacing:-.025em}
+.launch-module svg {width:46px;height:46px;padding:10px;border:1px solid #ffffff59;border-radius:14px;background:#ffffff20;color:#b8f6ef}
+.coming-soon #launch-title {color:white;font-weight:700;line-height:1.06;letter-spacing:-.057em;font-size:clamp(38px,8.2cqw,102px);overflow-wrap:anywhere}
+.coming-soon .launch-date {color:#e1f3ff;font-size:clamp(17px,2.25cqw,25px);font-weight:500;letter-spacing:.012em}
+.launch-date span:first-child {width:38px;height:3px;background:#60e3d0;border-radius:3px}
+.coming-soon .launch-back {
+  margin-top:clamp(10px,1.9vw,26px);min-height:46px;padding:12px 19px;
+  background:#fff;color:#10335b;border-radius:12px;font-weight:650;font-size:14px;
+  text-decoration:none;transition:background .2s,transform .2s;
+}
+.launch-back svg{width:18px;height:18px}
+.coming-soon .launch-back:hover{background:#e0f1ff;transform:translateY(-2px)}
+.coming-soon .launch-back:focus-visible{outline:3px solid #70eedd;outline-offset:4px}
+@keyframes campus-arrival{from{transform:scale(1.035)}to{transform:scale(1)}}
+@keyframes launch-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:680px),(max-aspect-ratio:4/5){
+  .coming-soon{align-items:end;padding:clamp(20px,6vw,46px);min-height:clamp(475px,calc(100svh - 185px),840px)}
+  .launch-campus{object-position:80% center}
+  .coming-soon::before{background:linear-gradient(0deg,#051a33f5,#062343bd 39%,#061d3614 72%)}
+  .coming-soon #launch-title{font-size:clamp(32px,13.5cqw,68px)}
+  .launch-module svg{width:39px;height:39px;padding:8px}
+}
+@media(prefers-reduced-motion:reduce){
+  .launch-campus,.launch-content{animation:none}
+  .coming-soon .launch-back{transition:none;transform:none}
+}
 .workspace-strip,.ops-counts,.notice-link,.reconciliation form {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .workspace-strip{font-size:13px;gap:8px}
 .workspace-strip svg{width:118px;height:25px;fill:none;stroke:#10968a;stroke-width:2;stroke-linejoin:round}

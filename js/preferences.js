@@ -7,6 +7,7 @@
   root.lang = get("lang")==="so" ? "so" : "en";
   root.dataset.theme = get("theme")==="dark" ? "dark" : "light";
   const strings = {
+    "Coming Soon":"Dhawaan ayay imanaysaa","Launching in 2027":"Waxaa la bilaabayaa 2027","Back to dashboard":"Ku noqo guudmarka",
     "Dashboard":"Guudmar","Workspace":"Goobta shaqada","Patients":"Bukaannada","Doctors":"Dhakhaatiirta",
     "Appointments":"Ballamaha","My appointments":"Ballamahayga","Medical records":"Diiwaannada caafimaadka",
     "Directory":"Diiwaanka","Departments":"Waaxyaha","Inventory":"Kaydka","Patient queue":"Safka bukaannada",

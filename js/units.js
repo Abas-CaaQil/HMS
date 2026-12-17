@@ -1,4 +1,5 @@
 import {esc,heading,icon,action,empty,today,dateLabel,money} from "./ui.js";
+import {isPaused} from "./coming-soon.js";
 import {paths,commitTask} from "./workflow.js";
 
 export const units={
@@ -41,15 +42,16 @@ const select=(label,key,rows,format)=>`<label class="wide">${label}<select name=
 const note=label=>`<label class="wide">${label}<textarea name="note" required maxlength="2500"></textarea></label>`;
 const stages={Dispensed:"Dispense",Cancelled:"Cancel order",Submitted:"Resubmit",Revoked:"Revoke review"};
 export function taskActions({model,open,find,toast,ask}){
-  const get=id=>model().ops?.find(r=>r.id===id && ["claim","credential","rx"].includes(r.kind));
+  const get=id=>model().ops?.find(r=>r.id===id && !isPaused(r.kind) && ["claim","credential","rx"].includes(r.kind));
   function sampleRx(id){
+    if(isPaused("rx"))return;
     const [label,status,name,info]=examples[Number(id)];
     open(label,`<p>Fictional example · No changes to live inventory</p><h3>${name}</h3>
       <ol class="timeline"><li>Prescription queued</li><li>${state(status)} <p>${info}</p></li></ol>`);
   }
   const writable=()=>!model().preview && model().me.role==="admin" && !!model().ops;
   function newTask(kind){
-    if(!writable())return;
+    if(isPaused(kind)||!writable())return;
     const m=model(),d=m.data;
     const patient=r=>m.patientCode(r.patientId)+" · "+m.nameOf("patients",r.patientId);
     if(kind==="rx"){

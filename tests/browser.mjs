@@ -265,7 +265,7 @@ async function serviceRecovery() {
     assert.ok(await page.evaluate(()=>window.sameWorkspace));
     await page.waitForSelector('[data-act="priority"]');
     await go("medicines");
-    await page.waitForSelector("#stock-totals");
+    await page.waitForSelector(".coming-soon");
     await go("activity");
     assert.match(await page.innerText("#main"),/No activity yet/);
     console.log("OK denied services named, access restored in place, empty collections allowed");
@@ -297,7 +297,7 @@ try {
     await snap("signed-directory");
     await go("departments");
     assert.equal(await page.locator("#list tbody tr").count(),4);
-    for(const v of ["patients","appointments","records","medicines","bills"]){
+    for(const v of ["patients","appointments","records","bills"]){
       await go(v);assert.equal(await page.locator("#list tbody tr").count(),0);
     }
     await go("doctors");
@@ -321,6 +321,18 @@ try {
   await page.waitForSelector("#demo-notice");
   await page.waitForFunction(() => document.querySelector('.hero-photo')?.naturalWidth > 0);
   assert.equal(await page.evaluate(()=>performance.getEntriesByType("resource").some(r=>/firebase|firestore/.test(r.name))),false);
+  for(const [key,name] of Object.entries({rx:"Pharmacy",medicines:"Inventory",claim:"Insurance"})){
+    await click('#nav a[href="#'+key+'"]');
+    await page.waitForSelector('#main[data-view="'+key+'"] .coming-soon');
+    await page.reload();
+    await page.waitForSelector(".coming-soon");
+    assert.equal(await page.innerText(".launch-module span"),name);
+    assert.equal(await page.innerText("#launch-title"),"Coming Soon");
+    assert.match(await page.innerText(".launch-date"),/Launching in 2027/);
+    assert.equal(await page.locator("#main :is(.unit-card,#list,#stock-totals,[data-act])").count(),0);
+    await click(".launch-back");
+    await page.waitForSelector(".hero");
+  }
   for(const v of ["dashboard","doctors","appointments","queue","patients","settings","reports","accounts","activity","medicines","bills","records","departments","backup"]){
     await go(v);
     if(["dashboard","appointments","queue","doctors","patients"].includes(v)){
