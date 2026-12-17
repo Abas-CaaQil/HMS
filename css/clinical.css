@@ -271,7 +271,6 @@ legend {font-weight:600;font-size:13px}
 }
 @media(max-width:1070px) {
   .hero .hero-actions {flex-wrap:wrap}
-  .hero::before {background-position:80% 20%}
 }
 @media(max-width:760px) {
   .hero .hero-actions {display:flex;gap:7px}
@@ -287,11 +286,9 @@ legend {font-weight:600;font-size:13px}
 @media(max-width:540px) {
   .hero .hero-actions {width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .hero .hero-actions button:nth-child(3) {grid-column:1/-1}
-  .hero::before {display:block;height:133px;width:48%;background-size:auto 133px;background-position:82% top;background-repeat:no-repeat}
   .hero .date {font-size:11px;max-width:62%}
   .hero h2,.hero .date,.hero .demo-marker {max-width:55%}
   .hero h2 {font-size:clamp(18px,5.1vw,22px)}
-  .hero::before {width:45%;background-position:80% top}
   .doctor-card footer button[data-act="book"] {order:3;flex-basis:100%}
   .queue-tools {padding:14px;gap:12px}
   .row-actions {flex-wrap:wrap}
@@ -313,7 +310,6 @@ legend {font-weight:600;font-size:13px}
   [data-theme="dark"] .login-top .brand,[data-theme="dark"] .boot .brand,[data-theme="dark"] .wordmark {background:white;border-radius:9px;padding:5px}
   [data-theme="dark"] .showcase {background-color:#102a43}
   [data-theme="dark"] .hero {background:#15344f;box-shadow:none}
-  [data-theme="dark"] .hero::before {opacity:.73}
   [data-theme="dark"] .warning-line {background:#3c301f;border-color:#684e24;color:#ffda96}
   [data-theme="dark"] .trend g:first-of-type {stroke:#64a8ff}
   [data-theme="dark"] .trend g:last-of-type {stroke:#43d4bd}

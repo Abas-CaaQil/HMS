@@ -79,7 +79,8 @@ function welcome({ me, canWrite, data }) {
   if (me.role === "cashier") actions.push(action("quick", "receipt", "Create bill", "primary", "bills"));
   if (canWrite("bills") && me.role !== "cashier") actions.push(action("quick","receipt","Create bill","","bills"));
   return `<section class="hero">
-    <div class="hero-team" aria-hidden="true"><img src="images/doctor-sky.webp" alt=""><span class="hero-colleague"></span><small>AI</small></div>
+    <img class="hero-photo" src="images/dashboard-team.webp" alt="" fetchpriority="high">
+    <small class="photo-label">AI photo</small>
     <div class="date">${icon("calendar-days")}${dateText}</div>
     ${Object.values(data).some(rows=>rows.some(row=>row.demo))?'<small class="demo-marker">Fictional samples included</small>':""}
     <h2>${greeting}, <span translate="no">${esc(me.name || "team")}</span></h2>

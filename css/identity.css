@@ -20,18 +20,12 @@ body:has(.page,.signin)::before {display:none}
 .face-5 {object-position:50% center}
 .face-6 {object-position:100% center}
 .face-7 {object-position:60% center}
-.face-8,.hero-team img:nth-child(2) {object-position:96% center}
+.face-8 {object-position:96% center}
 .doctor-card .doc-photo,.doc-summary .doc-photo {overflow:hidden}
 .portrait-options img {min-width:0;max-width:100%;height:auto}
 .portrait-options label {min-width:0;grid-template-columns:minmax(0,1fr)}
 .portrait-options {grid-template-columns:repeat(4,minmax(0,1fr))}
 .portrait-options:has(label:nth-child(9)) {grid-template-columns:repeat(3,minmax(0,1fr))}
-.hero::before {background:radial-gradient(circle at 70% 20%,#72dfd780,transparent 54%),linear-gradient(110deg,#3094ed05,#83c5fa5e);width:61%}
-.hero-team {position:absolute;right:4%;inset-block:0;width:33%;max-width:330px;display:flex;align-items:center;justify-content:end;z-index:-1}
-.hero-team .hero-colleague {background:url("../images/team.jpg") 99% 24%/331% auto no-repeat}
-.hero-team img,.hero-team .hero-colleague {width:49%;max-width:138px;object-fit:cover;aspect-ratio:1/1;min-width:0;border:4px solid #ffffffef;border-radius:25%;box-shadow:0 8px 18px #0d385c23;transform:rotate(5deg) translateY(-3%)}
-.hero-team img:first-child {transform:rotate(-5deg) translateY(3%);z-index:1;margin-right:-7%}
-.hero-team small {position:absolute;z-index:2;right:42%;top:50%;transform:translateY(min(3vw,39px));font-weight:700;font-size:11px;padding:2px 6px;background:#0e2d49ec;color:white;border-radius:9px}
 .demo-notice,.booking-summary,.profile-intro,.now-serving h3,.demo-link,.contact a,.form-grid .clear-photo {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .demo-notice,.booking-summary {justify-content:space-between;padding:12px 20px;background:var(--tint);color:var(--navy);font-weight:650;font-size:13px}
 .demo-notice {border-bottom:1px solid var(--line)}
@@ -87,17 +81,9 @@ body:has(.page,.signin)::before {display:none}
 #main[data-view=appointments] td .patient-link,#main[data-view=queue] .person {white-space:normal}
 #main[data-view=appointments] .patient-link .avatar {display:none}
 #main[data-view=appointments] td {font-size:13px}
-@media(max-width:880px){
-  .hero-team {right:3%;width:35%}
-  .hero-team img,.hero-team .hero-colleague {border-width:3px}
-  .hero-team small {transform:translateY(3vw)}
-}
+
 @media(max-width:620px){
-  .hero-team {width:37%;height:62%;top:0}
-  .hero-team small {transform:translateY(3vw);font-size:9px}
-  .hero-team img,.hero-team .hero-colleague {border-width:2px}
   .hero .hero-actions {max-width:100%;width:100%}
-  .hero h2,.hero .date,.hero .demo-marker {max-width:56%}
   .settings-layout dl {grid-template-columns:minmax(0,1fr)}
   .now-serving article {grid-template-columns:auto minmax(0,1fr);gap:12px}
   .now-serving article>div:nth-child(3) {grid-column:1/-1}
@@ -111,6 +97,19 @@ body:has(.page,.signin)::before {display:none}
   .booking-summary {padding:10px}
   .visit-reason {max-width:100%}
 }
-@media(min-width:621px) and (max-width:1070px) {
-  .hero .hero-actions {max-width:58%;flex-wrap:wrap}
+
+.hero {min-height:max(212px, 19vw);grid-template-columns:minmax(0,1fr)}
+.hero-photo {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 14%;z-index:-2}
+.hero::after {content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#041c32dc,#05243da8 39%,transparent 61%)}
+.hero .photo-label {position:absolute;bottom:10px;right:12px;background:#061e37bf;color:white;font-size:11px;padding:3px 8px;border-radius:12px}
+.hero h2,.hero .date,.hero .demo-marker {max-width:55%;color:white}
+.hero .date svg {color:inherit}
+.hero .hero-actions {max-width:56%;flex-wrap:wrap}
+.hero .hero-actions:not(:has(button:not([hidden]))) {display:none}
+@media(max-width:620px){
+  .hero {--photo-height:46vw;padding:calc(var(--photo-height) - 24px) 16px 16px;gap:8px;align-content:start}
+  .hero .hero-photo {height:var(--photo-height);object-position:86% top}
+  .hero::after {background:linear-gradient(transparent calc(var(--photo-height) - 62px),#082539 calc(var(--photo-height) - 4px))}
+  .hero .photo-label {inset:10px auto auto 10px}
+  .hero h2,.hero .date,.hero .demo-marker,.hero .hero-actions {max-width:100%}
 }

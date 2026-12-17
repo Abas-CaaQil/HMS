@@ -270,7 +270,7 @@ try {
   page=await workspace(null,"app.html?demo=1");
   await page.waitForSelector("#main[data-view=dashboard]");
   await page.waitForSelector("#demo-notice");
-  await page.waitForSelector('.hero-team .hero-colleague');
+  await page.waitForFunction(() => document.querySelector('.hero-photo')?.naturalWidth > 0);
   assert.equal(await page.evaluate(()=>performance.getEntriesByType("resource").some(r=>/firebase|firestore/.test(r.name))),false);
   for(const v of ["dashboard","doctors","appointments","queue","patients","settings","reports","accounts","activity","medicines","bills","records","departments","backup"]){
     await go(v);

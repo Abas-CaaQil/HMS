@@ -26,7 +26,6 @@
   td, th { padding-inline: 10px }
   td:first-child, th:first-child { padding-left: 16px }
   td:last-child, th:last-child { padding-right: 16px }
-  .hero::before { width: 46%; background-position: 68% center }
   .hero h2 { max-width: 66% }
   .hero .actions button { padding-inline: 11px }
   kbd { display: none }
@@ -36,7 +35,6 @@
   .stat .tile { width: 30px; height: 30px; border-radius: 9px }
   .stat .tile svg { width: 17px; height: 17px }
   .charts { grid-template-columns: repeat(2, minmax(0, 1fr)) }
-  .hero::before { width: 41%; background-position: 86% center }
   .hero .actions { gap: 6px }
   .hero .actions button { font-size: 12px }
   .legend li { font-size: 12px }
@@ -79,7 +77,6 @@
   #who .avatar { width: 34px; height: 34px; font-size: 12px }
   .finder { min-width: 38px; min-height: 38px; padding: 0; border: none; background: var(--canvas) }
   .hero { padding: 18px; min-height: 150px }
-  .hero::before { width: 43%; background-position: 90% 0 }
   .hero h2 { font-size: 23px; max-width: 61% }
   .hero .actions { gap: 8px }
   .hero .actions button { font-size: 12px }
@@ -123,7 +120,6 @@
 }
 @media (max-width: 540px) {
   .hero { gap: 10px; padding: 16px; min-height: 175px; align-content: space-between }
-  .hero::before { width: 54%; height: 74%; background-position: 75% top; mask-image: linear-gradient(to right, transparent, black 38%), linear-gradient(to top, transparent, black 24%); mask-composite: intersect }
   .hero h2 { max-width: 56%; font-size: 21px }
   .date { font-size: 11px; max-width: 54%; gap: 5px }
   .hero .actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100% }
@@ -156,7 +152,6 @@
 }
 @media (max-width: 375px) {
   .hero { min-height: auto; gap: 8px }
-  .hero::before { display: none }
   .hero h2, .hero .date { max-width: 100% }
   .hero .actions button { min-height: 44px }
   .distribution { flex-direction: column }
