@@ -13,6 +13,12 @@ export function applyFacility(h,row,suffix){
     const hero=document.querySelector(".showcase h2");
     hero.textContent=h.name;
     hero.translate=false;
+    if(h.id==="erdogan"){
+      const links=document.createElement("div");
+      links.className="patient-links";
+      links.append(...document.querySelectorAll("#login .patient-entry:not([href='index.html'])"));
+      document.querySelector("#activate").after(links);
+    }
     if(!row?.visible&&suffix)for(const a of document.querySelectorAll("#login .patient-entry:not([href='index.html'])"))a.remove();
   }
   document.documentElement.style.setProperty("--blue",accent);
@@ -30,8 +36,9 @@ export function applyFacility(h,row,suffix){
     #submit,.primary:not(.danger){background-color:${accent}}`;
   document.head.append(style);
   if(row?.notice){
-    const n=document.createElement("aside");n.className="dh-notice noprint";n.textContent=row.notice;
-    (document.querySelector("#main")?.parentElement||document.body).prepend(n);
+    const n=document.createElement(heading?"div":"aside");n.className="dh-notice noprint";n.textContent=row.notice;
+    if(heading)heading.after(n);
+    else (document.querySelector("#main")?.parentElement||document.body).prepend(n);
   }
   const refresh=node=>{
     if(node.nodeType!==1)return;

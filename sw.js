@@ -1,6 +1,6 @@
 // Only public application files enter this cache. Firestore, Auth and QR links stay out.
 const prefix = "mhc-shell-" + new URL(self.registration.scope).pathname + "-";
-const version = prefix + "34";
+const version = prefix + "35";
 const assets = [
   "css/access.css","images/hub-welcome.webp","images/banadir-mark.svg","js/switch.js",
   ...Array.from({length:8},(_,i)=>"images/library-"+i+".webp"),
