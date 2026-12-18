@@ -1,6 +1,6 @@
 // Only public application files enter this cache. Firestore, Auth and QR links stay out.
 const prefix = "mhc-shell-" + new URL(self.registration.scope).pathname + "-";
-const version = prefix + "35";
+const version = prefix + "36";
 const assets = [
   "css/access.css","images/hub-welcome.webp","images/banadir-mark.svg","js/switch.js",
   ...Array.from({length:8},(_,i)=>"images/library-"+i+".webp"),
@@ -23,13 +23,13 @@ self.addEventListener("fetch",event=>{
   const request=event.request;
   if(request.method!=="GET" || !request.url.startsWith(self.registration.scope)) return;
   if(request.mode==="navigate") {
-    event.respondWith(fetch(request).catch(()=>caches.open(version).then(cache=>cache.match(new URL("offline.html",self.registration.scope).href))));
+    event.respondWith(fetch(request,{cache:"no-cache"}).catch(()=>caches.open(version).then(cache=>cache.match(new URL("offline.html",self.registration.scope).href))));
   } else if(assets.includes(request.url)){
     event.respondWith(caches.open(version).then(async cache=>{
       const cached=await cache.match(request);
       if(cached && !request.url.endsWith(".js") && !request.url.endsWith(".css")) return cached;
       try {
-        const response=await fetch(request);
+        const response=await fetch(request,{cache:"no-cache"});
         if(response.ok && !response.redirected) await cache.put(request,response.clone());
         return response;
       } catch(error) {

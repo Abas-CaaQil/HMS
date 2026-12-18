@@ -44,3 +44,24 @@ html[data-site=erdogan] #login .primary{background:var(--blue)}
   html[data-site=erdogan] #login .brand{width:62px;margin:0}
   html[data-site=erdogan] #login .brand img{height:58px}
 }
+
+/* A legacy hospital announcement must never take a login column. */
+body.login > .dh-notice {
+  grid-column:1 / -1;
+  position:static;
+  width:100%;
+  height:auto;
+  margin:0 0 10px;
+  padding:6px 14px;
+  text-align:center;
+  background:transparent;
+  color:var(--blue);
+}
+@media(min-width:761px) {
+  body.login:has(> .dh-notice){grid-template-rows:auto 1fr}
+  body.login > .showcase{grid-column:1;min-width:0}
+  body.login > .signin{grid-column:2}
+}
+@media(max-width:760px){
+  body.login > .dh-notice{display:block;transform:none}
+}
