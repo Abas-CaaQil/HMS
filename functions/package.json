@@ -1,0 +1,11 @@
+{
+  "name": "mhc-reminders",
+  "private": true,
+  "main": "index.js",
+  "engines": {"node": "22"},
+  "overrides": {"@firebase/util": "1.15.3"},
+  "dependencies": {
+    "firebase-admin": "14.7.0",
+    "firebase-functions": "7.4.1"
+  }
+}
