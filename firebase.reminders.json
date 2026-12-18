@@ -1,7 +1,0 @@
-{
-  "functions": {
-    "source": "functions",
-    "codebase": "reminders",
-    "ignore": ["node_modules", ".git", "*.log", ".env*", ".secret*"]
-  }
-}

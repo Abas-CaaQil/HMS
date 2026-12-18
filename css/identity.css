@@ -146,3 +146,12 @@ body:has(.page,.signin)::before {display:none}
 .timing.busy{background:#fff6e7;border-color:#f3d2a0;color:#85490c}
 .timing small{color:inherit;font-size:13px}
 .timing button,#now,#slot-help button{justify-self:start;margin-top:8px;border:1px solid #c4d8f0;background:#fff;color:#114f9f;padding:9px 14px;border-radius:10px;font-weight:650}
+
+.message-panel{display:grid;gap:14px}
+.message-panel .booking-summary,.message-panel .actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.message-panel .booking-summary{justify-content:space-between}
+.message-fields{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px}
+.message-panel textarea{width:100%;line-height:1.55;resize:vertical}
+.message-panel small{line-height:1.5}
+.message-panel button:disabled{opacity:.48;cursor:not-allowed}
+@media(max-width:480px){.message-fields{grid-template-columns:1fr}}

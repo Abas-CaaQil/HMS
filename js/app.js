@@ -1,3 +1,4 @@
+import {compose} from "./messages.js";
 import {comingSoon,isPaused} from "./coming-soon.js";
 import {units,unitPage,taskActions,demoOps} from "./units.js";
 import {notify,inbox,localBrief} from "./insights.js";
@@ -508,9 +509,6 @@ function edit(c, id, initial = {}, requestKey) {
   if(c==="doctors") body += doctorFields(old,data.doctors.length);
   if(["doctors","patients"].includes(c)) body+=`<label class="wide clear-photo"><input type="checkbox" name="verifyPhone"
     ${old.approvedPhone && old.approvedPhone===dialNumber(old.phone)?"checked":""}>Verified for calls and WhatsApp</label>`;
-  if(c==="patients" && !old.demo) body+=`<label class="wide clear-photo"><input type="checkbox" name="reminderPermission"
-    ${old.reminderPhone && old.reminderPhone===old.approvedPhone && old.reminderPhone===dialNumber(old.phone)?"checked":""}>Patient agreed to WhatsApp reminders two minutes before appointments</label>
-    <small class="wide">Record permission only after verifying this number. Clear this option to withdraw permission.</small>`;
   if(c==="appointments") body=`<div class="booking-summary wide"><strong id="visit-code"></strong><span id="patient-code"></span></div>`+body;
   if(c==="patients") body=`<div class="booking-summary wide"><strong>Patient ID</strong><span>${esc(old.hospitalId || (id?"Pending ID":"Assigned on save"))}</span></div>`+body;
   open(`${id ? "Edit" : "Add"} ${SCHEMA[c].one}`, body, async values => {
@@ -524,25 +522,13 @@ function edit(c, id, initial = {}, requestKey) {
       if(request && !await ask("Have you verified the patient and agreed on "+values.date+" at "+values.time+" EAT?")) throw Error("Booking not confirmed.");
       const no=await saveVisit(model(),id,values,"save",old,requestKey);
       if(request && dialog.querySelector("[name=patientId]")){
-        const message="Mogadishu Health Cluster confirms your appointment on "+values.date+" at "+values.time+" EAT.";
-        const link="https://wa.me/"+dialNumber(request.phone).slice(1)+"?text="+encodeURIComponent(message);
-        open("Booking confirmed",`<p>The patient’s tracking ticket has been updated.</p><p>Only send a message if you verified the number and the patient agreed to WhatsApp.</p>
-          <a class="primary" href="${esc(link)}" target="_blank" rel="noreferrer">Review WhatsApp confirmation ↗</a>`);
+        compose(open,{...values,status:"Scheduled"},request);
       }
       return `${id?"Appointment updated":"Appointment booked"} · No. ${no} · ${values.date} · ${values.time} EAT`;
     }
     if(["patients","doctors"].includes(c)){
       values.approvedPhone=values.verifyPhone ? dialNumber(values.phone) : "";
       if(values.verifyPhone && !values.approvedPhone) throw Error("Enter a valid Somali or international phone number.");
-      if(c==="patients"){
-        if(values.reminderPermission && !values.approvedPhone)throw Error("Verify the phone number first.");
-        values.reminderPhone=values.reminderPermission?values.approvedPhone:"";
-        if(values.reminderPhone!== (old.reminderPhone||"")){
-          values.reminderPermissionAt=serverTimestamp();
-          values.reminderPermissionBy=auth.currentUser.uid;
-        }
-        delete values.reminderPermission;
-      }
       delete values.verifyPhone;
     }
     if (c === "doctors") await doctorValues(values);
@@ -563,11 +549,7 @@ function edit(c, id, initial = {}, requestKey) {
     const registered=await saveEntity(c,id,values);
     if(c==="patients" && !id) return "Patient registered · "+registered;
   });
-  if(["patients","doctors"].includes(c)){
-    const verify=$("#dialog [name=verifyPhone]"),permission=$("#dialog [name=reminderPermission]");
-    verify.onchange=()=>{if(!verify.checked && permission)permission.checked=false;};
-    $("#dialog [name=phone]").oninput=()=>{verify.checked=false;verify.onchange();};
-  }
+  if(["patients","doctors"].includes(c)) $("#dialog [name=phone]").oninput=()=>{$("#dialog [name=verifyPhone]").checked=false;};
   if(c==="appointments") {
     setupSlots(old,model(),initial);
     if(requestKey){
@@ -724,7 +706,7 @@ function requestInbox({requests,missing}) {
       <div class="split"><strong translate="no">${esc(r.name)}</strong><span class="badge amber">Pending</span></div>
       <div>${esc(nameOf("doctors",r.doctorId))} · ${esc(r.reason)}</div>
       <b>${esc(r.date)} · ${esc(r.time)} EAT</b>
-      <div><a href="tel:${phone}">${esc(phone)}</a> · <a href="https://wa.me/${phone.slice(1)}" target="_blank" rel="noreferrer">WhatsApp ↗</a></div>
+      <div><a href="tel:${phone}">${esc(phone)}</a> · ${action("requestMessage","message-circle","Message patient","",r.id)}</div>
       <small>${duplicate?"Multiple requests from this number · ":""}${matches.length} matching patient numbers</small>
       <div class="actions">${action("confirmOnline","calendar-check","Review & confirm","primary",r.id)}
       ${action("registerOnline","user-plus","Register patient","",r.id)}
@@ -737,6 +719,23 @@ function pendingRequest(id) {
   return row;
 }
 const actions = {
+  visitMessage:id=>{
+    if(!canWrite("appointments"))return;
+    const visit=find("appointments",id);
+    if(!visit)return toast("Appointment unavailable",true);
+    const patient=find("patients",visit.patientId);
+    if(!patient)return toast("Patient unavailable",true);
+    compose(open,visit,patient,preview,()=>{
+      const current=find("appointments",id);
+      return current && current.patientId===visit.patientId && current.date===visit.date &&
+        current.time===visit.time && current.status===visit.status &&
+        find("patients",visit.patientId)?.phone===patient.phone;
+    });
+  },
+  requestMessage:id=>{
+    const row=pendingRequest(id);
+    compose(open,row,row,preview,()=>requests.some(r=>r.id===id && r.phone===row.phone));
+  },
   publishDoctor:()=>{
     if(me.role!=="admin")return;
     open("Online directory",`<p class="wide">Publish a doctor's name, department, qualifications and hours with a representative portrait. Confirm permission before publishing.</p>
@@ -771,7 +770,10 @@ const actions = {
   },
   declineOnline:async id=>{
     const row=pendingRequest(id);
-    if(await ask("Decline this appointment request?"))await declineBooking(row.id);
+    if(await ask("Decline this appointment request?")){
+      await declineBooking(row.id);
+      compose(open,{...row,status:"Declined"},row);
+    }
   },
   ...taskActions({model,open,find,toast,ask}),
   brief:()=>localBrief(model(),open),
@@ -893,7 +895,7 @@ function togglePreview(name,id) {
   document.querySelectorAll(`[data-act="${name}"]`).forEach(b=>b.setAttribute("aria-pressed",b.dataset.id===id));
   updateRows();
 }
-const previewActions=new Set(["brief","alerts","inspectTask","sampleRx","sharePatient","scan","card","view","profile","doctor","prescription","invoice","receipt","layout","archiveTab","board","resetReport","close","print","logout","menu","find","dismiss","prev","next","clear"]);
+const previewActions=new Set(["visitMessage","brief","alerts","inspectTask","sampleRx","sharePatient","scan","card","view","profile","doctor","prescription","invoice","receipt","layout","archiveTab","board","resetReport","close","print","logout","menu","find","dismiss","prev","next","clear"]);
 if(preview) {
   const sample=previewData();
   Object.assign(data,sample.data);

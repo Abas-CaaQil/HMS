@@ -98,8 +98,9 @@ function cell(model, view, row, field) {
 }
 
 function rowActions(view, row, { me, canWrite, preview }) {
-  if(preview && view==="appointments") return button("view",row.patientId,"eye","View patient");
+  if(preview && view==="appointments") return button("visitMessage",row.id,"message-circle","Message patient")+button("view",row.patientId,"eye","View patient");
   const actions = [];
+  if(view==="appointments" && canWrite(view)) actions.push(button("visitMessage",row.id,"message-circle","Message patient"));
   if (view === "accounts") return row.role === "admin" ? "—" :
     button("role",row.id,"user-cog","Change role")+button("revoke",row.id,"user-x","Remove access");
   if (view==="doctors") actions.push(button("profile",row.id,"contact","Profile"));
