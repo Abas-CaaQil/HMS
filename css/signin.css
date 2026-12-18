@@ -11,3 +11,14 @@
 #login .notice{margin-top:10px}
 #login input,#login select{font-size:16px}
 @media(max-width:760px){.login .showcase{border-radius:18px}.login{gap:14px}#login .brand{margin-inline:auto}#login .hospital-contact{font-size:.78rem}}
+
+.chief-link{display:block;text-align:center;color:var(--blue);font-weight:650;margin:16px auto 0;font-size:.9rem}
+#login h1{overflow-wrap:anywhere;line-height:1.15;letter-spacing:-.04em}
+#login .brand img[src$="banadir-mark.svg"]{width:90px;height:72px}
+html[data-site=erdogan] .showcase{background:#091929;border:1px solid #ffffff1a}
+html[data-site=erdogan] .showcase::before{height:100%;background-position:center;mask-image:linear-gradient(black 42%,#0003 88%)}
+html[data-site=erdogan] .showcase::after{background:linear-gradient(0deg,#091929 10%,#091929a8 42%,transparent 74%);backdrop-filter:none;mask-image:none}
+html[data-site=erdogan] .intro{padding-left:20px;border-left:4px solid #ff5966}
+html[data-site=erdogan] .portal-label{background:#102540dc;color:white}
+html[data-site=erdogan] #login .fields{border-top:2px solid #bd2332;padding-top:16px}
+@media(max-width:760px){html[data-site=erdogan] .showcase::after{background:linear-gradient(90deg,#07172cf5,#07172c55)}}

@@ -7,28 +7,25 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="images/daryeel.svg"><link rel="apple-touch-icon" href="images/dh-192.png">
 <script>if(/^#(patient|verify)\//.test(location.hash))location.replace("staff.html"+location.hash);window.appReady=true;</script>
 <script src="js/preferences.js"></script><script defer src="assets/lucide.min.js"></script><script defer src="js/brand.js"></script>
-<link rel="stylesheet" href="css/daryeel.css">
+<link rel="stylesheet" href="css/daryeel.css"><link rel="stylesheet" href="css/access.css">
 </head>
 <body>
 <header class="top"><a class="word" href="./" translate="no"><img alt="" src="images/daryeel.svg">Daryeel<span>Hub</span></a>
 <nav><button data-install aria-label="Install DaryeelHub" class="install"><i data-lucide="download"></i><span>Install app</span></button>
 <button class="language" data-pref="language"><i data-lucide="globe"></i><span translate="no">SO</span></button>
-<a href="staff.html" class="outline" id="staff">MHC staff</a></nav></header>
+<a href="hospitals.html" class="outline" id="staff">Super Admin</a></nav></header>
 <main>
-<section class="welcome">
-  <img src="images/daryeel-coast.webp" fetchpriority="high" alt="">
-  <div><small><i data-lucide="map-pin"></i> Mogadishu, Somalia</small>
-  <h1 id="lead">Where would you<br>like to receive care?</h1>
-  <p id="intro">Choose a hospital to explore its services and appointment options.</p>
-  <label class="search"><i data-lucide="search"></i><input type="search" id="query" autocomplete="off" placeholder="Search hospitals or services" aria-label="Search hospitals or services"></label>
-  </div>
+<section class="hub-cover"><img src="images/hub-welcome.webp" alt="DaryeelHub" fetchpriority="high"></section>
+<section class="hub-select">
+<div><small id="region">MOGADISHU · SOMALIA</small><h1 id="lead">How are you visiting?</h1><p id="intro">Choose your role, then select a hospital.</p></div>
+<div id="roles" role="group" aria-label="Your role"></div>
 </section>
-<section class="directory"><div class="row"><div><small id="region">MOGADISHU DIRECTORY</small><h2 id="title">Choose a hospital</h2></div>
+<section class="directory"><div class="lookup"><label class="search"><i data-lucide="search"></i><input type="search" id="query" placeholder="Search hospitals or services" aria-label="Search hospitals or services"></label></div><div class="row"><div><h2 id="title">Choose a hospital</h2></div>
 </div>
 <p id="explain">Request an appointment at MHC or call another hospital directly.</p>
 <div id="cards" aria-live="polite"></div></section>
 </main>
-<footer><strong translate="no">DaryeelHub</strong><a href="portal.html" id="portal">MHC patient portal</a><a href="staff.html">MHC staff login</a><a href="tel:+252615820767">DaryeelHub · +252 61 582 0767</a><a href="https://wa.me/252615820767" rel="noopener noreferrer" target="_blank">WhatsApp</a><a href="owner.html" id="owner">Platform owner</a></footer>
+<footer><strong translate="no">DaryeelHub</strong><a href="tel:+252615820767">DaryeelHub · +252 61 582 0767</a><a href="https://wa.me/252615820767" rel="noopener noreferrer" target="_blank">WhatsApp</a><a href="owner.html" id="owner">Platform owner</a></footer>
 <dialog aria-labelledby="detail-title" id="detail"></dialog>
 <noscript>Enable JavaScript to browse hospitals. <a href="staff.html">Staff sign in</a></noscript>
 <script type="module" src="js/directory-home.js"></script>

@@ -61,6 +61,8 @@ finder.addEventListener("close", () => {
 });
 const indexes = {};
 const mobile = matchMedia("(max-width: 900px)");
+addEventListener("pagehide",()=>document.body.classList.add("locked"));
+addEventListener("pageshow",e=>{if(e.persisted)location.reload();});
 let me, view = "dashboard", accounts = [], nav = [], page = 1, range = "next";
 let linkedPatient = "", policy = null, activity = [];
 const defaultReport = () => ({from:"",to:"",search:""});
@@ -231,6 +233,19 @@ function start() {
     return links.length ? `<div class="group"><h2>${group}</h2>${links.map(([key, title, symbol]) =>
       `<a href="#${key}" title="${title}" aria-label="${title}">${icon(symbol)}<span>${title}</span></a>`).join("")}</div>` : "";
   }).join("");
+  if(me.hospitalSuper){
+    const link=document.createElement("a");
+    link.href="hospitals.html";
+    link.innerHTML=icon("arrow-left-right")+"<span>Switch hospital</span>";
+    link.onclick=e=>{
+      e.preventDefault();
+      if(dialog.open)return;
+      board.close();
+      document.body.classList.add("locked");
+      location.replace(link.href);
+    };
+    $("#nav .group").prepend(link);
+  }
   mobile.addEventListener("change", () => setMenu(false));
   setMenu(false);
   const waiting = new Set(Object.keys(SCHEMA).filter(canRead));

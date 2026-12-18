@@ -9,6 +9,8 @@ const destination = "app.html" + suffix + ((location.hash.startsWith("#patient/"
 let signingIn = false;
 const form = document.querySelector("#login");
 
+const requestedRole=new URLSearchParams(location.search).get("role");
+if(["doctor","staff","cashier","admin"].includes(requestedRole))form.elements.role.value=requestedRole;
 const msg = document.querySelector("#msg");
 const button = form.querySelector('[type="submit"]');
 const forgot = document.querySelector("#forgot");

@@ -4,6 +4,17 @@ export function applyFacility(h,row,suffix){
   globalThis.facilityCampus=h.pictures.care;
   globalThis.facilityQuery=suffix;
   const accent=/^#[0-9a-f]{6}$/i.test(row?.accent)?row.accent:({erdogan:"#bc2133",banadir:"#006d82",madina:"#80522c",shaafi:"#303090"}[h.id]||"#1956be");
+  document.documentElement.dataset.site=h.id;
+  const heading=document.querySelector("#login h1");
+  if(heading){
+    heading.textContent=h.name;
+    heading.translate=false;
+    heading.nextElementSibling.textContent="Staff sign in";
+    const hero=document.querySelector(".showcase h2");
+    hero.textContent=h.name;
+    hero.translate=false;
+    if(!row?.visible&&suffix)for(const a of document.querySelectorAll("#login .patient-entry:not([href='index.html'])"))a.remove();
+  }
   document.documentElement.style.setProperty("--blue",accent);
   const url=k=>new URL(h.pictures[k],document.baseURI).href;
   document.title=document.title.replace(/Mogadishu Health Cluster|DaryeelHub/,()=>h.name);

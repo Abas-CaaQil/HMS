@@ -147,11 +147,14 @@ try {
   };
   await env.withSecurityRulesDisabled(async ctx=>{
     const seed=ctx.firestore();
-    for(const [site,name] of [["mhc","chief"],["hospital-one","lead"],["madina","privateChief"]])
+    for(const [site,name] of [["mhc","chief"],["hospital-one","lead"],["madina","privateChief"],["shaafi","chief"]])
       await setDoc(doc(seed,"hospitalSeats",site),{email:name+"@example.invalid"});
   });
   await assertFails(claim("mhc","impostor"));
   connections.chief=await claim("mhc","chief");
+  const shared=await claim("shaafi","chief");
+  await assertSucceeds(getDocs(collection(shared,"hospitals","shaafi","patients")));
+  await assertFails(getDocs(collection(shared,"hospitals","madina","patients")));
   const chiefOps=await subject("chief");
   await chiefOps.saveEntity("users","newAccount",{role:"admin",doctorId:""});
   await assertFails(deleteDoc(doc(connections.chief,"users","owner")));

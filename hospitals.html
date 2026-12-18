@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>My hospitals · DaryeelHub</title>
+<link rel="icon" href="images/daryeel.svg"><link rel="stylesheet" href="css/daryeel.css"><link rel="stylesheet" href="css/access.css">
+</head><body>
+<header class="top"><a class="word" href="./"><img src="images/daryeel.svg" alt="">Daryeel<span>Hub</span></a><button class="outline" id="exit" hidden>Sign out</button></header>
+<main>
+<section class="hub-cover"><img src="images/hub-welcome.webp" alt="DaryeelHub"></section>
+<section class="access-panel" id="account" hidden>
+<div><small>HOSPITAL SUPER ADMIN</small><h1 id="heading">Sign in</h1><p>Use your verified email to switch between your assigned hospitals.</p></div>
+<form id="access" method="post">
+<label>Email<input name="email" type="email" required autocomplete="username"></label>
+<label>Password<input type="password" name="password" required autocomplete="current-password"></label>
+<button id="enter" class="primary">Sign in</button>
+<div class="links"><button type="button" id="join">Activate invitation</button><button type="button" id="forgot">Forgot password?</button></div>
+</form></section>
+<p role="status" id="status">Checking your session…</p>
+<section id="workspaces" hidden><small>HOSPITAL SUPER ADMIN</small><h1>My hospitals</h1><p id="identity"></p><div id="choices" class="site-list"></div></section>
+</main><script type="module" src="js/switch.js"></script></body></html>

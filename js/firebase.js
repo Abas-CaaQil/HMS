@@ -45,7 +45,7 @@ if(tenant || (/\/(?:staff|app|book|portal)\.html$/.test(location.pathname))){
   facility={...preset,id,customCover:!!image(row?.cover),photo:image(row?.cover)||preset?.photo,name:row?.name||preset?.name,logo:image(row?.logo)||preset?.logo||"images/daryeel.svg",art:image(row?.cover)||preset?.art||"images/daryeel-coast.webp"};
   const picture=(key,backup)=>Number.isInteger(row?.images?.[key]) && row.images[key]>=0 && row.images[key]<8?"images/library-"+row.images[key]+".webp":backup;
   const own=key=>!preset&&!image(row?.cover)?"images/library-"+key+".webp":facility.art;
-  facility.pictures={login:picture("login",own(1)),booking:picture("booking",own(7)),dashboard:picture("dashboard",own(4)),care:picture("care",own(2)),office:picture("office",own(6)),portal:picture("portal",own(5))};
+  facility.pictures={login:picture("login",id==="erdogan"&&!image(row?.cover)?preset.photo:own(1)),booking:picture("booking",own(7)),dashboard:picture("dashboard",own(4)),care:picture("care",own(2)),office:picture("office",own(6)),portal:picture("portal",own(5))};
   if(tenant||row){
     const {applyFacility}=await import("./facility.js");
     applyFacility(facility,row,suffix);
