@@ -1,6 +1,6 @@
 import { auth, db } from "./firebase.js";
 import { doc, collection, writeBatch, runTransaction, serverTimestamp, getDocFromServer } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { slotKey, freeTimes, queueChange, isLive, schedule } from "./domain.js";
+import { slotKey, freeTimes, queueChange, isLive, schedule, minutes, BREAK_MINUTES } from "./domain.js";
 import { today } from "./ui.js";
 
 export function audit(writer, action, target, result = "success") {
@@ -176,6 +176,30 @@ async function readCareChanges(tx,target,old,next,requireActive) {
   return updates;
 }
 
+// Serialize all starts for a doctor/day, including starts a minute apart.
+// One bit per minute plus five trailing minutes for the last break.
+async function reserveWindow(tx,id,old,next) {
+  const day=a=>slotKey(a) && a.doctorId+"_"+a.date;
+  const start=a=>minutes(a.time);
+  const end=a=>start(a)+(a.durationMinutes||30)+BREAK_MINUTES;
+  const writes=[];
+  for(const key of new Set([day(old),day(next)].filter(Boolean))){
+    const ref=doc(db,"doctorDays",key);
+    const current=(await tx.get(ref)).data();
+    let bits=current?.bits||"0".repeat(1445);
+    if(day(old)===key && old.windowLocked){
+      bits=bits.slice(0,start(old))+"0".repeat(end(old)-start(old))+bits.slice(end(old));
+    }
+    if(day(next)===key){
+      if(bits.slice(start(next),end(next)).includes("1"))throw Error("This doctor already has an appointment or a five-minute break at that time.");
+      bits=bits.slice(0,start(next))+"1".repeat(end(next)-start(next))+bits.slice(end(next));
+      next.windowLocked=true;
+    }else if(!old.windowLocked)continue;
+    writes.push([ref,{visit:id,bits,at:serverTimestamp()}]);
+  }
+  return writes;
+}
+
 // Every writer (including restore, cancellation and inline status changes) uses the
 // same deterministic slot document. Read both locks before making any writes.
 export async function saveVisit(model, id, changes, command = "save", expected, requestKey) {
@@ -208,6 +232,7 @@ export async function saveVisit(model, id, changes, command = "save", expected, 
     if (!removing && model.me.role!=="doctor") delete next.queueCode;
     const before = slotKey(old);
     const after = removing ? "" : slotKey(next);
+    if(!removing && old?.windowLocked && after===before)next.windowLocked=true;
     if(restoring && next.dayNumber!=null && (old?.date!==next.date || old?.dayNumber!==next.dayNumber))
       throw Error("A numbered backup needs a matching appointment register.");
     if (!removing && !restoring && (!old || old.date!==next.date || old.time!==next.time || old.doctorId!==next.doctorId)
@@ -216,7 +241,7 @@ export async function saveVisit(model, id, changes, command = "save", expected, 
     if (after && !restoring && !flow && next.status === "Scheduled" && (before !== after || old?.status!=="Scheduled")) {
       const doctor = (await tx.get(doc(db,"doctors",next.doctorId))).data();
       if (!doctor || next.date < today() || !freeTimes({...doctor,id:next.doctorId},next.date,model.data.appointments,id).includes(next.time))
-        throw Error("Choose an available date and time.");
+        throw Error("This doctor is busy or outside working hours. Choose an available time.");
       next.durationMinutes=schedule(doctor).interval;
       next.departmentId=doctor.departmentId || "";
     }
@@ -237,8 +262,15 @@ export async function saveVisit(model, id, changes, command = "save", expected, 
     const previous = fromDesk && fromDesk!==toDesk ? (await tx.get(desk(fromDesk))).data() : null;
     const current = toDesk ? (await tx.get(desk(toDesk))).data() : null;
     if (current && current.visit!==target.id) throw Error("This doctor is already serving another patient.");
+    const windows=!clinical && before!==after?await reserveWindow(tx,target.id,old,removing?null:next):[];
     const number=removing || clinical ? null : await reserveNumber(tx,target,next,old);
     if(number) Object.assign(next,issue(tx,number));
+    for(const [ref,entry] of windows)tx.set(ref,entry);
+    if(command==="consult" || command==="finish"){
+      const marker={inConsultation:command==="consult"};
+      if(command==="finish")next.finishedAt=marker.finishedAt=serverTimestamp();
+      tx.set(doc(db,"onlineBusy",after),{doctorId:next.doctorId,date:next.date,time:next.time,durationMinutes:next.durationMinutes||30,...marker});
+    }
     if (previous?.visit===target.id) tx.delete(desk(fromDesk));
     if (toDesk && !current) tx.set(desk(toDesk),{visit:target.id});
     for (const {ref,visits,assignedDoctors} of care) {

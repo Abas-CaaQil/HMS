@@ -1,7 +1,7 @@
 import { credential } from "./units.js";
 import { qrcode } from "../assets/qrcode.js";
 import { $, esc, today, badge, patientStatus, action, button, icon, dateLabel, brand, empty, money, avatar } from "./ui.js";
-import { weekdays, schedule, worksOn, shortId, freeTimes, nextOpening, availableNow } from "./domain.js";
+import { weekdays, schedule, worksOn, shortId, timeChoice, localTime, nextOpening, availableNow } from "./domain.js";
 import { visitLabel } from "./ui.js";
 import { dialNumber } from "./domain.js";
 export function contact(row) {
@@ -79,7 +79,7 @@ function hours(d) {
   const s = schedule(d);
   return `<div class="weekdays">${[6,0,1,2,3,4,5].map(i =>
     `<span class="${s.days.includes(i) && !d.onLeave ? "working" : ""}">${weekdays[i]}</span>`).join("")}</div>
-    <small>${icon("clock")} ${esc(s.start)} – ${esc(s.end)} · ${esc(s.interval)} min</small>`;
+    <small>${icon("clock")} ${esc(s.start)} – ${esc(s.end)} · ${esc(s.interval)} min + 5 min break</small>`;
 }
 function book(d,model) {
   return model.canWrite("appointments") && !d.onLeave ? action("book","calendar-plus","Book appointment","primary",d.id) : "";
@@ -123,7 +123,7 @@ export function doctorFields(old,count) {
       `<label><input type="checkbox" value="${i}" ${s.days.includes(i)?"checked":""}>${weekdays[i]}</label>`).join("")}</div></fieldset>
     <label>Start time<input type="time" name="start" required value="${esc(s.start)}"></label>
     <label>End time<input type="time" name="end" required value="${esc(s.end)}"></label>
-    <label>Slot duration<select name="interval">${[15,30,60].map(n=>`<option value="${n}" ${n===s.interval?"selected":""}>${n} min</option>`).join("")}</select></label>
+    <label>Consultation minutes (+5 min break)<input type="number" name="interval" required min="5" max="120" value="${esc(s.interval)}"></label>
     <label>Availability<select name="leave"><option value="">On schedule</option><option value="leave" ${old.onLeave?"selected":""}>On leave</option></select></label>`;
 }
 export async function doctorValues(values) {
@@ -164,7 +164,7 @@ export async function squarePhoto(file) {
   return canvas.toDataURL("image/jpeg",.82);
 }
 
-export function setupSlots(old,model) {
+export function setupSlots(old,model,initial={}) {
   const form = $("#dialog form");
   const {doctorId,date,time} = form.elements;
   const summary=()=>{
@@ -188,35 +188,56 @@ export function setupSlots(old,model) {
   department.onchange = () => {
     filterDoctors();
     if (doctorId.options.length===2) doctorId.selectedIndex=1;
-    time.value="";
-    refresh(true);
+    refresh();
   };
-  function refresh(changeDay) {
-    const d = doctor();
-    const next = changeDay && d && nextOpening(d,model.data.appointments);
-    if (changeDay && d) date.value = next?.day || today();
+  let followClock=false;
+  function refresh(){
+    if(followClock){date.value=today();time.value=localTime();}
+    const d=doctor();
+    const original=old.id && old.doctorId===doctorId.value && old.date===date.value && old.time===time.value;
     summary();
-    const times = freeTimes(d,date.value,model.data.appointments,old.id);
-    const original = old.id && old.doctorId === doctorId.value && old.date === date.value;
-    if (original && !times.includes(old.time)) times.push(old.time);
-    const previous = time.value;
-    time.innerHTML = '<option value="">Choose time</option>' + times.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join("");
-    time.value = original ? old.time : changeDay ? "" : times.includes(previous) ? previous : "";
-    help.innerHTML = !d ? "Select a doctor to see open slots." :
-      `<div class="slot-caption"><b>${times.length ? "Available slots" : "No slots on this day"}</b>
-       <small>${times.length} · EAT</small></div><div class="time-grid">${times.map(t=>
-         `<button type="button" data-time="${esc(t)}" aria-pressed="${time.value===t}">${esc(t)}</button>`).join("")}</div>`;
+    const choice=timeChoice(d,date.value,time.value,model.data.appointments,old.id);
+    const ok=original||choice.ok;
+    time.setCustomValidity(!time.value||ok?"":"Choose an available time.");
+    help.innerHTML=(d?timingHint(choice,time.value,original?old.durationMinutes||schedule(d).interval:schedule(d).interval,original):"Select a doctor to check availability.")+
+      '<button type="button" data-now>Use current time</button>';
   }
-  const mark = () => help.querySelectorAll("[data-time]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.time===time.value));
-  time.onchange = mark;
-  help.onclick = e=>{
-    const target = e.target.closest("[data-time]");
-    if (target) { time.value = target.dataset.time; mark(); }
+  help.refresh=refresh;
+  help.onclick=e=>{
+    const b=e.target.closest("button");
+    if(!b)return;
+    followClock=b.hasAttribute("data-now");
+    if(b.dataset.time)time.value=b.dataset.time;
+    refresh();
   };
-  date.min = old.date && old.date<today()?old.date:today();
-  doctorId.addEventListener("change",()=>refresh(true));
-  date.addEventListener("change",()=>{time.value="";refresh(false);});
-  refresh(!old.id);
+  date.min=old.date && old.date<today()?old.date:today();
+  time.value=old.time||initial.time||"";
+  doctorId.addEventListener("change",refresh);
+  const manual=()=>{followClock=false;refresh();};
+  date.addEventListener("change",manual);
+  time.addEventListener("input",manual);
+  time.addEventListener("change",refresh);
+  const timer=setInterval(()=>{if(form.isConnected)refresh();else clearInterval(timer);},15000);
+  $("#dialog").addEventListener("close",()=>clearInterval(timer),{once:true});
+  refresh();
+}
+
+export function timingHint(choice,time,duration,original=false,so=false){
+  const t=(en,som)=>so?som:en;
+  const {ok,next,live,delay}=choice;
+  const label=original?t("Current appointment","Ballanta hadda"):ok?t("Available","Bannaan"):
+    live?t("Doctor is with a patient","Dhakhtarku bukaan ayuu la joogaa"):
+    !time?t("Choose a start time","Dooro waqtiga bilowga"):
+    choice.past?t("This time has passed","Waqtigan wuu dhaafay"):
+    choice.closed?t("Outside working hours","Ka baxsan saacadaha shaqada"):
+    choice.pause?t("Busy · Five-minute break","Mashquul · Shan daqiiqo nasasho"):
+    t("Busy · Another appointment","Mashquul · Ballan kale");
+  const waiting=delay>0 && !choice.past?` (+${delay} ${t("min","daqiiqo")})`:"";
+  const alternate=next?`<button type="button" data-time="${esc(next)}">${t("Use","Dooro")} ${esc(next)}${waiting}</button>`:
+    `<small>${t("No later opening. Try a different day.","Ma jiro waqti dambe. Dooro maalin kale.")}</small>`;
+  return `<div class="timing ${ok||original?"free":time?"busy":""}"><strong>${label}</strong>
+    <small>${esc(duration)} ${t("min consultation · 5 min break","daqiiqo la-talin · 5 daqiiqo nasasho")}</small>
+    ${ok||original?"":alternate}</div>`;
 }
 
 export function patientDetail(p, model) {

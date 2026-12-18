@@ -1,16 +1,16 @@
 import {db} from "./firebase.js";
 import {collection,doc,query,where,onSnapshot,writeBatch,serverTimestamp,Timestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {today,shiftDay,esc,$} from "./ui.js";
-import {dialNumber,freeTimes} from "./domain.js";
-import {portrait} from "./care.js";
+import {dialNumber,localTime,schedule,timeChoice} from "./domain.js";
+import {portrait,timingHint} from "./care.js";
 import {qrcode} from "../assets/qrcode.js";
 
 let so=document.documentElement.lang==="so" || navigator.language.startsWith("so");
 const t=(en,som)=>so?som:en;
 const portal=$("#portal");
 const label=(id,en,som)=>$(id).textContent=t(en,som);
-let doctors=[],busy=[],selected="",day=shiftDay(today(),1),time="",department="",ready=false;
-let stop=[],sending=false;
+let doctors=[],busy=[],selected="",day=today(),time="",department="",ready=false;
+let stop=[],sending=false,followClock=false;
 const close=()=>{stop.forEach(unsubscribe=>unsubscribe());stop=[];};
 const failure=()=>t("Could not connect. Reload to try again.","Xiriirku wuu go'ay. Dib u cusboonaysii.");
 const trackMode=()=>location.hash.startsWith("#track");
@@ -33,7 +33,9 @@ function render(){
       <div id="list" class="grid" aria-live="polite">${t("Loading doctors…","Dhakhaatiirta ayaa la soo gelinayaa…")}</div>
       <h2><b>2</b>${t("Select a time","Dooro waqti")}</h2>
       <label>${t("Visit date","Taariikhda booqashada")}<input type="date" id="day" value="${day}" required min="${today()}" max="${shiftDay(today(),31)}"></label>
-      <p id="hint" class="muted"></p><div id="times" class="times"></div>
+      <label>${t("Start time · EAT","Waqtiga bilowga · EAT")}<input id="pick" type="time" step="60" required value="${time}" aria-describedby="hint"></label>
+      <button type="button" id="now">${t("Use current time","Isticmaal waqtiga hadda")}</button>
+      <div id="hint" aria-live="polite"></div>
     </section>
     <section class="panel"><h2><b>3</b>${t("Your request","Codsigaaga")}</h2>
       <div class="summary" id="summary" aria-live="polite"></div>
@@ -49,8 +51,18 @@ function render(){
       <button class="primary" id="submit" disabled>${t("Send request","Dir codsiga")} →</button>
       <output role="alert"></output>
     </section></form>`;
-  $("#dep").onchange=e=>{department=e.target.value;selected=time="";list();};
-  $("#day").onchange=e=>{day=e.target.value;time="";watchDay();};
+  $("#dep").onchange=e=>{department=e.target.value;selected="";list();};
+  $("#day").onchange=e=>{followClock=false;day=e.target.value;watchDay();};
+  $("#pick").oninput=()=>{followClock=false;time=$("#pick").value;slots();};
+  $("#hint").onclick=e=>{
+    if(e.target.dataset.time){followClock=false;time=$("#pick").value=e.target.dataset.time;slots();}
+  };
+  $("#now").onclick=()=>{
+    followClock=true;
+    day=$("#day").value=today();
+    time=$("#pick").value=localTime();
+    watchDay();
+  };
   $("#request").onsubmit=submit;
   stop.push(onSnapshot(collection(db,"onlineDoctors"),snap=>{
     doctors=snap.docs.map(d=>({...d.data(),id:d.id})).filter(d=>!d.onLeave).sort((a,b)=>a.name.localeCompare(b.name));
@@ -73,40 +85,38 @@ function watchDay(){
 }
 function list(){
   const rows=doctors.filter(d=>!department||department===d.department);
-  if(!rows.some(d=>d.id===selected)){selected=rows[0]?.id||"";time="";}
+  if(!rows.some(d=>d.id===selected)){selected=rows[0]?.id||"";}
   $("#list").innerHTML=rows.map(d=>`<button class="doc" type="button" data-id="${esc(d.id)}" aria-pressed="${selected===d.id}">
     ${portrait(d)}<span>${esc(d.name)}<small>${esc(d.specialty)} · ${esc(d.degree)}</small><small>${d.demo?t("Demo · AI portrait","Tusaale · Sawir AI"):"AI portrait"}</small></span></button>`).join("")||t("No doctors available.","Ma jiro dhakhtar hadda diyaar ah.");
   $("#list").onclick=e=>{
     const b=e.target.closest("button");if(!b)return;
-    selected=b.dataset.id;time="";
+    selected=b.dataset.id;
     for(const el of $("#list").children)el.setAttribute("aria-pressed",el===b);
     slots();
   };
   slots();
 }
 function slots(){
+  if(followClock && day===today())time=$("#pick").value=localTime();
   const d=doctors.find(d=>d.id===selected);
-  const times=d&&ready&&day>=today()&&day<=shiftDay(today(),31)?freeTimes(d,day,busy):[];
-  if(ready && !times.includes(time))time="";
+  const choice=timeChoice(d,day,time,busy);
   $("#sample").hidden=!d?.demo;
-  $("#hint").textContent=!ready?t("Checking availability…","Waqtiyada ayaa la hubinayaa…"):times.length?t("Available times in Mogadishu","Waqtiyada bannaan ee Muqdisho"):t("No openings. Choose another date or doctor.","Ma jiro waqti bannaan. Dooro maalin ama dhakhtar kale.");
-  $("#times").innerHTML=times.map(x=>`<button type="button" aria-pressed="${x===time}">${x}</button>`).join("");
-  $("#times").onclick=e=>{
-    if(!e.target.matches("button"))return;
-    time=e.target.textContent;
-    for(const el of $("#times").children)el.setAttribute("aria-pressed",el===e.target);
-    summary();
-  };
+  const available=ready && d && day>=today() && day<=shiftDay(today(),31);
+  $("#hint").innerHTML=available?timingHint(choice,time,schedule(d).interval,false,so):
+    ready?t("Choose an available doctor and date.","Dooro dhakhtar iyo taariikh bannaan."):
+    t("Checking availability…","Waqtiyada ayaa la hubinayaa…");
+  $("#pick").setCustomValidity(available && choice.ok?"":t("Choose an available time.","Dooro waqti bannaan."));
   summary();
 }
 function summary(){
   const d=doctors.find(d=>d.id===selected);
   $("#summary").textContent=[d?.name,day,time?time+" EAT":t("Choose a time","Dooro waqti")].filter(Boolean).join(" · ");
-  $("#submit").disabled=sending||!time||!ready||!d;
+  $("#submit").disabled=sending||!time||!ready||!d||!$("#pick").validity.valid;
 }
 async function submit(e){
   e.preventDefault();
-  if(sending||!time||!ready)return;
+  slots();
+  if($("#submit").disabled)return;
   const data=new FormData(e.target),phone=dialNumber(data.get("phone")),name=data.get("patient").trim();
   const output=$("output");
   if(!phone||name.length<2){output.textContent=t("Enter your full name and valid phone number.","Geli magaca oo buuxa iyo telefoon sax ah.");return;}
@@ -150,5 +160,6 @@ $("#language").onclick=()=>{
   so=!so;render();
   if(data)for(const [k,v] of data)$("#request").elements.namedItem(k).value=v;
 };
+setInterval(()=>{if($("#pick") && !sending)slots();},15000);
 addEventListener("hashchange",render);
 render();

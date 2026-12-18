@@ -1,5 +1,5 @@
 import { visitLabel, esc, icon, action, button, badge, brand, stat, table, empty, heading, today, dateLabel, person, roleName, zone, locale } from "./ui.js";
-import { queueStages, stockFlags, shortId } from "./domain.js";
+import { queueStages, stockFlags, shortId, schedule } from "./domain.js";
 import { portrait, profileAvatar } from "./care.js";
 import { queueRows } from "./display.js";
 
@@ -104,6 +104,7 @@ export function activityPanel(model,compact = false) {
 }
 
 export function settingsPage({me,policy,data}, email) {
+  const own=me.role==="doctor" && data.doctors.find(d=>d.id===me.doctorId);
   const unnumbered=data.patients.filter(p=>!p.hospitalId).length+data.appointments.filter(a=>a.dayNumber==null).length;
   return `${heading("Account settings","Manage your profile and workspace preferences.")}
     <div class="settings-layout">
@@ -113,6 +114,9 @@ export function settingsPage({me,policy,data}, email) {
       <dl>${[["Email",email],["Phone",me.phone],["Job title",me.title],["Department",me.department],["Address",me.address],["About me",me.bio]]
         .map(([label,value])=>`<div><dt>${label}</dt><dd translate="no">${esc(value || "—")}</dd></div>`).join("")}</dl>
       <div class="actions">${action("rename","user-pen","Edit profile")}${me.superAdmin ? "<small>Sign-in details are protected.</small>" : `${me.role==="admin"?action("changeEmail","mail","Change sign-in email",""):""}${action("password","key-round","Change password","")}`}</div></section>
+      ${own?`<section class="panel"><h3>${icon("clock")}Consultation duration</h3>
+        <p>${esc(schedule(own).interval)} min per patient · 5 min break</p>
+        ${action("consultationLength","timer","Change duration","")}</section>`:""}
       <section class="panel"><h3>${icon("sliders-horizontal")}Preferences</h3>
         <div class="split"><strong>Language</strong><button data-pref="language">${document.documentElement.lang==="so"?"English":"Soomaali"}</button></div>
         <div class="split"><strong>Appearance</strong><button data-pref="theme">${document.documentElement.dataset.theme==="dark"?"Light mode":"Dark mode"}</button></div>

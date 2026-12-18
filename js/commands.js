@@ -3,7 +3,7 @@ import { auth,db } from "./firebase.js";
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword, verifyBeforeUpdateEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { $, esc, roleName, action } from "./ui.js";
-import { slotKey, queueOrder } from "./domain.js";
+import { slotKey, queueOrder, schedule, validDuration } from "./domain.js";
 import { saveVisit, saveEntity, adjustStock, logEvent, numberExisting } from "./operations.js";
 import { queueOptions } from "./workspace.js";
 import { patientCard, prescription, invoice, squarePhoto } from "./care.js";
@@ -205,6 +205,19 @@ export function workspaceActions({addAccount,loginFields,model,find,open,ask,edi
       <option value="first">Urgent cases first</option><option value="boost" ${model().policy==="boost"?"selected":""}>30-minute urgent boost</option></select></label>`,
       ({policy})=>saveEntity("settings","queue",{policy},"Queue priority updated",true)),
     ...Object.fromEntries(["urgent","call","consult","finish","cancelVisit"].map(k=>[k,id=>progress(id,k)])),
+    consultationLength:()=>{
+      const {me,data}=model();
+      const doctor=data.doctors.find(d=>d.id===me.doctorId);
+      if(me.role!=="doctor" || !doctor)return;
+      const current=schedule(doctor);
+      open("Consultation duration",`<label class="wide">Minutes per patient<input type="number" min="5" max="120" required name="minutes" value="${current.interval}"></label>
+        <p class="wide">A five-minute break follows each visit. Existing appointments keep their original duration.</p>`,
+        async ({minutes})=>{
+          const interval=Number(minutes);
+          if(!validDuration(interval))throw Error("Choose 5 to 120 minutes.");
+          await saveEntity("doctors",doctor.id,{schedule:{...current,interval}},"Consultation duration changed");
+        });
+    },
     account:()=>accountForm(null,"doctor"),staff:()=>accountForm(null),role:id=>accountForm(id),
     checkin,password,rename,backfill,changeEmail,numberRegisters
   };

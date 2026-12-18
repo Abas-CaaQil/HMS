@@ -1,7 +1,7 @@
 // No Firebase, network or test dependencies required. Run with Node 22+.
 import assert from "node:assert/strict";
 import { today, shiftDay } from "../js/ui.js";
-import { dialNumber, stockFlags, dailyRevenue, nextOpening, freeTimes, queueOrder, queueChange } from "../js/domain.js";
+import { timeChoice, dialNumber, stockFlags, dailyRevenue, nextOpening, freeTimes, queueOrder, queueChange } from "../js/domain.js";
 import { contact, patientDetail } from "../js/care.js";
 import { summary, seal, unseal } from "../js/share.js";
 import { patientIdFromCode } from "../js/scanner.js";
@@ -29,11 +29,24 @@ console.log("OK patient QR field selection, encryption and decryption");
 const date = shiftDay(today(),1);
 const doctor = {id:"d1",departmentId:"dept",schedule:{days:[0,1,2,3,4,5,6],start:"09:00",end:"10:00",interval:30}};
 const visit = {id:"visit",doctorId:"d1",status:"Scheduled",date,time:"09:00"};
-assert.deepEqual(freeTimes(doctor,date,[visit]),["09:30"]);
-assert.deepEqual(freeTimes(doctor,date,[{...visit,status:"Cancelled"}]),["09:00","09:30"]);
+assert.deepEqual(freeTimes(doctor,date,[visit]),[]);
+const openTimes=freeTimes(doctor,date,[{...visit,status:"Cancelled"}]);
+assert.equal(openTimes.length,31);
+assert(openTimes.includes("09:07"));
+const twenty={...doctor,schedule:{...doctor.schedule,interval:20}};
+const timed={...visit,time:"09:07",durationMinutes:20};
+assert.equal(timeChoice(twenty,date,"09:27",[timed]).next,"09:32");
+assert.equal(timeChoice(twenty,date,"09:27",[timed]).delay,5);
+assert(timeChoice(twenty,date,"09:27",[timed]).pause);
+assert(timeChoice(twenty,date,"09:58",[]).closed);
+assert.equal(timeChoice(twenty,date,"09:32",[timed]).ok,true);
+const now=new Date("2030-03-11T09:02:30+03:00");
+assert(timeChoice(twenty,"2030-03-11","09:02",[],null,now).ok);
+assert(!timeChoice(twenty,"2030-03-11","09:01",[],null,now).ok);
+assert(timeChoice(twenty,"2030-03-11","09:02",[{...timed,date:"2030-03-11",stage:"In consultation"}],null,now).live);
 assert.deepEqual(freeTimes(doctor,shiftDay(today(),-1),[]),[]);
 assert.equal(nextOpening({...doctor,onLeave:true},[]),null);
-assert.deepEqual(nextOpening(doctor,[visit,...["09:00","09:30"].map(time=>({...visit,time,date:today()}))]),{day:date,time:"09:30"});
+assert.deepEqual(nextOpening(doctor,[visit,...["09:00","09:30"].map(time=>({...visit,time,date:today()}))]),{day:shiftDay(date,1),time:"09:00"});
 
 const row = {...visit,dayNumber:1,date:today(),patientId:"private",reason:"private"};
 const checkin = {...row,...queueChange(row,"checkin")};

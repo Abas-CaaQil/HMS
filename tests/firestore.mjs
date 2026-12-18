@@ -15,7 +15,7 @@ const {slotKey,queueOrder,queueChange,freeTimes} = await import(domain);
 const date = shiftDay(today(),1);
 const doctor = {id:"d1",schedule:{interval:30,start:"08:00",end:"10:00",days:[0,1,2,3,4,5,6]}};
 const visit = {date,time:"09:00",patientId:"p1",doctorId:"d1",status:"Scheduled",reason:"Demo"};
-assert.deepEqual(freeTimes(doctor,date,[visit]),["08:00","08:30","09:30"]);
+assert.equal(freeTimes(doctor,date,[visit]).at(-1),"08:25");
 const a = {...visit,stage:"Waiting",id:"a",queuedAt:"2026-01-01T09:00:00Z"};
 const b = {...a,id:"b",urgent:true,queuedAt:"2026-01-01T09:45:00Z"};
 assert.equal(queueOrder([a,b])[0].id,"b");
@@ -212,10 +212,13 @@ try {
   console.log("OK reschedule and cancellation release");
   assert.equal((await current()).dayNumber,1);
   const next=shiftDay(date,2);
-  const simultaneous=await Promise.all([ops.saveVisit(model,null,{...visit,date:next}),other.saveVisit(model,null,{...visit,date:next,time:"09:30"})]);
+  const simultaneous=await Promise.all([ops.saveVisit(model,null,{...visit,date:next}),other.saveVisit(model,null,{...visit,date:next,time:"08:25"})]);
   assert.deepEqual(simultaneous.sort(),[1,2]);
   await assertFails(updateDoc(doc(admin,"appointmentDays",next),{value:3,record:id}));
-  await assert.rejects(ops.saveVisit(model,null,{...visit,date:shiftDay(date,3),time:"08:55"}));
+  await assert.rejects(ops.saveVisit(model,null,{...visit,date:next,time:"08:26"}));
+  const timeRace=await Promise.allSettled(["08:07","08:39"].map(time=>ops.saveVisit(model,null,{...visit,date:shiftDay(date,4),time})));
+  assert.equal(timeRace.filter(r=>r.status==="fulfilled").length,1);
+  await ops.saveVisit(model,null,{...visit,date:shiftDay(date,3),time:"08:55"});
   await assert.rejects(ops.saveVisit(model,null,{...visit,date:shiftDay(today(),-1)}));
   console.log("OK daily reset, concurrent distinct slots, cancellations and invalid times");
   await adminOps.saveVisit({...model,me:{role:"admin"}},id,{...visit,date:today()},"restore");
@@ -227,7 +230,7 @@ try {
   await ops.saveEntity("patients","p1",{archived:false},"Restored");
   console.log("OK restore, shared priority, self profile, archive and restore");
   for (const cmd of ["checkin","urgent"]) await ops.saveVisit(model,id,{},cmd,await current());
-  await adminOps.saveVisit({...model,me:{role:"admin"}},"extra",{...visit,date:today(),time:"08:30"},"restore");
+  await adminOps.saveVisit({...model,me:{role:"admin"}},"extra",{...visit,date:today(),time:"08:25"},"restore");
   const second=doc(admin,"appointments","extra");
   await other.saveVisit(model,"extra",{},"checkin",(await getDoc(second)).data());
   const calls=await Promise.allSettled([ops.saveVisit(model,id,{},"call",await current()),
@@ -267,6 +270,11 @@ try {
   assert.equal((await getDoc(publicDoc)).data().onLeave,true);
   assert.equal((await getDoc(publicDoc)).data().phone,undefined);
   await adminOps.saveEntity("doctors","d1",{onLeave:false});
+  await docOps.saveEntity("doctors","d1",{schedule:{...doctor.schedule,interval:20}});
+  assert.equal((await getDoc(publicDoc)).data().schedule.interval,20);
+  await assert.rejects(docOps.saveEntity("doctors","d1",{schedule:{...doctor.schedule,start:"06:00"}}));
+  await assert.rejects(docOps.saveEntity("doctors","d1",{schedule:{...doctor.schedule,interval:2}}));
+  await assert.rejects(ops.saveEntity("doctors","d1",{schedule:doctor.schedule}));
   function send(key,overrides={}){
     const b=writeBatch(anon);
     b.set(doc(anon,"onlineRequests",key),{doctorId:"d1",name:"Example",phone:"+252611111111",reason:"Consultation",
@@ -287,6 +295,12 @@ try {
   assert.equal((await getDoc(ticket)).data().status,"Confirmed");
   const busy=doc(anon,"onlineBusy",slotKey(online));
   assert.equal((await getDoc(busy)).data().time,online.time);
+  await env.withSecurityRulesDisabled(ctx=>deleteDoc(doc(ctx.firestore(),"onlineThrottle","d1")));
+  const requestAt=time=>({time,start:Timestamp.fromDate(new Date(onlineDay+"T"+time+":00+03:00"))});
+  await assertFails(send("b".repeat(40),requestAt("08:54")));
+  await assertSucceeds(send("b".repeat(40),requestAt("08:55")));
+  await assertFails(getDoc(doc(anon,"doctorDays","d1_"+onlineDay)));
+  console.log("OK online request rejected four minutes after visit and accepted at five");
   const appt=(await getDoc(doc(admin,"appointmentSlots",slotKey(online)))).data().visit;
   await ops.saveVisit(model,appt,{status:"Cancelled"},"save",(await getDoc(doc(staff,"appointments",appt))).data());
   assert.equal((await getDoc(ticket)).data().status,"Cancelled");

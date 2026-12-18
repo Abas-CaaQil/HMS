@@ -107,9 +107,15 @@ service cloud.firestore {
       allow delete: if admin();
     }
     // The public directory and busy periods contain no patient identifiers.
+    function defaultHours(){return {'days':[6,0,1,2,3,4],'start':'08:00','end':'17:00','interval':30};}
+    function ownSchedule(id){return role(['doctor']) && profile().doctorId==id;}
+    function validLength(s){return s.interval is int && s.interval>=5 && s.interval<=120
+      && clockMinutes(s.start)+s.interval<=clockMinutes(s.end);}
     match /onlineDoctors/{doctor} {
       allow read: if true;
       allow delete: if admin();
+      allow update: if ownSchedule(doctor) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['schedule'])
+        && request.resource.data.schedule==getAfter(/databases/$(database)/documents/doctors/$(doctor)).data.schedule;
       allow create, update: if admin() && request.resource.data.keys().hasOnly(
         ['name','specialty','department','degree','portrait','schedule','onLeave','demo'])
         && request.resource.data.schedule.keys().hasOnly(['days','start','end','interval']);
@@ -117,7 +123,10 @@ service cloud.firestore {
     match /onlineBusy/{slot} {
       allow read: if true;
       allow delete: if front() && !existsAfter(/databases/$(database)/documents/appointmentSlots/$(slot));
-      allow create,update: if front() && request.resource.data.keys().hasOnly(['date','time','doctorId','durationMinutes'])
+      allow create,update: if (front() || ownDoctor(request.resource.data))
+        && request.resource.data.keys().hasOnly(['date','time','doctorId','durationMinutes','inConsultation','finishedAt'])
+        && request.resource.data.durationMinutes is int && request.resource.data.get('inConsultation',false) is bool
+        && request.resource.data.get('finishedAt',request.time)==request.time
         && slot==request.resource.data.doctorId+'_'+request.resource.data.date+'_'+request.resource.data.time
         && existsAfter(/databases/$(database)/documents/appointmentSlots/$(slot));
     }
@@ -141,7 +150,7 @@ service cloud.firestore {
           && r.phone.matches('[+][1-9][0-9]{7,14}') && r.reason in ['Consultation','Follow-up','Check-up']
           && r.created==request.time && r.status=='Pending'
           && r.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') && r.time.matches('([01][0-9]|2[0-3]):[0-5][0-9]')
-          && r.start > request.time && r.start <= request.time + duration.value(32,'d')
+          && r.start+duration.value(1,'m') > request.time && publicOpening(r) && r.start <= request.time + duration.value(32,'d')
           && r.doctorId.matches('[A-Za-z0-9_-]{1,100}')
           && get(/databases/$(database)/documents/onlineDoctors/$(r.doctorId)).data.onLeave==false
           && !exists(/databases/$(database)/documents/appointmentSlots/$(slot))
@@ -218,6 +227,10 @@ service cloud.firestore {
     match /doctors/{id} {
       allow read: if member();
       allow create, update: if admin() && logged('doctors',id);
+      allow update: if ownSchedule(id) && logged('doctors',id)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['schedule','eventId'])
+        && request.resource.data.schedule.diff(resource.data.get('schedule',defaultHours())).affectedKeys().hasOnly(['interval'])
+        && validLength(request.resource.data.schedule);
       allow delete: if admin();
     }
     match /departments/{id} {
@@ -260,6 +273,46 @@ service cloud.firestore {
       let parts=s.split(':');
       return int(parts[0])*60+int(parts[1]);
     }
+    function calendarId(a) { return a.doctorId+'_'+a.date; }
+    function windowStart(a){return clockMinutes(a.time);}
+    function windowEnd(a){return windowStart(a)+a.get('durationMinutes',30)+5;}
+    function freshWindow(a,id){
+      let lock=getAfter(/databases/$(database)/documents/doctorDays/$(calendarId(a))).data;
+      return lock.at==request.time && lock.visit==id;
+    }
+    function clearRange(bits,a) {
+      let i=windowStart(a);
+      let j=windowEnd(a);
+      return bits[0:i]+bits[i:j].replace('1','0')+bits[j:1445];
+    }
+    match /doctorDays/{keyDay} {
+      allow get: if front();
+      function validChange(data) {
+        let path=/databases/$(database)/documents/appointments/$(data.visit);
+        let old=exists(path)?get(path).data:null;
+        let next=existsAfter(path)?getAfter(path).data:null;
+        let releasing=old!=null && old.status!='Cancelled' && old.get('windowLocked',false) && calendarId(old)==keyDay;
+        let adding=next!=null && next.status!='Cancelled' && calendarId(next)==keyDay;
+        let prev=resource==null?data.bits.replace('1','0'):resource.data.bits;
+        let free=releasing?clearRange(prev,old):prev;
+        return (releasing || adding) && data.at==request.time && data.bits.size()==1445 && data.bits.matches('[01]+')
+          && (adding?(next.get('windowLocked',false) && data.bits[windowStart(next):windowEnd(next)].matches('1+')
+             && clearRange(data.bits,next)==free):data.bits==free);
+      }
+      allow create, update: if front() && validChange(request.resource.data);
+    }
+    function publicOpening(r){
+      let s=get(/databases/$(database)/documents/onlineDoctors/$(r.doctorId)).data.schedule;
+      let path=/databases/$(database)/documents/doctorDays/$(calendarId(r));
+      let day=r.start+duration.value(3,'h');
+      let start=clockMinutes(r.time);
+      let stop=start+s.interval+5;
+      let parts=r.date.split('-');
+      return day.date()==timestamp.date(int(parts[0]),int(parts[1]),int(parts[2]))
+        && day.hours()*60+day.minutes()==start && (int(day.toMillis() / 86400000)+4)%7 in s.days
+        && start>=clockMinutes(s.start) && start+s.interval<=clockMinutes(s.end)
+        && (!exists(path)||get(path).data.bits[start:stop].matches('0+'));
+    }
     function validOpening(a) {
       let d=get(/databases/$(database)/documents/doctors/$(a.doctorId)).data;
       let s=d.get('schedule',{'days':[6,0,1,2,3,4],'start':'08:00','end':'17:00','interval':30});
@@ -269,10 +322,10 @@ service cloud.firestore {
       let first=clockMinutes(s.start);
       let dow=(int(day.toMillis() / 86400000)+4)%7;
       return a.status=='Scheduled' && !d.get('onLeave',false) && dow in s.days
-        && s.interval in [15,30,60] && a.durationMinutes==s.interval
+        && s.interval is int && s.interval>=5 && s.interval<=120 && a.durationMinutes==s.interval
         && a.get('departmentId','')==d.get('departmentId','')
-        && first<=minute && minute+s.interval<=clockMinutes(s.end) && (minute-first)%s.interval==0
-        && day+duration.value(minute-180,'m')>request.time;
+        && first<=minute && minute+s.interval<=clockMinutes(s.end)
+        && day+duration.value(minute-179,'m')>request.time;
     }
     function bookingAllowed(a) {
       return (resource!=null && resource.data.date==a.date && resource.data.time==a.time
@@ -287,11 +340,15 @@ service cloud.firestore {
         && a.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') && a.time.matches('([01][0-9]|2[0-3]):[0-5][0-9]')
         && a.status in ['Scheduled','Completed','Cancelled']
         && a.get('stage','') in ['','Waiting','Called','In consultation','Completed','Cancelled']
-        && (a.status == 'Cancelled' || occupied(a,id)) && bookingAllowed(a);
+        && (a.status == 'Cancelled' || (occupied(a,id) &&
+          ((resource!=null && resource.data.status!='Cancelled' && key(resource.data)==key(a)
+            && resource.data.get('windowLocked',false)==a.get('windowLocked',false)
+            && resource.data.get('durationMinutes',30)==a.get('durationMinutes',30))
+           || (a.get('windowLocked',false) && freshWindow(a,id))))) && bookingAllowed(a);
     }
     function clinicalUpdate(old,a) {
       return ownDoctor(old) && old.status == 'Scheduled'
-        && a.diff(old).affectedKeys().hasOnly(['stage','status','eventId']) &&
+        && a.diff(old).affectedKeys().hasOnly(['stage','status','eventId','finishedAt']) &&
           ((old.stage == 'Called' && a.stage == 'In consultation' && a.status == 'Scheduled') ||
            (old.stage == 'In consultation' && a.stage == 'Completed' && a.status == 'Completed'));
     }

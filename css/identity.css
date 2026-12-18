@@ -140,3 +140,9 @@ body:has(.page,.signin)::before {display:none}
 .request-grid article{padding:20px;display:grid;gap:10px;overflow-wrap:anywhere}
 .request-grid .actions{flex-wrap:wrap}
 .request-grid a{color:var(--blue);font-weight:650}
+
+.timing{display:grid;gap:5px;margin:10px 0;padding:14px 16px;border:1px solid #c6dcf5;border-radius:14px;background:#eff6ff;color:#133e73}
+.timing.free{background:#e5faf3;border-color:#9edbc8;color:#155b4b}
+.timing.busy{background:#fff6e7;border-color:#f3d2a0;color:#85490c}
+.timing small{color:inherit;font-size:13px}
+.timing button,#now,#slot-help button{justify-self:start;margin-top:8px;border:1px solid #c4d8f0;background:#fff;color:#114f9f;padding:9px 14px;border-radius:10px;font-weight:650}

@@ -316,6 +316,7 @@ function start() {
       data[c] = snap.docs.map(d => ({ ...d.data(), id: d.id }));
       if(c==="departments" && department && !data[c].some(d=>d.id===department)) department="";
       if(["patients","departments","appointments","doctors"].includes(c)) board.send();
+      if(dialog.open && ["doctors","appointments"].includes(c)) $("#slot-help")?.refresh?.();
       indexes[c] = new Map(data[c].map(row => [row.id, row]));
       if(c==="patients") {
         const pending=dialog.open && dialog.querySelector("[data-awaiting-id]")?.dataset.awaitingId;
@@ -501,7 +502,7 @@ function edit(c, id, initial = {}, requestKey) {
       <option value="">All departments</option>${data.departments.map(d=>`<option translate="no" value="${esc(d.id)}">${esc(d.name)}</option>`).join("")}
       </select></label><label>Doctor${input(f,old.doctorId ?? defaults.doctorId ?? "")}</label>`;
     if (c==="appointments" && !id && f.key==="status") return '<label>Status<select name="status"><option value="Scheduled">Scheduled</option></select></label>';
-    if (c==="appointments" && f.key==="time") return '<label>Time<select name="time" required></select></label><div class="wide" id="slot-help"></div>';
+    if (c==="appointments" && f.key==="time") return '<label>Start time · EAT<input type="time" name="time" step="60" required aria-describedby="slot-help"></label><div class="wide" id="slot-help" aria-live="polite"></div>';
     return `<label>${f.label}${input(f, old[f.key] ?? defaults[f.key] ?? "")}</label>`;
   }).join("");
   if(c==="doctors") body += doctorFields(old,data.doctors.length);
@@ -552,11 +553,9 @@ function edit(c, id, initial = {}, requestKey) {
   });
   if(["patients","doctors"].includes(c)) $("#dialog [name=phone]").oninput=()=>{$("#dialog [name=verifyPhone]").checked=false;};
   if(c==="appointments") {
-    setupSlots(old,model());
+    setupSlots(old,model(),initial);
     if(requestKey){
       const fields=dialog.querySelector("form").elements;
-      fields.time.value=initial.time;
-      fields.time.onchange?.();
       fields.patientId.required=true;
       dialog.querySelector(".booking-summary").prepend(document.createTextNode("Confirm booking · "+nameOf("doctors",initial.doctorId)+" · "+initial.date+" "+initial.time));
       fields.doctorId.closest("label").hidden=true;

@@ -1,4 +1,4 @@
-import { today, shiftDay, zone } from "./ui.js";
+import { today, shiftDay, zone, localDate } from "./ui.js";
 
 export const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 export const activeStages = ["Waiting", "Called", "In consultation"];
@@ -30,25 +30,52 @@ export function availableNow(doctor, appointments) {
     !appointments.some(a=>a.doctorId===doctor.id && isLive(a) && a.stage!=="Waiting");
 }
 
-function minutes(time) {
-  const [h, m] = time.split(":").map(Number);
-  return h * 60 + m;
+export const BREAK_MINUTES=5;
+export function minutes(time) {
+  const [h,m]=time.split(":").map(Number);
+  return h*60+m;
 }
-export function freeTimes(doctor, day, appointments, except) {
-  if (!day || day < today() || !worksOn(doctor, day)) return [];
-  const { start, end, interval } = schedule(doctor);
-  const taken = appointments.filter(a => (!except || a.id !== except) && a.status !== "Cancelled"
-    && a.doctorId === doctor.id && a.date === day).map(a => [minutes(a.time),a.durationMinutes || interval]);
-  const times = [];
-  const now = localTime();
-  const currentDay = today();
-  if (![15,30,60].includes(interval)) return times;
-  for (let i = minutes(start); i + interval <= minutes(end); i += interval) {
-    const time = [Math.floor(i / 60), i % 60].map(n => String(n).padStart(2, "0")).join(":");
-    if (day === currentDay && time <= now) continue;
-    if (!taken.some(([start,length])=>i<start+length && start<i+interval)) times.push(time);
+const clock=i=>String(Math.floor(i/60)).padStart(2,"0")+":"+String(i%60).padStart(2,"0");
+export const validDuration=n=>Number.isInteger(n)&&n>=5&&n<=120;
+
+// All minute starts in Mogadishu time. Keep each existing visit's booked length.
+export function freeTimes(doctor,day,appointments,except,now=new Date()){
+  const currentDay=localDate(now);
+  if(!day || day<currentDay || !worksOn(doctor,day))return [];
+  const {start,end,interval}=schedule(doctor);
+  if(!validDuration(interval))return [];
+  const current=minutes(localTime(now));
+  const busy=appointments.filter(a=>(!except || a.id!==except) &&
+    a.status!=="Cancelled" && a.doctorId===doctor.id && a.date===day);
+  const spans=busy.map(a=>{
+    const from=minutes(a.time);
+    return [from,from+(a.durationMinutes||interval)+BREAK_MINUTES];
+  });
+  if(day===currentDay)for(const a of busy){
+    if(a.stage==="In consultation" || a.inConsultation)spans.push([current,current+BREAK_MINUTES]);
+    const ended=a.finishedAt?.toDate?.();
+    if(ended && localDate(ended)===day)spans.push([current,Math.ceil((ended-now)/60000)+current+BREAK_MINUTES]);
+  }
+  const times=[];
+  for(let i=Math.max(minutes(start),day===currentDay?current:0);i+interval<=minutes(end);i++){
+    if(!spans.some(([a,b])=>i<b && a<i+interval+BREAK_MINUTES))times.push(clock(i));
   }
   return times;
+}
+export function timeChoice(doctor,day,time,appointments,except,now=new Date()){
+  const options=freeTimes(doctor,day,appointments,except,now);
+  const next=options.find(x=>x>=time);
+  const live=day===localDate(now) && time===localTime(now) && appointments.some(a=>
+    a.doctorId===doctor?.id && a.date===day && a.status!=="Cancelled" && (a.stage==="In consultation"||a.inConsultation));
+  const s=schedule(doctor);
+  const past=day<localDate(now) || (day===localDate(now) && time<localTime(now));
+  const closed=!worksOn(doctor,day) || time<s.start || minutes(time)+s.interval>minutes(s.end);
+  const pause=appointments.some(a=>{
+    if(a.doctorId!==doctor?.id || a.status==="Cancelled" || a.date!==day || (except && a.id===except))return false;
+    const end=minutes(a.time)+(a.durationMinutes||s.interval);
+    return minutes(time)>=end && minutes(time)<end+BREAK_MINUTES;
+  });
+  return {ok:!!time && next===time,next,live,past,closed,pause,delay:next && time?minutes(next)-minutes(time):0};
 }
 export function nextOpening(doctor, appointments) {
   if (!doctor || doctor.onLeave) return null;
