@@ -39,7 +39,7 @@ function render(){
     </section>
     <section class="panel"><h2><b>3</b>${t("Your request","Codsigaaga")}</h2>
       <div class="summary" id="summary" aria-live="polite"></div>
-      <div id="sample" class="note" hidden>${t("Fictional doctor and AI portrait. Use fictional test details only. This is a demo booking.","Dhakhtar tusaale ah iyo sawir AI ah. Isticmaal xog tijaabo ah oo keliya.")}</div>
+      <div id="sample" class="note" hidden>${t("Training profile. This booking does not reserve medical care. Use test details only.","Bog tababar. Ballantan ma aha adeeg caafimaad. Isticmaal xog tijaabo ah oo keliya.")}</div>
       <label>${t("Full name","Magaca oo buuxa")}<input name="patient" autocomplete="name" minlength="2" maxlength="80" required></label>
       <label>${t("Phone number","Telefoonka")}<input type="tel" name="phone" autocomplete="tel" placeholder="+252 61 000 0000" maxlength="22" required></label>
       <label>${t("Visit type","Nooca booqashada")}<select name="reason">
@@ -87,7 +87,7 @@ function list(){
   const rows=doctors.filter(d=>!department||department===d.department);
   if(!rows.some(d=>d.id===selected)){selected=rows[0]?.id||"";}
   $("#list").innerHTML=rows.map(d=>`<button class="doc" type="button" data-id="${esc(d.id)}" aria-pressed="${selected===d.id}">
-    ${portrait(d)}<span>${esc(d.name)}<small>${esc(d.specialty)} · ${esc(d.degree)}</small><small>${d.demo?t("Demo · AI portrait","Tusaale · Sawir AI"):"AI portrait"}</small></span></button>`).join("")||t("No doctors available.","Ma jiro dhakhtar hadda diyaar ah.");
+    ${portrait(d)}<span>${esc(d.name)}<small>${esc(d.specialty)} · ${esc(d.degree)}</small>${d.demo?`<small>${t("Training profile","Bog tababar")}</small>`:""}</span></button>`).join("")||t("No doctors available.","Ma jiro dhakhtar hadda diyaar ah.");
   $("#list").onclick=e=>{
     const b=e.target.closest("button");if(!b)return;
     selected=b.dataset.id;
@@ -137,7 +137,7 @@ async function submit(e){
 function track(key){
   portal.innerHTML=`<section class="panel ticket"><h2>${t("Track your request","Raac codsigaaga")}</h2>
     <form id="lookup"><label>${t("Private reference","Lambarka gaarka ah")}<input required autocomplete="off" pattern="[a-fA-F0-9]{40}" maxlength="40" id="ref"></label>
-    <button class="primary">${t("Check status","Hubi xaaladda")}</button></form><div id="result" aria-live="polite"></div></section>`;
+    <button class="primary">${t("Check status","Hubi xaaladda")}</button></form><div id="result" aria-live="polite"></div><small>${t("Training bookings are for practice only.","Ballamaha tababarku waa tijaabo keliya.")}</small></section>`;
   $("#lookup").onsubmit=e=>{e.preventDefault();location.hash="track/"+$("#ref").value.trim().toLowerCase();};
   if(!/^[0-9a-f]{40}$/.test(key||""))return;
   $("#ref").value=key;

@@ -120,7 +120,7 @@ export function settingsPage({me,policy,data}, email) {
       <section class="panel"><h3>${icon("sliders-horizontal")}Preferences</h3>
         <div class="split"><strong>Language</strong><button data-pref="language">${document.documentElement.lang==="so"?"English":"Soomaali"}</button></div>
         <div class="split"><strong>Appearance</strong><button data-pref="theme">${document.documentElement.dataset.theme==="dark"?"Light mode":"Dark mode"}</button></div>
-        <p translate="no">Mogadishu, Somalia · USD</p></section>
+        <p translate="no">Mogadishu, Somalia · USD</p><p class="hospital-contact"><a href="tel:+252615820767" translate="no">+252 61 582 0767</a><a href="https://wa.me/252615820767" target="_blank" rel="noopener noreferrer">WhatsApp</a></p></section>
       ${me.role==="admin"?`<section class="panel"><h3>${icon("siren")}Queue priority</h3>
         ${!policy ? "<p>Queue priority unavailable</p>" : `<p>${policy==="boost"?"30-minute urgent boost":"Urgent cases first"}</p>
         <p>${policy==="boost"?"Urgent visits move ahead by 30 minutes of waiting time.":"Urgent visits are called before routine visits for the same doctor."}</p>

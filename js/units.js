@@ -12,14 +12,14 @@ const state=s=>`<span class="badge ${tone(s.split(" · ")[0])}">${esc(s)}</span>
 // Local examples never resolve to a hospital patient or a writable order.
 const examples=[
   ["Sterile gauze","Pending","Sahra Nur","Awaiting review"],
-  ["Adhesive dressings","Dispensed","Mohamed Abdi","DEMO-C · 2 units issued"],
+  ["Adhesive dressings","Dispensed","Mohamed Abdi","TRN-C · 2 units issued"],
   ["Saline solution","Cancelled","Bashir Hassan","Duplicate request · No stock issued"]
 ];
 function sampleOrders(expanded){
-  return `<details class="panel unit-ward" ${expanded?"open":""}><summary>Sample prescriptions · Fictional, read-only</summary>
+  return `<details class="panel unit-ward" ${expanded?"open":""}><summary>Training prescriptions · Read only</summary>
     <div class="unit-grid">${examples.map(([label,status,name,info],i)=>`<button class="unit-card" data-act="sampleRx" data-id="${i}">
       <span class="split">${icon("pill")}${state(status)}</span><strong>${label}</strong>
-      <span translate="no">DEMO-0${i+1} · ${name}</span><small>${info}</small></button>`).join("")}</div></details>`;
+      <span translate="no">TRN-0${i+1} · ${name}</span><small>${info}</small></button>`).join("")}</div></details>`;
 }
 export function unitPage(kind,m){
   const [title,symbol,description,create]=units[kind];
@@ -46,7 +46,7 @@ export function taskActions({model,open,find,toast,ask}){
   function sampleRx(id){
     if(isPaused("rx"))return;
     const [label,status,name,info]=examples[Number(id)];
-    open(label,`<p>Fictional example · No changes to live inventory</p><h3>${name}</h3>
+    open(label,`<p>Training record · Inventory unchanged</p><h3>${name}</h3>
       <ol class="timeline"><li>Prescription queued</li><li>${state(status)} <p>${info}</p></li></ol>`);
   }
   const writable=()=>!model().preview && model().me.role==="admin" && !!model().ops;
@@ -133,6 +133,6 @@ export function credential(d,m){
 }
 export function demoOps(){
   const rows=[
-   ["claim","Sample insurer","Submitted",{patientId:"pat2",amount:2000}],["claim","Example health plan","Settled",{patientId:"pat4",amount:3500}]];
+   ["claim","Training plan","Submitted",{patientId:"pat2",amount:2000}],["claim","Example health plan","Settled",{patientId:"pat4",amount:3500}]];
   return rows.map(([kind,label,status,extra],i)=>({id:"sample"+i,kind,label,status,...extra,version:1,history:[{stamp:today(),status,actor:"preview"}]}));
 }

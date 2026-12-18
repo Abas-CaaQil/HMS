@@ -508,6 +508,9 @@ function edit(c, id, initial = {}, requestKey) {
   if(c==="doctors") body += doctorFields(old,data.doctors.length);
   if(["doctors","patients"].includes(c)) body+=`<label class="wide clear-photo"><input type="checkbox" name="verifyPhone"
     ${old.approvedPhone && old.approvedPhone===dialNumber(old.phone)?"checked":""}>Verified for calls and WhatsApp</label>`;
+  if(c==="patients" && !old.demo) body+=`<label class="wide clear-photo"><input type="checkbox" name="reminderPermission"
+    ${old.reminderPhone && old.reminderPhone===old.approvedPhone && old.reminderPhone===dialNumber(old.phone)?"checked":""}>Patient agreed to WhatsApp reminders two minutes before appointments</label>
+    <small class="wide">Record permission only after verifying this number. Clear this option to withdraw permission.</small>`;
   if(c==="appointments") body=`<div class="booking-summary wide"><strong id="visit-code"></strong><span id="patient-code"></span></div>`+body;
   if(c==="patients") body=`<div class="booking-summary wide"><strong>Patient ID</strong><span>${esc(old.hospitalId || (id?"Pending ID":"Assigned on save"))}</span></div>`+body;
   open(`${id ? "Edit" : "Add"} ${SCHEMA[c].one}`, body, async values => {
@@ -531,6 +534,15 @@ function edit(c, id, initial = {}, requestKey) {
     if(["patients","doctors"].includes(c)){
       values.approvedPhone=values.verifyPhone ? dialNumber(values.phone) : "";
       if(values.verifyPhone && !values.approvedPhone) throw Error("Enter a valid Somali or international phone number.");
+      if(c==="patients"){
+        if(values.reminderPermission && !values.approvedPhone)throw Error("Verify the phone number first.");
+        values.reminderPhone=values.reminderPermission?values.approvedPhone:"";
+        if(values.reminderPhone!== (old.reminderPhone||"")){
+          values.reminderPermissionAt=serverTimestamp();
+          values.reminderPermissionBy=auth.currentUser.uid;
+        }
+        delete values.reminderPermission;
+      }
       delete values.verifyPhone;
     }
     if (c === "doctors") await doctorValues(values);
@@ -551,7 +563,11 @@ function edit(c, id, initial = {}, requestKey) {
     const registered=await saveEntity(c,id,values);
     if(c==="patients" && !id) return "Patient registered · "+registered;
   });
-  if(["patients","doctors"].includes(c)) $("#dialog [name=phone]").oninput=()=>{$("#dialog [name=verifyPhone]").checked=false;};
+  if(["patients","doctors"].includes(c)){
+    const verify=$("#dialog [name=verifyPhone]"),permission=$("#dialog [name=reminderPermission]");
+    verify.onchange=()=>{if(!verify.checked && permission)permission.checked=false;};
+    $("#dialog [name=phone]").oninput=()=>{verify.checked=false;verify.onchange();};
+  }
   if(c==="appointments") {
     setupSlots(old,model(),initial);
     if(requestKey){
@@ -665,7 +681,7 @@ async function restore(source,samples=false) {
       (row.payments||[]).reduce((n,p)=>n+Math.round(p.amount*100),0)!==Math.round(row.paid*100)))throw Error("Payment totals do not match.");
     if(c==="medicines")validateStock(row);
     const prior=find(c,row.id);
-    if(samples && prior && !prior.demo) throw Error("A sample ID is in use. Open the read-only demo instead.");
+    if(samples && prior && !prior.demo) throw Error("That ID is already in use. Open the read-only workspace.");
     if(c==="patients" && row.hospitalId && prior?.hospitalId!==row.hospitalId) throw Error("A numbered backup needs a matching patient register.");
     if(c==="appointments" && row.dayNumber!=null && (prior?.dayNumber!==row.dayNumber || prior?.date!==row.date))
       throw Error("A numbered backup needs a matching appointment register.");
@@ -675,7 +691,7 @@ async function restore(source,samples=false) {
     const prior=find(c,id);
     if(samples && prior){
       if(c!=="doctors" || !["Dr. Amina Warsame","Dr. Yusuf Ali","Dr. Hodan Farah"].includes(prior.name)) continue;
-      await saveEntity("doctors",id,fields,"Sample profile updated");
+      await saveEntity("doctors",id,fields,"Training profile updated");
       saved++;continue;
     }
     if (c === "appointments") await saveVisit(model(),id,fields,"restore");
@@ -723,7 +739,7 @@ function pendingRequest(id) {
 const actions = {
   publishDoctor:()=>{
     if(me.role!=="admin")return;
-    open("Online directory",`<p class="wide">Publish a doctor's name, department, qualifications and hours with an AI portrait. Confirm permission before publishing.</p>
+    open("Online directory",`<p class="wide">Publish a doctor's name, department, qualifications and hours with a representative portrait. Confirm permission before publishing.</p>
       <label class="wide">Doctor<select required name="doctorId"><option value="">Choose…</option>
       ${data.doctors.map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("")}</select></label>
       <label class="wide">Visibility<select name="visibility"><option value="show">Publish or refresh listing</option><option value="hide">Remove from portal</option></select></label>`,
@@ -783,7 +799,7 @@ const actions = {
   add: () => edit(view), edit: id => edit(view, id), quick: c => edit(c), delete: id => remove(view, id),
   view: viewPatient, revoke, pay, receipt, export:()=>{if(!indexes.medicines)return toast("Loading inventory.",true);archive.backup();},
   close: () => dialog.close(), print: () => window.print(), retry: () => location.reload(),
-  sample: async () => (await ask("Import fictional records into Firestore? This uses permanent IDs. Existing sample doctors may be updated.")) && restore(sampleData(),true),
+  sample: async () => (await ask("Import training records into Firestore? This uses permanent IDs and may update training profiles.")) && restore(sampleData(),true),
   logout: () => preview ? location.replace("index.html") : signOut(auth), menu: toggleMenu, find: openFinder, dismiss: () => finder.close(), doctor: showDoctor,
   prev: () => changePage(-1), next: () => changePage(1),
   clear: () => {
@@ -885,7 +901,7 @@ if(preview) {
   for(const [key,rows] of Object.entries(data)) indexes[key]=new Map(rows.map(row=>[row.id,row]));
   document.body.classList.add("preview");
   $("#demo-notice").hidden=false;
-  $(".side-foot button span").textContent="Exit demo";
+  $(".side-foot button span").textContent="Exit preview";
   const lockPreview=()=>{
     for(const b of document.querySelectorAll("[data-act]")) if(!previewActions.has(b.dataset.act)) b.hidden=true;
     for(const input of document.querySelectorAll("[data-status], #restore")) input.disabled=true;

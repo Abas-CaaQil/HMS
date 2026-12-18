@@ -1,7 +1,7 @@
 // No Firebase SDK, credentials, patient references or persistent queue storage.
 const $ = id=>document.getElementById(id);
 const key = location.hash.slice(1);
-if(new URLSearchParams(location.search).get("demo")==="1") document.querySelector("h1").textContent="Queue board · Demo";
+if(new URLSearchParams(location.search).get("demo")==="1") document.querySelector("h1").textContent="Queue board · Preview";
 history.replaceState(null,"",location.pathname);
 let last = 0, rows = null, page = 0, previous;
 const labels = window.mhcText;

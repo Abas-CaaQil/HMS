@@ -90,7 +90,7 @@ export async function localBrief(m,open){
   try{
     if(!window.Summarizer || await window.Summarizer.availability(options)!=="available")throw Error();
     btn.disabled=false;
-  }catch{btn.hidden=true;output.textContent="On-device AI is unavailable in this browser. The source totals are shown above.";return;}
+  }catch{btn.hidden=true;output.textContent="This browser cannot prepare a summary. Review the totals above.";return;}
   btn.onclick=async()=>{
     let engine;
     try{

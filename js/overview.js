@@ -81,10 +81,9 @@ function welcome({ me, canWrite, data }) {
   if (canWrite("bills") && me.role !== "cashier") actions.push(action("quick","receipt","Create bill","","bills"));
   return `<section class="hero">
     <img class="hero-photo" src="images/dashboard-team.webp" alt="" fetchpriority="high">
-    <small class="photo-label">AI photo</small>
     <strong class="hero-hospital" translate="no">Mogadishu Health Cluster</strong>
     <div class="date">${icon("calendar-days")}${dateText}</div>
-    ${Object.values(data).some(rows=>rows.some(row=>row.demo))?'<small class="demo-marker">Fictional samples included</small>':""}
+    ${Object.values(data).some(rows=>rows.some(row=>row.demo))?'<small class="demo-marker">Training records included</small>':""}
     <h2>${greeting}, <span translate="no">${esc(me.name || "team")}</span></h2>
     <div class="actions hero-actions">${actions.join("")}</div>
   </section>`;
@@ -251,7 +250,7 @@ export function backup() {
         <div><h3>Restore from a backup</h3><p>Restore core registers or review an offline intake draft. Matching records will be overwritten.</p></div>
         <label class="file-button">${icon("upload")}Choose JSON file<input type="file" id="restore" accept=".json,application/json"></label></section>
       <section class="panel"><span class="tile purple">${icon("flask-conical")}</span>
-        <div><h3>Demo data</h3><p>Add fictional patients, doctors, appointments, records and bills.</p><a class="link" href="app.html?demo=1">Explore the sample hospital</a></div>
-        ${action("sample", "plus", "Load sample data", "")}</section>
+        <div><h3>Training records</h3><p>Import practice records for staff training.</p><a class="link" href="app.html?demo=1">Explore the workspace</a></div>
+        ${action("sample", "plus", "Import training records", "")}</section>
     </div>`;
 }

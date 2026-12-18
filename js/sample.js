@@ -17,14 +17,14 @@ export function sampleData() {
       ["Dr. Kawther Dayib","dep2","Pediatrics",4,5,33,"MBBS","Works with parents at the child wellness clinic."],
       ["Dr. Maryama Abdiaziz","dep4","Dermatology",6,10,39,"MD","Runs skin health consultations and follow-up appointments."]]),
     patients: rows("pat", ["name", "age", "gender", "phone", "blood", "address"], [
-      ["Sahra Nur", 29, "Female", "", "O+", "Sample Street 1"],
-      ["Mohamed Abdi", 54, "Male", "", "A+", "Sample Street 2"],
-      ["Ilhan Osman", 7, "Female", "", "B+", "Sample Street 3"],
-      ["Bashir Hassan", 41, "Male", "", "Unknown", "Sample Street 4"],
-      ["Ifrah Yusuf",34,"Female","","A+","Sample Street 5"],
-      ["Ali Jama",22,"Male","","B+","Sample Street 6"],
-      ["Nura Ali",45,"Female","","O+","Sample Street 7"],
-      ["Ahmed Ismail",36,"Male","","Unknown","Sample Street 8"]]),
+      ["Sahra Nur", 29, "Female", "", "O+", "Training Lane 1"],
+      ["Mohamed Abdi", 54, "Male", "", "A+", "Training Lane 2"],
+      ["Ilhan Osman", 7, "Female", "", "B+", "Training Lane 3"],
+      ["Bashir Hassan", 41, "Male", "", "Unknown", "Training Lane 4"],
+      ["Ifrah Yusuf",34,"Female","","A+","Training Lane 5"],
+      ["Ali Jama",22,"Male","","B+","Training Lane 6"],
+      ["Nura Ali",45,"Female","","O+","Training Lane 7"],
+      ["Ahmed Ismail",36,"Male","","Unknown","Training Lane 8"]]),
     appointments: rows("apt", ["patientId", "doctorId", "date", "time", "reason", "status"], [
       ["pat1", "doc1", day, "09:00", "Fever", "Scheduled"],
       ["pat2", "doc3", day, "10:30", "Blood pressure review", "Completed"],
@@ -38,9 +38,9 @@ export function sampleData() {
       ["pat1","doc4",shiftDay(day,-3),"09:00","Routine visit","Completed"],
       ["pat4","doc6",shiftDay(day,-1),"14:15","Follow-up","Completed"]]),
     records: rows("rec", ["patientId","doctorId","date","diagnosis","treatment","prescription","lab"], [
-      ["pat2","doc3",day,"Routine heart review","Follow-up recorded","Sample order A · demonstration only","Sample report A"],
-      ["pat1","doc4",shiftDay(day,-3),"Routine examination","Clinic review recorded","Sample order B · demonstration only","Sample report B"],
-      ["pat4","doc6",shiftDay(day,-1),"Follow-up visit","Review completed","","Sample report C"]]),
+      ["pat2","doc3",day,"Routine heart review","Follow-up recorded","Training order A · not for dispensing","Training report A"],
+      ["pat1","doc4",shiftDay(day,-3),"Routine examination","Clinic review recorded","Training order B · not for dispensing","Training report B"],
+      ["pat4","doc6",shiftDay(day,-1),"Follow-up visit","Review completed","","Training report C"]]),
     bills: rows("bil", ["patientId", "date", "description", "total", "paid", "payments"], [
       ["pat1", day, "Consultation", 20, 20, [{ amount: 20, method: "Cash", date: day }]],
       ["pat2", day, "Consultation and ECG", 60, 40, [{ amount: 40, method: "Mobile money", date: day }]],
@@ -59,9 +59,9 @@ export function sampleData() {
   }
   for(const a of demo.appointments) a.departmentId=demo.doctors.find(d=>d.id===a.doctorId).departmentId;
   demo.medicines = [
-    {id:"stock1",name:"Sterile gauze",batch:"DEMO-A",quantity:8,threshold:10,expiry:shiftDay(day,120)},
-    {id:"stock2",name:"Saline solution",batch:"DEMO-B",quantity:45,threshold:5,expiry:shiftDay(day,14)},
-    {id:"stock3",name:"Adhesive dressings",batch:"DEMO-C",quantity:65,threshold:20,expiry:shiftDay(day,180)}
+    {id:"stock1",name:"Sterile gauze",batch:"TRN-A",quantity:8,threshold:10,expiry:shiftDay(day,120)},
+    {id:"stock2",name:"Saline solution",batch:"TRN-B",quantity:45,threshold:5,expiry:shiftDay(day,14)},
+    {id:"stock3",name:"Adhesive dressings",batch:"TRN-C",quantity:65,threshold:20,expiry:shiftDay(day,180)}
   ];
   for (const rows of Object.values(demo)) for (const row of rows) row.demo=true;
   return demo;
@@ -77,7 +77,7 @@ export function previewData() {
     dates.set(a.date,a.dayNumber);
   }
   const accounts=[
-    {id:"preview",name:"Sara Ali",email:"admin@example.invalid",role:"admin",department:"Administration",title:"Office manager",address:"Mogadishu, Somalia",bio:"Coordinates the sample clinic."},
+    {id:"preview",name:"Sara Ali",email:"admin@example.invalid",role:"admin",department:"Administration",title:"Office manager",address:"Mogadishu, Somalia",bio:"Coordinates the training clinic."},
     {id:"front",name:"Omar Nur",email:"staff@example.invalid",role:"staff"},
     {id:"doctor",name:data.doctors[1].name,email:"doctor@example.invalid",role:"doctor",doctorId:"doc2"}
   ];

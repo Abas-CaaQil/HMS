@@ -27,7 +27,7 @@ function add(parent,tag,text) {
 }
 function render(data) {
   main.replaceChildren();
-  add(main,"h1",demo?"Fictional patient preview":"Your patient summary");
+  add(main,"h1",demo?"Patient summary · Training record":"Your patient summary");
   add(main,"button","Close my information").onclick=()=>end();
   for(const [heading,rows] of Object.entries(data)) {
     const section=add(main,"section");

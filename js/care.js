@@ -31,7 +31,7 @@ function portraitChoice(d) {
 export function portrait(d) {
   const choice=portraitChoice(d);
   if (choice==="uploaded") return `<img class="portrait" alt="" src="${d.photo}">`;
-  return `<img class="portrait ai-portrait face-${choice}" alt="AI portrait" title="AI portrait" src="${portraitUrl(portraits[choice-1])}">`;
+  return `<img class="portrait face-${choice}" alt="" src="${portraitUrl(portraits[choice-1])}">`;
 }
 
 export function profileAvatar(me,doctor) {
@@ -49,7 +49,7 @@ function portraitPicker(old,count) {
       ${uploaded(old)?option("uploaded",old.photo,"Uploaded photo"):""}
       ${portraits.map((key,i)=>option(i+1,portraitUrl(key),["Teal","Blue","Plum","Aqua","Navy","Violet","Scrubs","Ice"][i])).join("")}
     </div>
-    <p>Choose an AI portrait or upload a photo.</p>
+    <p>Select a portrait or upload a photo.</p>
     <label>Doctor photograph<input id="photo" type="file" accept="image/png,image/jpeg,image/webp"></label>
   </fieldset>`;
 }
@@ -92,7 +92,7 @@ export function doctorCards(list,model) {
       ${d.degree ? `<span>${icon("graduation-cap")}<b translate="no">${esc(d.degree)}</b></span>` : ""}
       ${d.experience != null ? `<span>${icon("briefcase-medical")}${esc(d.experience)} <span>years</span></span>` : ""}
     </div>
-    ${d.demo?'<small class="sample-tag">Fictional profile details</small>':""}
+    ${(d.demo||d.directorySetup)?'<small class="sample-tag">Training profile</small>':""}
     ${d.phone?contact(d):""}
     ${hours(d)}${opening(d,model)}
     <footer>${action("profile","contact","Profile","",d.id)}${book(d,model)}
@@ -102,7 +102,7 @@ export function doctorCards(list,model) {
 export function doctorProfile(d,model) {
   return `<div class="doc-summary"><div class="doc-photo">${portrait(d)}</div><div>${availability(d,model)}
     <h3 translate="no">${esc(d.specialty)}</h3><p translate="no">${esc(model.nameOf("departments",d.departmentId))}</p></div></div>
-    ${d.demo?'<small class="sample-tag">Fictional profile details</small>':""}
+    ${(d.demo||d.directorySetup)?'<small class="sample-tag">Training profile</small>':""}
     ${credential(d,model)}
     ${d.bio?`<p translate="no">${esc(d.bio)}</p>`:""}
     <dl>${[["Degree",d.degree],["Years of experience",d.experience],["Age",d.age],["Nationality",d.nationality],
@@ -145,7 +145,7 @@ export async function doctorValues(values) {
     else if (/^[1-8]$/.test(choice)) {
       values.portrait=Number(choice);
       values.usePortrait=true;
-    } else throw Error("Choose an AI portrait or upload a photo.");
+    } else throw Error("Select a portrait or upload a photo.");
     return;
   }
   values.photo = await squarePhoto(file);

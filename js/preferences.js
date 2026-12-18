@@ -7,6 +7,9 @@
   root.lang = get("lang")==="so" ? "so" : "en";
   root.dataset.theme = get("theme")==="dark" ? "dark" : "light";
   const strings = {
+    "Patient agreed to WhatsApp reminders two minutes before appointments":"Bukaanku wuxuu oggolaaday xusuusinta WhatsApp laba daqiiqo ka hor ballanta",
+    "Record permission only after verifying this number. Clear this option to withdraw permission.":"Diiwaangeli oggolaanshaha markaad xaqiijiso lambarka. Ka saar calaamadda si aad u joojiso oggolaanshaha.",
+    "Verify the phone number first.":"Marka hore xaqiiji lambarka telefoonka.",
     "Coming Soon":"Dhawaan ayay imanaysaa","Launching in 2027":"Waxaa la bilaabayaa 2027","Back to dashboard":"Ku noqo guudmarka",
     "Dashboard":"Guudmar","Workspace":"Goobta shaqada","Patients":"Bukaannada","Doctors":"Dhakhaatiirta",
     "Appointments":"Ballamaha","My appointments":"Ballamahayga","Medical records":"Diiwaannada caafimaadka",
@@ -105,11 +108,11 @@
     "Create doctor login":"Samee akoon dhakhtar","Doctor profile":"Aqoonsiga dhakhtarka","Temporary password (8+ characters)":"Fure ku meelgaar ah (8 xaraf ama ka badan)",
     "Backup and restore":"Kaydi oo soo celi","Manage copies of your hospital records.":"Maamul nuqullada diiwaanka isbitaalka.",
     "Download records":"Soo dejiso diiwaannada","Download backup":"Soo dejiso kaydka","Restore from a backup":"Ka soo celi kaydka",
-    "Choose JSON file":"Dooro fayl JSON ah","Demo data":"Xog tijaabo ah","Load sample data":"Geli xog tijaabo ah"
+    "Choose JSON file":"Dooro fayl JSON ah","Training records":"Xog tijaabo ah","Import training records":"Geli xog tijaabo ah"
   };
   Object.assign(strings,{
-    "AI portrait":"Sawir AI ah","Profile picture":"Sawirka astaanta","Uploaded photo":"Sawir la geliyey",
-    "Choose an AI portrait or upload a photo.":"Dooro sawir AI ah ama soo geli sawir.",
+    "Profile picture":"Sawirka astaanta","Uploaded photo":"Sawir la geliyey",
+    "Select a portrait or upload a photo.":"Dooro sawir ama soo geli mid.",
     "Teal":"Cagaar badeed","Blue":"Buluug","Plum":"Buluug-guduud",
     "Could not load":"Lama soo dejin karin","Retrying…":"Dib ayaa la isugu dayayaa…",
     "Access denied. Ask an administrator to check your role and the published Firestore rules.":"Gelitaanka waa la diiday. Weydii maamulaha inuu hubiyo doorkaaga iyo xeerarka Firestore ee la daabacay.",
@@ -135,14 +138,14 @@
     "Enter your full name.":"Geli magacaaga oo buuxa.","Password change failed. Check your current password and connection.":"Furaha lama beddelin. Hubi furaha iyo internetka.",
     "No legacy reservations to sync.":"Ma jiraan ballamo hore oo la isku xirayo.",
     "Reserve slots for existing appointments?":"Waqtiyada ballamaha hore ma la xajiyaa?",
-    "Remove this person's access?":"Ka saar gelitaanka qofkan?","Load the fictional sample data?":"Ma gelinaysaa xogta tijaabada ah?",
+    "Remove this person's access?":"Ka saar gelitaanka qofkan?","Import training records?":"Ma gelinaysaa xogta tijaabada ah?",
     "Restore this backup? Matching record IDs will be overwritten.":"Soo celi kaydkan? Diiwaannada aqoonsigoodu isku midka yahay waa la beddeli doonaa.",
     "Urgent visits move ahead by 30 minutes of waiting time.":"Booqashooyinka degdegga ah waxaa lagu hormariyaa 30 daqiiqo.",
     "Urgent visits are called before routine visits for the same doctor.":"Bukaanada degdegga ah ayaa laga hormariyaa kuwa kale ee isla dhakhtarka.",
     "Reserve slots for appointments created before this upgrade. Existing reservations stay in place.":"Xaji waqtiyada ballamaha hore. Kuwa hadda la xajiyey way sii jirayaan.",
     "Save all hospital records as a JSON file. Staff accounts are excluded.":"Kaydi diiwaannada isbitaalka oo dhan qaab JSON ah. Akoonnada shaqaalaha kuma jiraan.",
     "Matching IDs will be overwritten. All other entries will be kept.":"Diiwaannada isla aqoonsiga leh waa la beddelayaa. Inta kale way sii jiraysaa.",
-    "Add fictional patients, doctors, appointments, records and bills.":"Ku dar bukaanno, dhakhaatiir, ballamo, diiwaanno iyo biilal tijaabo ah.",
+    "Import practice records for staff training.":"Ku dar bukaanno, dhakhaatiir, ballamo, diiwaanno iyo biilal tijaabo ah.",
     "No payments yet":"Weli wax lacag ah lama bixin","Latest 100 events · EAT":"100-kii hawlood ee ugu dambeeyey · EAT",
     "Switch language":"Beddel luqadda","Toggle navigation":"Fur ama xir hagidda","Close menu":"Xir liiska",
     "Cancel visit":"Jooji booqashada","Unpaid bills":"Biilasha aan la bixin",
@@ -183,7 +186,7 @@
     "Select working days and valid hours.":"Dooro maalmaha iyo saacadaha shaqada oo sax ah.",
     "The queue has changed. Check the next patient.":"Safku wuu is beddelay. Hubi bukaanka xiga.",
     "This doctor is already serving another patient.":"Dhakhtarkan wuxuu hadda u adeegayaa bukaan kale.",
-    "Fictional samples included":"Xog tijaabo ah ayaa ku jirta",
+    "Training records included":"Xog tijaabo ah ayaa ku jirta",
     "This entry is no longer available.":"Diiwaankan lama heli karo.",
     "Enter a non-zero adjustment that leaves stock at zero or more.":"Geli tiro aan eber ahayn oo kaydka ka dhigaysa eber ama ka badan.",
     "Stock and threshold must be whole numbers of zero or more.":"Kaydka iyo xadku waa inay ahaadaan tiro dhan oo eber ah ama ka badan."
@@ -191,7 +194,7 @@
   Object.assign(strings,{
     "All patients":"Dhammaan bukaannada","Inactive":"Aan firfircoonayn","Degree":"Shahaado","University":"Jaamacad",
     "Nationality":"Jinsiyad","Languages":"Luuqadaha","Professional biography":"Taariikhda xirfadda",
-    "Fictional profile details":"Faahfaahin tijaabo ah","Job title":"Magaca shaqada","About me":"Warbixin kooban",
+    "Training profile":"Faahfaahin tijaabo ah","Job title":"Magaca shaqada","About me":"Warbixin kooban",
     "Change sign-in email":"Beddel iimaylka gelitaanka","New email":"Iimaylka cusub","Remove photo":"Ka saar sawirka",
     "Open the verification link in the new inbox, then sign in with your new email and existing password.":"Fur xiriiriyaha xaqiijinta ee iimaylka cusub, ka dibna ku gal iimaylka cusub iyo furahaaga hadda.",
     "Check the new inbox for the verification link. Sign in again after verification.":"Ka eeg iimaylka cusub xiriiriyaha xaqiijinta. Mar kale gal markaad xaqiijiso.",
@@ -203,8 +206,8 @@
     "Patient name":"Magaca bukaanka","Queue date":"Taariikhda safka","Appointment time":"Waqtiga ballanta",
     "Emergency":"Xaalad degdeg ah","Clear emergency":"Ka saar mudnaanta degdegga ah","Registered":"La diiwaangeliyey",
     "Care team":"Kooxda daryeelka","Newest date":"Taariikhda ugu dambaysa","Earliest date":"Taariikhda ugu horraysa",
-    "Daily number":"Lambarka maalinta","Read-only demo · Fictional data":"Tusaale la akhrin karo · Xog tijaabo ah",
-    "Exit demo":"Ka bax tijaabada","Explore the sample hospital":"Eeg tusaalaha isbitaalka",
+    "Daily number":"Lambarka maalinta","Training workspace · Read only":"Tusaale la akhrin karo · Xog tijaabo ah",
+    "Exit preview":"Ka bax tijaabada","Explore the workspace":"Eeg tusaalaha isbitaalka",
     "Now serving":"Hadda la qaabilayo","All records are numbered.":"Diiwaannada oo dhan waxay leeyihiin lambar."
   });
   Object.assign(strings,{

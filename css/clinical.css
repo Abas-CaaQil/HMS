@@ -66,9 +66,7 @@
 .doc-photo .avatar {display:grid;font-size:24px}
 .doc-photo {position:relative}
 .doc-summary .doc-photo {width:112px;height:112px}
-.doctor-card .doc-photo:has(.ai-portrait)::after,.doc-summary .doc-photo:has(.ai-portrait)::after {
-  content:"AI";position:absolute;right:3px;bottom:3px;padding:2px 6px;
-  font-size:10px;font-weight:700;background:#102a43e8;color:white;border-radius:8px}
+
 .person .portrait,#matches .portrait,#who .portrait {width:36px;height:36px;flex:none;border-radius:50%}
 .portrait-picker {padding:14px;display:grid;gap:12px}
 .portrait-options {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(94px,100%),1fr));gap:10px}
