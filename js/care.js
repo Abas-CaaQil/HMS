@@ -2,7 +2,7 @@ import { credential } from "./units.js";
 import {vitalText} from "./hub.js";
 import { qrcode } from "../assets/qrcode.js";
 import { $, esc, today, badge, patientStatus, action, button, icon, dateLabel, brand, empty, money, avatar } from "./ui.js";
-import { weekdays, schedule, worksOn, shortId, timeChoice, localTime, nextOpening, availableNow } from "./domain.js";
+import { weekdays, schedule, doctorState, shortId, timeChoice, localTime, nextOpening } from "./domain.js";
 import { visitLabel } from "./ui.js";
 import { dialNumber } from "./domain.js";
 export function contact(row) {
@@ -63,11 +63,12 @@ export function setupPortraitPicker() {
     if(file.files.length) for(const option of options) option.checked=false;
   };
 }
-function availability(d,model) {
-  return d.onLeave ? '<span class="badge amber">On leave</span>' :
-    !d.schedule ? '<span class="tag">Default hours</span>' :
-    model.canWrite("appointments") && availableNow(d,model.data.appointments) ? '<span class="badge green">On shift and free</span>' :
-    worksOn(d,today()) ? '<span class="badge green">On duty today</span>' : '<span class="tag">Off today</span>';
+export function availability(d,model){
+  const own=model.me.role==="doctor" && d.id===model.me.doctorId;
+  const visits=model.canWrite("appointments")||own?model.data.appointments:model.extra?.busyToday;
+  const label=!visits||model.missing?.has("closures")||model.missing?.has("appointments")?"Unknown":doctorState(d,visits);
+  const color={Available:"green",Busy:"red","On break":"amber",Away:"gray"}[label]||"gray";
+  return `<span class="badge presence ${color}" data-duty="${esc(d.id)}"><span>${label}</span></span>`;
 }
 function opening(d,model) {
   if (!model.canWrite("appointments") || d.onLeave) return "";

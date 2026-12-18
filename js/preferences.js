@@ -7,6 +7,10 @@
   root.lang = get("lang")==="so" ? "so" : "en";
   root.dataset.theme = get("theme")==="dark" ? "dark" : "light";
   const strings = {
+    "Doctor availability":"Helitaanka dhakhaatiirta","Available":"La heli karo","Busy":"Mashquul","On break":"Nasasho","Away":"Ma joogo",
+    "Install app":"Rakib abka","My dashboard":"Guudmarkayga","Edit layout":"Hagaaji muuqaalka","Reset layout":"Soo celi muuqaalka",
+    "Compare periods":"Isbarbar dhig xilliyada","Selected":"La doortay","Compare with":"La barbar dhig","Days":"Maalmo","Months":"Bilo","Years":"Sanado",
+    "No change":"Isma beddelin","Collections":"Lacagta la qabtay","Cancelled visits":"Booqashooyinka la joojiyey",
     "Message patient":"Farriin u dir bukaanka",
     "Coming Soon":"Dhawaan ayay imanaysaa","Launching in 2027":"Waxaa la bilaabayaa 2027","Back to dashboard":"Ku noqo guudmarka",
     "Dashboard":"Guudmar","Workspace":"Goobta shaqada","Patients":"Bukaannada","Doctors":"Dhakhaatiirta",

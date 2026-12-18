@@ -1,3 +1,4 @@
+import {widgets,comparison,coverage,briefing} from "./dashboard.js";
 import {workspace,reconciliation,insight} from "./insights.js";
 import { STATUSES, METHODS } from "./schema.js";
 import { isLive, worksOn, availableNow, dailyRevenue, stockFlags, shortId } from "./domain.js";
@@ -65,7 +66,8 @@ function somaliDate(day) {
   const date = new Date(day + "T12:00:00Z");
   return days[date.getUTCDay()] + ", " + date.getUTCDate() + " " + months[date.getUTCMonth()] + " " + date.getUTCFullYear();
 }
-function welcome({ me, canWrite, data }) {
+function welcome(model) {
+  const {me,canWrite,data}=model;
   const date = new Date();
   const h = Number(date.toLocaleTimeString("en-GB",{hour:"2-digit",hourCycle:"h23",timeZone:zone}));
   const greeting = locale()==="so-SO"
@@ -85,6 +87,7 @@ function welcome({ me, canWrite, data }) {
     <div class="date">${icon("calendar-days")}${dateText}</div>
     ${Object.values(data).some(rows=>rows.some(row=>row.demo))?'<small class="demo-marker">Training records included</small>':""}
     <h2>${greeting}, <span translate="no">${esc(me.name || "team")}</span></h2>
+    <p class="daily-brief">${esc(briefing(model))}</p>
     <div class="actions hero-actions">${actions.join("")}</div>
   </section>`;
 }
@@ -204,13 +207,23 @@ export function dashboard(model, range) {
     }).join("")}</div><small>${current.filter(a=>a.status==="Completed").length} <span>Completed today</span> · ${current.length} <span>Today's visits</span></small></section>` : "";
   return `${welcome(model)}${workspace(model)}${focusStrip(model)}<div class="stats metrics">${stats.join("")}</div>
     ${alerts.length?`<a class="warning-line" href="#medicines">${icon("triangle-alert")} ${alerts.length} <span>inventory batches need attention</span>${icon("arrow-right")}</a>`:""}
-    <div class="charts">${growth(model)}${queue || paymentChart(data.bills)}</div>${insight(model)}
-    <div class="charts">${visits?todaySchedule(model):revenueTrend(data.bills)}${recentPatients(model)}</div>
-    ${visits?upcoming(model)+`<div class="charts">${week(data.appointments,range)}${ring("Appointment status",byStatus(data.appointments),"Appointments")}</div>`:""}
-    <div class="charts">${billing && visits ? paymentChart(data.bills):departments(model,data.appointments)}
-      ${ring("Patients by gender",["Female","Male"].map(g=>[g,data.patients.filter(p=>p.gender===g).length]),"Patients")}</div>
-    ${billing && visits ? `<div class="charts">${revenueTrend(data.bills)}${departments(model,data.appointments)}</div>` : ""}
-    ${me.role==="admin"?activityPanel(model,true):""}`;
+    ${widgets(model,[
+      ["compare",comparison(model),true],
+      ["coverage",coverage(model)],
+      ["queue",queue],
+      ["growth",growth(model)],
+      ["schedule",visits&&todaySchedule(model)],
+      ["collections",billing&&revenueTrend(data.bills)],
+      ["methods",billing&&paymentChart(data.bills)],
+      ["insight",insight(model),true],
+      ["recent",recentPatients(model)],
+      ["gender",ring("Patients by gender",["Female","Male"].map(g=>[g,data.patients.filter(p=>p.gender===g).length]),"Patients")],
+      ["upcoming",visits&&upcoming(model),true],
+      ["week",visits&&week(data.appointments,range)],
+      ["status",visits&&ring("Appointment status",byStatus(data.appointments),"Appointments")],
+      ["departments",departments(model,data.appointments),true],
+      ["activity",me.role==="admin"&&activityPanel(model,true),true]
+    ])}`;
 }
 
 export function totals(bills) {

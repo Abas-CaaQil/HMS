@@ -22,12 +22,28 @@ export function dialNumber(raw) {
 export const localTime = (now = new Date()) => now.toLocaleTimeString("en-GB",
   {timeZone:zone,hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
 
-export function availableNow(doctor, appointments) {
-  const time = localTime();
-  const {start,end} = schedule(doctor);
-  // Staff see a schedule estimate only. A live consultation takes precedence.
-  return worksOn(doctor,today()) && start <= time && time < end &&
-    !appointments.some(a=>a.doctorId===doctor.id && isLive(a) && a.stage!=="Waiting");
+export function doctorState(doctor,appointments,now=new Date()){
+  const day=localDate(now),time=localTime(now),s=schedule(doctor);
+  const visits=appointments.filter(a=>a.doctorId===doctor.id && a.status!=="Cancelled" && a.date===day);
+  if(visits.some(a=>a.inConsultation || a.stage==="In consultation" || a.stage==="Called"))return "Busy";
+  if(!worksOn(doctor,day)||time<s.start||time>=s.end)return "Away";
+  const minute=minutes(time);
+  let pause=false;
+  for(const v of visits){
+    const finished=v.finishedAt?.toDate?.();
+    if(finished){
+      if(now>=finished && now-finished<BREAK_MINUTES*60000)pause=true;
+      continue;
+    }
+    if(v.status==="Completed")continue;
+    const start=minutes(v.time),end=start+(v.durationMinutes||s.interval);
+    if(start<=minute && minute<end)return "Busy";
+    if(end<=minute && minute<end+BREAK_MINUTES)pause=true;
+  }
+  return pause?"On break":"Available";
+}
+export function availableNow(doctor,appointments){
+  return doctorState(doctor,appointments)==="Available";
 }
 
 export const BREAK_MINUTES=5;

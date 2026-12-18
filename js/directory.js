@@ -3,7 +3,7 @@ import { totals } from "./overview.js";
 import { $, esc, icon, action, button, badge, patientStatus, empty, table, money, dateLabel, person, heading, roleName } from "./ui.js";
 
 import { visitLabel } from "./ui.js";
-import { doctorCards, portrait, contact } from "./care.js";
+import { doctorCards, portrait, contact, availability } from "./care.js";
 import { inventoryStats } from "./workspace.js";
 import { shortId, stockFlags } from "./domain.js";
 
@@ -76,7 +76,7 @@ function cell(model, view, row, field) {
   if (field.key==="visitDepartment") return esc(model.departmentName(row));
   if (field.key==="archived") return patientStatus(row);
   if (view==="doctors" && field.key==="name")
-    return `<span class="person">${portrait(row)}<strong translate="no">${esc(value)}</strong></span>`;
+    return `<span class="person">${portrait(row)}<strong translate="no">${esc(value)}</strong></span> ${availability(row,model)}`;
   if (field.key === "name") return view === "departments" ? `<strong>${esc(value)}</strong>` : person(value);
   if (view==="accounts" && field.key==="duties") return esc(duties[row.role] || "");
   if (field.key === "role") return `<span class="tag">${roleName(value,row.superAdmin)}</span>`;

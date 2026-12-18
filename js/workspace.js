@@ -1,6 +1,6 @@
 import { visitLabel, esc, icon, action, button, badge, brand, stat, table, empty, heading, today, dateLabel, person, roleName, zone, locale } from "./ui.js";
 import { queueStages, stockFlags, shortId, schedule } from "./domain.js";
-import { portrait, profileAvatar } from "./care.js";
+import { portrait, profileAvatar, availability } from "./care.js";
 import {estimate} from "./hub.js";
 import { queueRows } from "./display.js";
 
@@ -54,7 +54,7 @@ export function queuePage(model) {
       <div class="call-grid">${doctors.map(d=>{
         const queue = waiting.filter(a=>a.doctorId===d.id);
         const busy = serving.find(a=>a.doctorId===d.id);
-        return `<article><div class="doc-photo">${portrait(d)}</div><div><strong translate="no">${esc(d.name)}</strong>
+        return `<article><div class="doc-photo">${portrait(d)}</div><div><strong translate="no">${esc(d.name)}</strong> ${availability(d,model)}
           <p><span>Desk</span> ${desks.get(d.id)} · ${busy ? badge(busy.stage) : `<span>Waiting</span> · ${queue.length}`}</p></div>
           ${front ? `<button class="primary" data-act="call" data-id="${esc(queue[0]?.id)}" ${!policy || !queue.length || busy?"disabled":""}>${icon("megaphone")}Call next</button>`:""}
           </article>`;

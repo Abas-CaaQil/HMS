@@ -7,7 +7,10 @@
   "display": "standalone",
   "background_color": "#f8fafc",
   "theme_color": "#102a43",
+  "description": "Appointments, patient care and hospital operations in Mogadishu.",
   "icons": [
+    {"src":"images/mhc-192.png","type":"image/png","sizes":"192x192"},
+    {"src":"images/mhc-512.png","type":"image/png","sizes":"512x512"},
     {
       "src": "images/cluster-icon.webp",
       "type": "image/webp",

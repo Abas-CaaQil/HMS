@@ -1,3 +1,5 @@
+import {connectDashboard} from "./dashboard.js";
+import {availability} from "./care.js";
 import {roomList,showRoom,filterRooms,patientRoom} from "./consultation.js";
 import {extra,journey,team,cashdesk,network,employee,sites,options} from "./hub.js";
 const {teamActions}=new URLSearchParams(location.search).get("demo")==="1"?{}:await import("./team-actions.js");
@@ -307,7 +309,7 @@ function start() {
     ()=>{if (!waiting.size && ["activity","dashboard"].includes(view)) render();});
   if(canWrite("appointments")) watchService("onlineRequests",dbQuery(collection(db,"onlineRequests"),where("status","==","Pending")),snap=>{
     requests=snap?snap.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>a.start-b.start):[];
-  },()=>{if(!waiting.size){notify(model());if(view==="requests")render();}});
+  },()=>{if(!waiting.size){notify(model());if(view==="requests"||view==="dashboard")render();}});
   if (canRead("appointments")) watchService("settings",doc(db,"settings","queue"),snap=>{
     // Only a successful read of a missing policy uses the default.
     policy = snap ? snap.data()?.policy || "first" : null;
@@ -320,13 +322,26 @@ function start() {
       indexes.medicines = new Map(data.medicines.map(row=>[row.id,row]));
     },()=>{if(!waiting.size){notify(model());if(["medicines","dashboard"].includes(view))render();}});
   }
-  let day = today();
-  setInterval(()=>{
-    if (today() !== day || (["dashboard","doctors"].includes(view) && !document.querySelector("dialog[open], #main :focus, #main details[open]"))) {
-      if(day!==today()){queueDay="";boardNames=preview;board.send();}
-      day = today();
-      if (!waiting.size) render();
+  let day = today(),stopBusy;
+  function watchBusy(){
+    if(canWrite("appointments"))return;
+    stopBusy?.();extra.busyToday=null;
+    stopBusy=onSnapshot(dbQuery(collection(db,"onlineBusy"),where("date","==",day)),{includeMetadataChanges:true},s=>{
+      extra.busyToday=s.metadata.fromCache?null:s.docs.map(row=>row.data());
+      if(!waiting.size)refreshDuty();
+    },()=>{extra.busyToday=null;refreshDuty();});
+  }
+  function refreshDuty(){
+    for(const el of document.querySelectorAll("[data-duty]")){
+      const d=find("doctors",el.dataset.duty);
+      if(d)el.outerHTML=availability(d,model());
     }
+  }
+  watchBusy();
+  setInterval(()=>{
+    if(day!==today()){day=today();watchBusy();queueDay="";boardNames=preview;board.send();if(!waiting.size)render();}
+    refreshDuty();
+    if (!waiting.size && ["dashboard","doctors"].includes(view) && !document.querySelector("dialog[open], #main :focus, #main details[open]"))render();
   },60000);
   addEventListener("hashchange", route);
   route();
@@ -430,6 +445,10 @@ function render() {
   $(".finder").disabled = false;
   const context = model();
   notify(context);
+  if($("#dialog[open] [data-duty]")){
+    const el=$("#dialog [data-duty]"),d=find("doctors",el.dataset.duty);
+    if(d)el.outerHTML=availability(d,context);
+  }
   document.querySelector(".consult-room[open]")?.refresh?.();
   if(isPaused(view)){
     // Snapshot updates should not restart the entrance animation.
@@ -444,7 +463,7 @@ function render() {
     if(focused)input.focus();
   }
   else if (["journey","network","team","cashdesk"].includes(view))main.innerHTML=({journey,network,team,cashdesk})[view](context);
-  else if (view === "dashboard") main.innerHTML = dashboard(context, range);
+  else if (view === "dashboard") {main.innerHTML = dashboard(context, range);connectDashboard(context,render,toast);}
   else if (view === "reports") main.innerHTML = reports(context,filters);
   else if(view==="requests") main.innerHTML=requestInbox(context);
   else if (view === "queue") main.innerHTML = queuePage(context);

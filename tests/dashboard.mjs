@@ -1,0 +1,31 @@
+import assert from "node:assert/strict";
+import {doctorState} from "../js/domain.js";
+import {periods,metrics,arrange,briefing} from "../js/dashboard.js";
+const d={id:"d",schedule:{days:[0,1,2,3,4,5,6],start:"08:00",end:"17:00",interval:15}};
+const date="2026-12-18",v={date,doctorId:"d",time:"09:00",status:"Scheduled"};
+const at=time=>new Date(date+"T"+time+":00+03:00");
+assert.equal(doctorState(d,[],at("08:30")),"Available");
+assert.equal(doctorState(d,[v],at("09:00")),"Busy");
+assert.equal(doctorState(d,[v],at("09:15")),"On break");
+assert.equal(doctorState(d,[v],at("09:20")),"Available");
+assert.equal(doctorState(d,[{...v,stage:"In consultation"}],at("10:00")),"Busy");
+assert.equal(doctorState(d,[{...v,finishedAt:{toDate:()=>at("09:22")}}],at("09:26")),"On break");
+assert.equal(doctorState(d,[{...v,status:"Cancelled"}],at("09:00")),"Available");
+assert.equal(doctorState({...d,closedDays:[date]},[],at("09:00")),"Away");
+assert.equal(doctorState(d,[],at("17:00")),"Away");
+assert.deepEqual(periods("day","2024-03-01"),["2024-03-01","2024-02-29"]);
+assert.deepEqual(periods("month","2026-01-02"),["2026-01","2025-12"]);
+assert.deepEqual(periods("year",date),["2026","2025"]);
+const m={data:{patients:[{registered:date}],appointments:[{date,status:"Completed"}],bills:[{payments:[{date,amount:4.05},{date:"2025-12-31",amount:16}]}]},canRead:k=>k!=="bills"};
+assert.deepEqual(metrics(m,date).map(r=>r[1]),[1,1,0]);
+m.canRead=k=>k==="bills";
+assert.deepEqual(metrics(m,"2026").map(r=>r[1]),[1,405]);
+assert.deepEqual(metrics(m,"2025-12").map(r=>r[1]),[0,1600]);
+assert.deepEqual(arrange([["a","A"],["b","B"]],[{id:"b",full:true},{id:"b"},{id:"hidden"}]),[["b","B",true],["a","A"]]);
+globalThis.document={documentElement:{lang:"en"}};
+for(const [role,label] of Object.entries({doctor:"Your clinic",admin:"Hospital today",cashier:"Your drawer",staff:"Reception",receptionist:"Reception"})){
+ const line=briefing({...m,me:{role},uid:"test"});
+ assert(line.startsWith(label));
+ if(["staff","doctor","receptionist"].includes(role))assert(!line.includes("$"));
+}
+console.log("OK shifts, booked and actual breaks, leave, period comparisons, payment dates, permissions and layout recovery");

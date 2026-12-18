@@ -1,0 +1,57 @@
+.hero .daily-brief{font-weight:550;max-width:59%;color:#edfaff;line-height:1.55}
+.widget-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);align-items:stretch}
+.widget{min-width:0;display:flex;flex-direction:column;gap:8px;container-type:inline-size}
+.widget>.panel{flex:1;margin:0;min-width:0}
+.wide-widget{grid-column:1/-1}
+.desk-tools{flex-wrap:wrap;gap:10px}.desk-tools .actions{flex-wrap:wrap}
+.desk-tools button[aria-pressed=true]{background:var(--blue);color:white}
+.widget-controls{display:flex;gap:5px;align-items:center;padding:5px;border:1px dashed var(--blue);border-radius:14px;background:var(--tint)}
+.widget-controls button{width:42px;height:40px;padding:0}
+.widget-controls span{display:flex;align-items:center;gap:6px;margin-right:auto;cursor:grab;padding:10px;font-weight:650}
+.widget-controls span svg{pointer-events:none}
+.widget-controls span:active{cursor:grabbing}
+
+.desk-panel{padding:clamp(15px,2vw,23px)}
+.desk-panel h3{margin:0}.desk-panel .split{flex-wrap:wrap;gap:8px}
+.desk-panel small,.layout-tip{display:block;color:var(--muted);margin-top:6px}
+.duty-list{margin-top:13px;max-height:300px;overflow:auto}
+.duty-list>div{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:12px 0}
+.duty-list b{font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.presence{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.presence:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.presence.gray{color:var(--muted);background:var(--canvas)}
+.period-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:12px;margin:15px 0}
+.period-pair label{display:grid;gap:6px;min-width:0;font-size:13px}
+.period-pair input{min-width:0;width:100%;max-width:100%;border-left:4px solid var(--blue)}
+.period-pair label+label input{border-left-color:var(--teal)}
+#period-unit{width:auto}
+.period-row{padding:10px 0;border-top:1px solid var(--line);font-size:13px}
+.period-row small{margin:0}
+.period-value{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) minmax(85px,auto);gap:12px;margin-top:6px;text-align:right;font-variant-numeric:tabular-nums}
+.period-value span{background:var(--canvas);border-radius:6px;overflow:hidden}
+.period-value span:before{content:"";display:block;width:var(--amount);height:9px;border-radius:6px;background:var(--blue)}
+.period-value+.period-value span:before{background:var(--teal)}
+@container (min-width:720px){
+.analytics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}
+.analytics>.split,.analytics>.period-pair,.analytics>small{grid-column:1/-1}
+}
+@container (max-width:460px){
+.widget>.panel .split{flex-wrap:wrap}.widget>.panel .scroll{overflow-x:auto}
+}
+.install-guide{background:var(--white);color:var(--navy);padding:24px;width:min(428px,92vw);border:1px solid var(--line);border-radius:18px;line-height:1.6}
+.install-guide p{margin:16px 0}.install-guide button{min-height:44px}
+[data-theme=dark] .desk-panel,[data-theme=dark] .install-guide{background:#122339;color:#e4eefc}
+[data-theme=dark] .period-value span{background:#243b54}
+@media(max-width:800px){
+.widget-grid{grid-template-columns:minmax(0,1fr)}
+.hero .daily-brief{font-size:12px}
+.desk-tools button,.widget-controls button,.desk-panel input,.desk-panel select,.widget button,.workspace-strip a{min-height:44px;touch-action:manipulation}
+.widget:not(.wide-widget)>.panel{max-height:420px;overflow:auto}
+.wide-widget .duty-list{max-height:none}
+.desk-tools .actions{gap:6px}.desk-tools button{padding:9px}
+.period-pair input,.desk-panel select{font-size:16px}
+}
+@media(max-width:520px){.hero .daily-brief{max-width:100%;background:#082848b0;padding:7px 11px;border-radius:10px}.period-pair{grid-template-columns:minmax(0,1fr)}}
+@media(display-mode:standalone){[data-install]{display:none!important}.topbar{padding-top:env(safe-area-inset-top)}#main{padding-bottom:calc(52px + env(safe-area-inset-bottom))}}
+@media print{.desk-tools,.widget-controls,.layout-tip{display:none!important}.widget-grid,.widget{display:block;container-type:normal}}
+.mhc-installed [data-install]{display:none!important}

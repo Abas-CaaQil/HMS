@@ -30,3 +30,34 @@ window.addEventListener("load", () => {
 if ("serviceWorker" in navigator && isSecureContext) {
   navigator.serviceWorker.register("./sw.js").catch(() => console.warn("Offline page unavailable."));
 }
+
+// Offer installation only on a user gesture. Browser menus remain available
+// on platforms without a programmatic prompt.
+let deferredInstall,installed=!!navigator.standalone;
+window.addEventListener("beforeinstallprompt",event=>{
+  event.preventDefault();
+  deferredInstall=event;
+});
+window.addEventListener("appinstalled",()=>{
+  installed=true;deferredInstall=null;
+  document.documentElement.classList.add("mhc-installed");
+});
+if(installed)document.documentElement.classList.add("mhc-installed");
+document.addEventListener("click",async event=>{
+  const button=event.target.closest("[data-install]");
+  if(!button||installed)return;
+  if(deferredInstall){
+    const prompt=deferredInstall;deferredInstall=null;
+    try{await prompt.prompt();await prompt.userChoice;return;}catch{ /* Show manual steps. */ }
+  }
+  const guide=document.createElement("dialog");
+  guide.className="install-guide";guide.setAttribute("aria-labelledby","install-title");
+  const so=document.documentElement.lang==="so";
+  guide.innerHTML=so?
+    '<h2 id="install-title">Rakib MHC</h2><p>iPhone ama iPad · Ka fur Safari, taabo Share ka dibna Add to Home Screen.</p><p>Android ama kombiyuutar · Ka eeg liiska biraawsarka Install app ama Add to Home screen.</p><p>Internet iyo gelitaan ayaa loo baahan yahay si loo arko xogta bukaanka.</p><button class="primary">Xir</button>':
+    '<h2 id="install-title">Install MHC</h2><p><b>iPhone or iPad</b> · Open in Safari, tap Share, then Add to Home Screen.</p><p><b>Android or desktop</b> · Look for Install app or Add to Home screen in the browser menu. If neither is available, use a bookmark.</p><p>Patient records require a connection and staff sign-in.</p><button class="primary">Close</button>';
+  document.body.append(guide);
+  guide.onclose=()=>guide.remove();
+  guide.querySelector("button").onclick=()=>guide.close();
+  guide.showModal();
+});
