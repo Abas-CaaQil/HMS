@@ -289,10 +289,10 @@ service cloud.firestore {
       allow get: if front();
       function validChange(data) {
         let path=/databases/$(database)/documents/appointments/$(data.visit);
-        let old=exists(path)?get(path).data:null;
-        let next=existsAfter(path)?getAfter(path).data:null;
-        let releasing=old!=null && old.status!='Cancelled' && old.get('windowLocked',false) && calendarId(old)==keyDay;
-        let adding=next!=null && next.status!='Cancelled' && calendarId(next)==keyDay;
+        let old=exists(path)?get(path).data:{'status':'Cancelled'};
+        let next=existsAfter(path)?getAfter(path).data:{'status':'Cancelled'};
+        let releasing=old.status!='Cancelled' && old.get('windowLocked',false) && calendarId(old)==keyDay;
+        let adding=next.status!='Cancelled' && calendarId(next)==keyDay;
         let prev=resource==null?data.bits.replace('1','0'):resource.data.bits;
         let free=releasing?clearRange(prev,old):prev;
         return (releasing || adding) && data.at==request.time && data.bits.size()==1445 && data.bits.matches('[01]+')
