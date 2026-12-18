@@ -31,7 +31,10 @@ onAuthStateChanged(auth,async user=>{
       const active=rows.filter(r=>r.status==="Active");
       $("message").textContent=profile.name+" · Directory administration";
       $("totals").textContent=active.length+" active · "+rows.filter(r=>r.status==="Pending").length+" pending · "+money(active.reduce((n,r)=>n+r.monthly,0)/100)+" monthly contracted fees";
-      $("rows").innerHTML=rows.map(r=>`<article class="row"><div><small>${esc(r.code||"Hospital")} · ${esc(r.status)} · ${esc(r.plan||"No plan")}</small><b>${esc(r.name)}</b><p>${esc(r.location)} · ${money(r.monthly/100)}/month</p></div>
+      $("rows").innerHTML=rows.map(r=>`<article class="site-card">
+        <div class="campus">${r.photo?`<img src="${esc(r.photo)}" alt="">`:""}
+          <strong translate="no">${esc(r.name)}</strong></div>
+        <div class="site-info"><small>${esc(r.code||"Hospital")} · ${esc(r.status)} · ${esc(r.plan||"No plan")}</small><p>${esc(r.location)} · ${money(r.monthly/100)}/month</p>${r.imageSource?`<a class="source" href="${esc(r.imageSource)}" rel="noopener noreferrer" target="_blank">Photo · ${esc(r.credit)} ↗</a>`:r.photo?'<span class="source">Campus illustration</span>':""}</div>
         <div class="links">${r.id==="mhc"?'<a href="app.html">Open hospital ↗</a>':`${r.url?`<a target="_blank" rel="noopener noreferrer" href="${esc(r.url)}staff.html">Hospital login ↗</a>`:""}<button data-edit="${esc(r.id)}">Manage</button>`}</div></article>`).join("");
       $("panel").hidden=false;
     },()=>reset("Owner access unavailable."));

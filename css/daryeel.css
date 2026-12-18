@@ -64,3 +64,13 @@ dialog::backdrop{background:#022326b5;backdrop-filter:blur(6px)}body:has(dialog[
 [hidden]{display:none!important}.search input{color-scheme:light}.install-guide button{background:var(--sea);color:white}.credits{overflow-wrap:anywhere}.copy,.pad{overflow-wrap:anywhere}
 #cards>.facility:only-child{grid-column:1/-1}
 @media(min-width:741px){#cards>.facility:only-child{display:grid;grid-template-columns:1fr 1fr}#cards>.facility:only-child .cover{height:100%;min-height:240px}#cards>.facility:only-child .copy{align-self:center;padding:32px}}
+
+#rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px;background:none;border:0;box-shadow:none;padding:0}
+#rows .site-card{overflow:hidden;border:1px solid var(--line);border-radius:20px;background:var(--paper);display:flex;flex-direction:column;padding:0 0 18px}
+.campus{position:relative;isolation:isolate;background:linear-gradient(125deg,#08746c,#112f46);display:flex;align-items:end;padding:20px;aspect-ratio:1.9;min-height:170px}
+.campus img,.campus:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.campus:before{content:"";z-index:-1;background:linear-gradient(transparent 20%,#03202bad 65%,#021923f5)}
+.campus strong,#detail-title{color:white;font-size:1.35rem;line-height:1.2;margin:0;overflow-wrap:anywhere}
+.campus .art{top:12px;left:12px;right:auto;bottom:auto}
+.site-info{padding:18px 20px 0}.site-info p{margin:6px 0}.site-info .source{font-size:.78rem;color:var(--sub)}
+#rows .links{margin:auto 20px 0;padding-top:15px}
