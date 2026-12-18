@@ -152,22 +152,19 @@ if(!preview) onAuthStateChanged(auth, async user => {
   try {
     const roleRef=await membership(user);
     const profile = await getDoc(roleRef);
-    if (!profile.exists() || (profile.data().superAdmin && profile.data().email !== user.email) || !roleGroup(profile.data().role)) {
+    if (!profile.exists() || profile.data().superAdmin || !roleGroup(profile.data().role)) {
       sessionStorage.setItem("loginError", "This account has no role yet. Ask the administrator.");
       return signOut(auth);
     }
-    if(profile.data().superAdmin && suffix){
-      await logEvent("Platform owner opened hospital",doc(db,"settings","identity"));
-    }
     me = profile.data();
     start();
-    if (me.role==="admin" && !me.superAdmin && user.emailVerified && user.email && me.email!==user.email) {
+    if (me.role==="admin" && !me.hospitalSuper && user.emailVerified && user.email && me.email!==user.email) {
       saveEntity("users",user.uid,{email:user.email},"Verified sign-in email synced")
         .catch(()=>toast("Sign-in email verified. Staff directory sync failed. Check Firestore rules.",true));
     }
     onSnapshot(roleRef, live => {
       const next = live.data();
-      if (!next || next.superAdmin !== me.superAdmin || (next.superAdmin && next.email !== user.email) || next.role !== me.role || next.doctorId !== me.doctorId) {
+      if (!next || next.superAdmin || next.hospitalSuper !== me.hospitalSuper || (next.hospitalSuper && next.email !== user.email) || next.role !== me.role || next.doctorId !== me.doctorId) {
         document.body.classList.add("locked");
         signOut(auth);
       } else if (next.eventId!==me.eventId || next.name!==me.name) {
@@ -185,7 +182,7 @@ if(!preview) onAuthStateChanged(auth, async user => {
 
 function showIdentity() {
   const doctor=me.role==="doctor" && find("doctors",me.doctorId);
-  $("#who").innerHTML = `${profileAvatar(me,doctor)}<div><strong translate="no">${esc(me.name || "Staff")}</strong><span>${roleName(me.role,me.superAdmin)}</span></div>`;
+  $("#who").innerHTML = `${profileAvatar(me,doctor)}<div><strong translate="no">${esc(me.name || "Staff")}</strong><span>${roleName(me.role,me.hospitalSuper)}</span></div>`;
 }
 function start() {
   document.body.classList.remove("locked");
@@ -234,7 +231,6 @@ function start() {
     return links.length ? `<div class="group"><h2>${group}</h2>${links.map(([key, title, symbol]) =>
       `<a href="#${key}" title="${title}" aria-label="${title}">${icon(symbol)}<span>${title}</span></a>`).join("")}</div>` : "";
   }).join("");
-  if(me.superAdmin&&!preview)$("#nav").insertAdjacentHTML("afterbegin",'<div class="group"><h2>DaryeelHub</h2><a href="owner.html">'+icon("building-2")+'<span>Platform owner</span></a></div>');
   mobile.addEventListener("change", () => setMenu(false));
   setMenu(false);
   const waiting = new Set(Object.keys(SCHEMA).filter(canRead));
@@ -288,7 +284,7 @@ function start() {
     if(name)$("#sidebar .brand").textContent=name;
   },()=>{if(!waiting.size && view==="network")render();});
   if (me.role === "admin") onSnapshot(collection(db, "users"), snap => {
-    accounts = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+    accounts = snap.docs.filter(d=>!d.data().superAdmin).map(d => ({ ...d.data(), id: d.id }));
     if (["activity","accounts","dashboard","team","cashdesk"].includes(view) && !waiting.size) render();
   }, fail);
   if(me.role==="admin"){
@@ -664,7 +660,7 @@ const loginFields = `<label>Email<input name="email" type="email" required autoc
   <label>Temporary password (12+ characters)<input name="password" type="password" minlength="12" required autocomplete="new-password"></label>`;
 
 async function revoke(id) {
-  if(me.role!=="admin" || id===auth.currentUser.uid || (!me.superAdmin && accounts.find(a=>a.id===id)?.role==="admin")) return;
+  if(me.role!=="admin" || id===auth.currentUser.uid || (!me.hospitalSuper && accounts.find(a=>a.id===id)?.role==="admin")) return;
   if (!await ask("Remove this person's access?")) return;
   await saveEntity("users",id,null,"Access removed");
   toast("Access removed");

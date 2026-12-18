@@ -105,3 +105,21 @@ dialog::backdrop{background:#022326b5;backdrop-filter:blur(6px)}body:has(dialog[
 #billing label{max-width:100%}#billing article{overflow-wrap:anywhere}
 #bill-error,#error{color:#be3a49}
 @media print{body:has(#invoice-copy)>:not(#invoice-copy){display:none!important}#invoice-copy{color:#131635;background:white;padding:2em}}
+
+.owner-gate{display:grid;grid-template-columns:1.15fr 1fr;min-height:510px;border-radius:30px;overflow:hidden;background:var(--paper);box-shadow:0 22px 80px #1d225414;margin:4vh auto 18px;max-width:1060px}
+.gate-art{padding:clamp(25px,5vw,64px);color:white;background:radial-gradient(circle at 85% 15%,#5c53ea,transparent 56%),linear-gradient(135deg,#14153e,#30226a);display:flex;flex-direction:column;justify-content:center;gap:18px}
+.gate-art h1{font-size:clamp(2rem,4vw,3.5rem);letter-spacing:-.06em;line-height:1.06}
+.gate-art p{color:#d7dcff}.gate-art small,#owner-login small{font-weight:800;letter-spacing:.15em}
+.orb{border:1px solid #ffffff35;border-radius:50%;width:135px;height:135px;display:grid;place-items:center;margin:8px 0 32px;box-shadow:0 0 0 14px #ffffff0a,0 0 0 32px #ffffff09}
+.orb img{width:82px;transform:rotate(-9deg)}
+#owner-login{display:flex;flex-direction:column;justify-content:center;padding:clamp(24px,5vw,60px)}
+#owner-login small,#reset-password{color:var(--sea)}#owner-login p,#message{color:var(--sub)}
+#owner-login label{display:grid;font-weight:600;font-size:.9rem;margin-top:20px;gap:7px}
+#owner-login input{font-size:16px;padding:13px;width:100%;border-radius:12px}
+#reset-password{align-self:end;padding-right:0;margin-bottom:10px}
+#message{margin:14px auto;text-align:center}#metrics{color:var(--sea);font-weight:600}
+#photos,#choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#photos figure{margin:0;font-size:.78rem}#photos img{width:100%;border-radius:10px}
+.library{margin-top:16px}summary{cursor:pointer;font-weight:600}
+@media(max-width:720px){.owner-gate{display:block;margin-top:5px}.gate-art{gap:8px}.orb{display:none}.gate-art h1{font-size:1.85rem}#owner-login{padding:24px}#choices{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:no-preference){.owner-gate{animation:gate-in .45s ease-out}@keyframes gate-in{from{opacity:0;transform:translateY(10px)}}}

@@ -1,5 +1,5 @@
 import {auth,db} from "./firebase.js";
-import {onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {onAuthStateChanged,signOut,signInWithEmailAndPassword,setPersistence,browserSessionPersistence,sendPasswordResetEmail} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {doc,collection,getDocFromServer,onSnapshot,runTransaction,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {audit,saveEntity} from "./operations.js";
 import {hospitals} from "./hospitals.js";
@@ -10,7 +10,7 @@ let stop,stopBills,editing,rows=[],invoices=[];
 const route=r=>r.id==="mhc"?"":"?tenant="+encodeURIComponent(r.id);
 const reset=message=>{
   stop?.();stopBills?.();invoices=[];$("billing").hidden=true;$("ledger").replaceChildren();$("metrics").replaceChildren();$("issue").elements.site.replaceChildren();rows=[];modal.close();form.reset();$("panel").hidden=true;$("rows").replaceChildren();
-  $("exit").hidden=!auth.currentUser;$("signin").hidden=!!auth.currentUser;$("message").textContent=message;
+  $("owner-login").reset();$("exit").hidden=!auth.currentUser;$("signin").hidden=!!auth.currentUser;$("message").textContent=message;
 };
 $("exit").onclick=()=>signOut(auth);
 let timeout;
@@ -37,31 +37,38 @@ onAuthStateChanged(auth,async user=>{
         <div class="campus">${r.cover||r.photo?`<img src="${esc(r.cover||r.photo)}" alt="">`:""}
           <strong translate="no">${esc(r.name)}</strong></div>
         <div class="site-info"><small>${esc(r.code||"Hospital")} · ${esc(r.status)} · ${esc(r.plan||"No plan")}</small><p>${esc(r.location)} · ${r.monthly?money(r.monthly/100)+(r.cycle==="Annual"?"/year":"/month"):"Free"}</p>${r.imageSource?`<a class="source" href="${esc(r.imageSource)}" rel="noopener noreferrer" target="_blank">Photo · ${esc(r.credit)} ↗</a>`:r.photo?'<span class="source">Campus illustration</span>':""}</div>
-        <div class="links">${["Private","Active"].includes(r.status)?`<a href="app.html${route(r)}">Open hospital ↗</a>`:""}${r.status==="Active"?`<a href="app.html${route(r)}#accounts">Accounts</a><a href="staff.html${route(r)}">Staff sign-in</a><a href="book.html${route(r)}">Booking page</a>`:""}<button data-edit="${esc(r.id)}">Manage</button></div></article>`).join("");
-      $("metrics").replaceChildren();renderBilling();
+        <div class="links"><button class="primary" data-edit="${esc(r.id)}">Manage hospital</button>${r.status==="Active"?`<button data-copy="${esc(r.id)}">Copy staff link</button>`:""}</div></article>`).join("");
+      $("metrics").textContent=rows.filter(r=>r.renewal&&new Date(r.renewal+"T23:59:59+03:00").getTime()<=Date.now()+30*86400000).map(r=>r.name+" · Renewal "+r.renewal).join("  /  ");
+      renderBilling();
       $("panel").hidden=false;
     },()=>reset("Owner access unavailable."));
   }catch{reset("Unable to verify access. Check your connection.");}
 });
 function edit(row){
   editing=row.status==="Private"?{...row,status:"Pending"}:row;row=editing;form.reset();$("error").textContent="";
+  $("invite").hidden=!row.fresh;
+  form.elements.invite.required=!!row.fresh;
+  for(const key of Object.keys(groups))form.elements[key].value=row.images?.[key]??"";
   form.elements.approved.checked=!!row.approved||row.id==="mhc";
   form.elements.accent.value=row.accent||({erdogan:"#bc2133",banadir:"#006d82",madina:"#80522c",shaafi:"#303090"}[row.id]||"#1956be");
-  for(const key of ["name","location","focus","notice","cycle","status","plan"])if(row[key])form.elements[key].value=row[key];
+  for(const key of ["name","location","focus","notice","renewal","contract","cycle","status","plan"])if(row[key])form.elements[key].value=row[key];
   form.elements.fee.value=(row.monthly||0)/100;
   modal.showModal();
 }
-$("new").onclick=()=>edit({id:crypto.randomUUID(),status:"Pending"});
-$("rows").onclick=e=>{const id=e.target.dataset.edit;if(id)edit(rows.find(r=>r.id===id));};
+$("new").onclick=()=>edit({id:crypto.randomUUID(),fresh:true,status:"Pending"});
+$("rows").onclick=e=>{const {edit:id,copy}=e.target.dataset;
+if(copy){const r=rows.find(r=>r.id===copy);navigator.clipboard.writeText(new URL("staff.html"+route(r),location.href).href).then(()=>$("message").textContent="Staff sign-in link copied.");return;}if(id)edit(rows.find(r=>r.id===id));};
 $("cancel").onclick=()=>modal.close();
 form.onsubmit=async ev=>{
   ev.preventDefault();
-  const {id,eventId}=editing,{fee,...v}=Object.fromEntries(new FormData(form));
+  const {id,eventId}=editing,{fee,invite,...v}=Object.fromEntries(new FormData(form));
   const previous=editing;
   const save=form.querySelector(".primary");save.disabled=true;
   try{
     for(const k of Object.keys(v))v[k]=v[k].trim();
     if(!v.name||!v.focus||!v.location)throw Error("Complete the hospital profile.");
+    v.images={};
+    for(const key of Object.keys(groups)){if(v[key]!=="")v.images[key]=Number(v[key]);delete v[key];}
     v.managed=true;v.url="";v.approved=!!v.approved;
     if(v.status==="Active"&&!v.approved)throw Error("Confirm authorization before activation.");
     if(v.status==="Suspended"&&!confirm("Suspend access for "+v.name+" without deleting records?"))return;
@@ -69,9 +76,10 @@ form.onsubmit=async ev=>{
     const profile=doc(db,"platformProfiles",id),listing=doc(db,"platformListings",id);
     await runTransaction(db,async tx=>{
       if((await tx.get(profile)).data()?.eventId!==eventId)throw Error("This listing changed. Reopen the form.");
+      if(previous.fresh)tx.set(doc(db,"hospitalSeats",id),{email:invite.trim().toLowerCase(),created:serverTimestamp()});
       tx.set(profile,{...v,monthly:Math.round(Number(fee)*100),updated:serverTimestamp(),eventId:audit(tx,"Hospital profile updated",profile)});
       const visible=v.status==="Active";
-      tx.set(listing,{managed:true,accent:v.accent,logo:visible?v.logo:"",cover:visible?v.cover:"",notice:visible?v.notice:"",name:visible?v.name:"",location:visible?v.location:"",focus:visible?v.focus:"",visible,url:v.status==="Active"?v.url:"",eventId:audit(tx,"Directory updated",listing)});
+      tx.set(listing,{images:v.images,managed:true,accent:v.accent,logo:visible?v.logo:"",cover:visible?v.cover:"",notice:visible?v.notice:"",name:visible?v.name:"",location:visible?v.location:"",focus:visible?v.focus:"",visible,url:v.status==="Active"?v.url:"",eventId:audit(tx,"Directory updated",listing)});
     });
     modal.close();
   }catch(e){$("error").textContent=e.message;}finally{save.disabled=false;}
@@ -132,21 +140,32 @@ $("ledger").onclick=async e=>{
   catch(err){$("bill-error").textContent=err.message;}
 };
 
-$("compare").onclick=async()=>{
-  const button=$("compare"),box=$("metrics"),uid=auth.currentUser?.uid;
-  button.disabled=true;box.textContent="Counting active registers…";
+
+const gate=$("owner-login");
+gate.onsubmit=async event=>{
+  event.preventDefault();
+  const button=gate.querySelector("[type=submit]");
+  button.disabled=true;
   try{
-    const {getCountFromServer}=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
-    const active=rows.filter(r=>r.status==="Active");
-    const result=[];
-    for(const r of active){
-      if(uid!==auth.currentUser?.uid)return;
-      const store=r.id==="mhc"?db:doc(db,"hospitals",r.id);
-      try{
-        const [staff,doctors,patients,visits]=await Promise.all(["users","doctors","patients","appointments"].map(async area=>(await getCountFromServer(collection(store,area))).data().count));
-        result.push(`<article><strong>${esc(r.name)}</strong><p>${staff} accounts · ${doctors} doctor profiles · ${patients} patients · ${visits} appointments</p></article>`);
-      }catch{result.push("<p>"+esc(r.name)+" · Counts unavailable</p>");}
-    }
-    if(uid===auth.currentUser?.uid)box.innerHTML=result.join("")+"<small>All registered entries, including archived and training data.</small>";
-  }finally{button.disabled=false;}
+    await setPersistence(auth,browserSessionPersistence);
+    await signInWithEmailAndPassword(auth,gate.email.value.trim(),gate.password.value).catch(async error=>(await import("./second-factor.js")).challenge(auth,error));
+  }catch{$("message").textContent="Sign-in failed. Check your email, password and connection.";}
+  finally{gate.password.value="";button.disabled=false;}
+};
+$("reset-password").onclick=async()=>{
+  if(!gate.email.reportValidity())return;
+  try{await sendPasswordResetEmail(auth,gate.email.value.trim());$("message").textContent="Check your inbox for a recovery link if this email is registered.";}
+  catch{$("message").textContent="Recovery unavailable. Try again later.";}
+};
+const groups={entrance:"Directory",login:"Staff sign-in",dashboard:"Dashboard",booking:"Appointments",care:"Care and records",office:"Administration",portal:"Patient portal"};
+const library=["Exterior","Reception","Consultation","Laboratory","Team","Corridor","Office","Waiting area"];
+$("photos").innerHTML=library.map((name,i)=>`<figure><img src="images/library-${i}.webp" alt="" loading="lazy"><figcaption>${name}</figcaption></figure>`).join("");
+$("choices").innerHTML=Object.entries(groups).map(([key,name])=>`<label>${name}<select name="${key}"><option value="">Hospital default</option>${library.map((label,i)=>`<option value="${i}">${label}</option>`).join("")}</select></label>`).join("");
+$("report").onclick=()=>{
+  const table=[["Hospital","Access","Plan","Cycle","Fee USD","Renewal","Contract","Paid USD","Open USD"],...rows.map(r=>{
+    const total=status=>invoices.filter(i=>i.site===r.id&&i.status===status).reduce((n,i)=>n+i.amount,0)/100;
+    return [r.name,r.status,r.plan,r.cycle,r.monthly/100,r.renewal,r.contract,total("Paid"),total("Open")];
+  })];
+  const csv=table.map(row=>row.map(v=>'"'+String(v??"").replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"').join(",")).join("\r\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="DaryeelHub-contracts.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 };

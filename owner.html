@@ -3,13 +3,23 @@
 <meta name="referrer" content="no-referrer"><title>DaryeelHub · Owner</title>
 <link rel="stylesheet" href="css/daryeel.css"><link rel="icon" href="images/daryeel.svg">
 </head><body>
-<header class="top"><a class="word" href="index.html"><img src="images/daryeel.svg" alt="">Daryeel<span>Hub</span></a><nav><a href="app.html">MHC workspace</a><button id="exit" hidden>Sign out</button></nav></header>
-<main><section class="owner-box"><small>PLATFORM OWNER</small><h2>Hospital directory</h2>
-<p id="message" role="status">Verifying account…</p><a href="staff.html?owner=1" id="signin" hidden>Sign in as platform owner</a></section>
-<section id="panel" hidden>
+<header class="top"><div class="word" translate="no"><img src="images/daryeel.svg" alt="">Daryeel<span>Hub</span></div><button id="exit" hidden>Sign out</button></header>
+<main>
+<section id="signin" class="owner-gate" hidden>
+  <div class="gate-art"><div class="orb"><img src="images/daryeel.svg" alt=""></div><small>DARYEELHUB · PLATFORM</small><h1>One place to manage your network.</h1><p>Hospital onboarding, brand settings and subscriptions.</p></div>
+  <form id="owner-login" method="post">
+    <small>PLATFORM OWNER</small><h2>Welcome back</h2><p>Sign in to your business console.</p>
+    <label>Email address<input name="email" type="email" autocomplete="username" required></label>
+    <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+    <button id="reset-password" type="button">Forgot password?</button>
+    <button type="submit" class="primary">Sign in to DaryeelHub →</button>
+  </form>
+</section>
+<p id="message" role="status">Verifying account…</p>
+<section id="panel" hidden><small>BUSINESS OVERVIEW</small>
 <div class="row"><h3 id="totals"></h3><button class="primary" id="new">Register hospital</button></div>
-<details class="owner-box"><summary>Deployment settings</summary><p>Current release uses manual subscriptions and encrypted file backups. Scheduled cloud backups and authenticator enrollment have not been enabled. Review Firebase configuration before relying on either feature.</p></details><p class="owner-intro">Private workspaces are for owner setup. Activate only with hospital approval. Staff access is independent of subscriptions.</p>
-<button class="outline" id="compare">Compare active hospitals</button><div id="metrics" aria-live="polite"></div><div class="owner-box" id="rows"></div><div class="links"><a href="app.html#accounts">Manage MHC accounts</a><a href="app.html#activity">Audit history</a></div></section>
+<details class="owner-box"><summary>Deployment settings</summary><p>Current release uses manual subscriptions and encrypted file backups. Scheduled cloud backups and authenticator enrollment have not been enabled. Review Firebase configuration before relying on either feature.</p></details><p class="owner-intro">Manage hospital listings, branding and contracts here. Activate only with hospital approval. Staff access is independent of subscriptions.</p>
+<div class="row"><h2>Hospital directory</h2><button id="report" class="outline">Download report</button></div><div id="metrics"></div><div class="owner-box" id="rows"></div></section>
 <section id="billing" class="owner-box" hidden><small>SUBSCRIPTIONS · USD</small><h2>Invoices</h2>
 <p id="revenue"></p>
 <form id="issue" class="links"><label>Hospital<select name="site" required></select></label>
@@ -19,7 +29,9 @@
 <label>Hospital name<input name="name" maxlength="90" required></label>
 <label>Location<input name="location" maxlength="90" required></label>
 <label>Services<input name="focus" maxlength="150" required></label>
+<label id="invite">First hospital Super Admin email<input name="invite" type="email" autocomplete="off"></label>
 <label>Brand color<input name="accent" type="color"></label>
+<details class="library"><summary>Image library · 8 unbranded photos</summary><div id="photos"></div><div id="choices"></div></details>
 <label>Logo<input type="file" id="logo" accept="image/png,image/jpeg,image/webp"></label>
 <label>Cover photo<input type="file" id="cover" accept="image/png,image/jpeg,image/webp"></label>
 <label>Public announcement<input maxlength="500" name="notice"></label>
@@ -27,7 +39,9 @@
 <label>Subscription plan<select name="plan"><option>Starter</option><option>Professional</option><option>Enterprise</option><option>Custom</option></select></label>
 <label>Billing cycle<select name="cycle"><option>Monthly</option><option>Annual</option></select></label>
 <label>Fee per cycle · USD<input name="fee" type="number" step="0.01" min="0" max="999999" required></label>
-<p class="owner-intro">Use zero for free access. Suspension blocks access without deleting records. Open Accounts after activation to add an administrator.</p>
+<label>Contract reference<input name="contract" maxlength="90"></label>
+<label>Renewal date<input type="date" name="renewal"></label>
+<p class="owner-intro">Use zero for free access. Suspension preserves records. The first administrator verifies their own email at the hospital sign-in page.</p>
 <label><span><input type="checkbox" name="approved" style="width:auto"> I confirm authorization to handle this hospital’s patients and staff.</span></label>
 <p id="error" role="alert"></p><div class="links"><button type="button" id="cancel">Cancel</button><button class="primary">Save changes</button></div></form></dialog>
 <script type="module" src="js/owner.js"></script></body></html>

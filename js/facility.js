@@ -1,16 +1,19 @@
 // All hospital pages use the URL as their scope, never shared browser storage.
 export function applyFacility(h,row,suffix){
   globalThis.facilityName=h.name;
+  globalThis.facilityCampus=h.pictures.care;
   globalThis.facilityQuery=suffix;
   const accent=/^#[0-9a-f]{6}$/i.test(row?.accent)?row.accent:({erdogan:"#bc2133",banadir:"#006d82",madina:"#80522c",shaafi:"#303090"}[h.id]||"#1956be");
   document.documentElement.style.setProperty("--blue",accent);
-  const art=new URL(h.art,document.baseURI).href;
-  const photo=new URL(h.photo||h.art,document.baseURI).href;
+  const url=k=>new URL(h.pictures[k],document.baseURI).href;
+  document.title=document.title.replace(/Mogadishu Health Cluster|DaryeelHub/,()=>h.name);
+  for(const icon of document.querySelectorAll('link[rel="icon"]'))icon.href=h.logo;
   const style=document.createElement("style");
-  style.textContent=`.showcase::before{background-image:url("${art}")!important}
-    #main{--campus:url("${art}")!important}
-    #main:is([data-view=doctors],[data-view=reports],[data-view=patients],[data-view=accounts]){--campus:url("${photo}")!important}
-    .cover{background-image:linear-gradient(90deg,#0b1e47ef,#14224a60),url("${art}")!important}
+  style.textContent=`.showcase::before{background-image:url("${url("login")}")!important}
+    #main{--campus:url("${url("care")}")!important}
+    #main:is([data-view=accounts],[data-view=settings],[data-view=reports],[data-view=backup],[data-view=team]){--campus:url("${url("office")}")!important}
+    .cover{background-image:linear-gradient(90deg,#0b1e47ef,#14224a60),url("${url("booking")}")!important}
+    body.portal main::before{content:"";display:block;aspect-ratio:4;background:url("${url("portal")}") center/cover;border-radius:16px}
     .dh-notice{padding:10px 18px;background:${accent};color:white;position:relative;z-index:5;overflow-wrap:anywhere}
     .dh-logo{display:inline-block;max-width:100%;font-weight:750;font-size:1rem;overflow-wrap:anywhere}
     #submit,.primary:not(.danger){background-color:${accent}}`;

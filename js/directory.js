@@ -44,7 +44,7 @@ export function directory(view, { me, canWrite, data }) {
   if (view === "doctors" && me.role === "admin") {
     buttons.push(action("account", "contact", "Create doctor login", ""));
   }
-  if(staff && me.superAdmin)buttons.push(action("hospitalAdmin","shield-plus","Create hospital admin",""));
+  if(staff && me.hospitalSuper)buttons.push(action("hospitalAdmin","shield-plus","Create hospital admin",""));
   if (staff || canWrite(view)) buttons.push(action(staff ? "staff" : "add", symbol, label));
   const filter = view === "doctors" ? ["specialty","All specialties",[]] : filterFields[view];
   const toggle = (act,options) => `<div class="switcher">${options.map(([id,label,symbol],i)=>
@@ -80,7 +80,7 @@ function cell(model, view, row, field) {
     return `<span class="person">${portrait(row)}<strong translate="no">${esc(value)}</strong></span> ${availability(row,model)}`;
   if (field.key === "name") return view === "departments" ? `<strong>${esc(value)}</strong>` : person(value);
   if (view==="accounts" && field.key==="duties") return esc(duties[row.role] || "");
-  if (field.key === "role") return `<span class="tag">${roleName(value,row.superAdmin)}</span>`;
+  if (field.key === "role") return `<span class="tag">${roleName(value,row.hospitalSuper)}</span>`;
   if (field.type === "ref") {
     const name = model.nameOf(field.to, value);
     if(field.to!=="patients") return esc(name);
@@ -103,7 +103,7 @@ function rowActions(view, row, { me, canWrite, preview }) {
   const actions = [];
   if(view==="appointments" && canWrite("records") && row.status!=="Cancelled")actions.push(button("room",row.id,"stethoscope","Consultation room"));
   if(view==="appointments" && canWrite(view)) actions.push(button("visitMessage",row.id,"message-circle","Message patient"));
-  if (view === "accounts") return row.role === "admin" ? (me.superAdmin&&!row.superAdmin?button("revoke",row.id,"user-x","Revoke administrator"):"—") :
+  if (view === "accounts") return row.role === "admin" ? (me.hospitalSuper&&!row.hospitalSuper?button("revoke",row.id,"user-x","Revoke administrator"):"—") :
     button("role",row.id,"user-cog","Change role")+button("revoke",row.id,"user-x","Remove access");
   if (view==="doctors") actions.push(button("profile",row.id,"contact","Profile"));
   if (view==="patients" && me.role==="admin" && row.hospitalId) actions.push(button("sharePatient",row.id,"qr-code","Show phone QR"));

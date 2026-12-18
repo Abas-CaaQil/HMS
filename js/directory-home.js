@@ -82,7 +82,9 @@ async function updates(){
       if(!row.managed && (!url || url==="https://hospital-e5.web.app/"))continue;
       const origin=hospitals.find(h=>h.id===d.id)||{id:d.id,code:"Hospital",credit:""};
       const img=value=>/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(value)?value:"";
-      const listing={...origin,managed:row.managed===true,accent:/^#[0-9a-f]{6}$/i.test(row.accent)?row.accent:"",logo:img(row.logo)||origin.logo,photo:img(row.cover)||origin.photo,art:img(row.cover)||origin.art,name:row.name,location:row.location,focus:row.focus,tag:row.focus,url};
+      const lib=row.images?.entrance;
+      const entrance=Number.isInteger(lib)&&lib>=0&&lib<=7?"images/library-"+lib+".webp":img(row.cover)||origin.photo||"images/library-0.webp";
+      const listing={...origin,managed:row.managed===true,accent:/^#[0-9a-f]{6}$/i.test(row.accent)?row.accent:"",logo:img(row.logo)||origin.logo,photo:entrance,art:img(row.cover)||origin.art||entrance,name:row.name,location:row.location,focus:row.focus,tag:row.focus,url};
       if(idx<0)sites.push(listing);else sites[idx]=listing;
     }
     render();

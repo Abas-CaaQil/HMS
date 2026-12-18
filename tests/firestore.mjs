@@ -116,7 +116,7 @@ try {
   await assert.rejects(ownerOps.saveEntity("platformListings","demo-site",{...listing,url:"javascript:alert(1)"},"List",true));
   await assert.rejects(ownerOps.saveEntity("platformListings","mhc",listing,"List",true));
   console.log("OK owner directory publishing, private contracts and protected primary hospital");
-  await ownerOps.saveEntity("users","owner",{title:"Manager"});
+  await assert.rejects(ownerOps.saveEntity("users","owner",{title:"Manager"}));
   await assert.rejects(ownerOps.saveEntity("users","owner",{email:"other@example.invalid"}));
   await assert.rejects(ownerOps.saveEntity("users","owner",{superAdmin:false}));
   await assert.rejects(adminOps.saveEntity("users","owner",{role:"staff"}));
@@ -133,7 +133,33 @@ try {
   await adminOps.saveEntity("users","newAccount",{role:"cashier"});
   await adminOps.saveEntity("users","newAccount",{role:"doctor",doctorId:"d1"});
   await assert.rejects(adminOps.saveEntity("users","newAccount",{role:"admin",doctorId:""}));
-  await ownerOps.saveEntity("users","newAccount",{role:"admin",doctorId:""});
+  await assert.rejects(ownerOps.saveEntity("users","newAccount",{role:"admin",doctorId:""}));
+  for(const area of ["patients","users","activity","appointments","records","bills","onlineRequests"])
+    await assertFails(getDocs(collection(connections.owner,area)));
+  await assertFails(getDoc(doc(connections.owner,"patients","p1")));
+  const claim=async (site,uid)=>{
+    const email=uid+"@example.invalid";
+    const client=env.authenticatedContext(uid,{email,email_verified:true}).firestore();
+    const b=writeBatch(client);
+    b.update(doc(client,"hospitalSeats",site),{uid});
+    b.set(site==="mhc"?doc(client,"users",uid):doc(client,"hospitals",site,"users",uid),{name:"Chief",role:"admin",hospitalSuper:true,email,doctorId:""});
+    await b.commit();return client;
+  };
+  await env.withSecurityRulesDisabled(async ctx=>{
+    const seed=ctx.firestore();
+    for(const [site,name] of [["mhc","chief"],["hospital-one","lead"],["madina","privateChief"]])
+      await setDoc(doc(seed,"hospitalSeats",site),{email:name+"@example.invalid"});
+  });
+  await assertFails(claim("mhc","impostor"));
+  connections.chief=await claim("mhc","chief");
+  const chiefOps=await subject("chief");
+  await chiefOps.saveEntity("users","newAccount",{role:"admin",doctorId:""});
+  await assertFails(deleteDoc(doc(connections.chief,"users","owner")));
+  await assertFails(deleteDoc(doc(admin,"users","chief")));
+  await assertFails(getDocs(collection(connections.chief,"invoices")));
+  await assertFails(getDocs(collection(connections.chief,"platformProfiles")));
+  const privateChief=await claim("madina","privateChief");
+  await assertSucceeds(getDocs(collection(privateChief,"hospitals","madina","patients")));
   const org="hospital-one", tenantRef=(client,area,key)=>doc(client,"hospitals",org,area,key);
   const profile={...contract,managed:true,status:"Active",approved:true,cycle:"Monthly"};
   const publish=async (id,active)=>{
@@ -146,7 +172,7 @@ try {
     store("platformListings",{...listing,managed:true,url:"",visible:active});
     await batch.commit();
   };
-  await assertSucceeds(getDocs(collection(connections.owner,"hospitals","madina","patients")));
+  await assertFails(getDocs(collection(connections.owner,"hospitals","madina","patients")));
   await assertFails(getDocs(collection(anon,"hospitals","madina","onlineDoctors")));
   await publish(org,true);
   await publish("hospital-two",true);
@@ -156,7 +182,11 @@ try {
     return import(moduleText(source.replace('import { auth, db } from "./firebase.js";',
       'const db=globalThis.scopeDB,auth={currentUser:{uid:"'+uid+'"}};').replace(/https:.*firebase-firestore.js/,import.meta.resolve("firebase/firestore")).replace("./domain.js",domain).replace("./ui.js",ui)));
   };
-  const principal=await scoped(connections.owner,"owner");
+  await assertFails(getDocs(collection(connections.owner,"hospitals",org,"patients")));
+  await assertFails(getDocs(collection(connections.owner,"hospitals",org,"users")));
+  const lead=await claim(org,"lead");
+  await assertFails(getDocs(collection(lead,"patients")));
+  const principal=await scoped(lead,"lead");
   await principal.saveEntity("users","manager",{role:"admin",name:"Site manager"},"Grant",true);
   const localOps=await scoped(manager,"manager");
   await localOps.saveEntity("users","siteStaff",{role:"staff"},"Grant",true);

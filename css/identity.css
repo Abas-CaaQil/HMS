@@ -112,7 +112,7 @@ body:has(.page,.signin)::before {display:none}
   .showcase::after{background:linear-gradient(0deg,#082540 23%,#082540bc 43%,transparent 60%);backdrop-filter:blur(6px);mask-image:linear-gradient(0deg,black 39%,transparent 56%)}
   body:has(#called) header::after,main:has(#intake)::before{
     content:"";height:clamp(72px,7vw,124px);border-radius:14px;
-    background:url("../images/mhc-reception.webp") right 44%/cover;
+    background:url("../images/library-1.webp") right 44%/cover;
     mask-image:linear-gradient(90deg,transparent,black 45%);order:1;flex:1 1 220px;
   }
   body:has(#called) header time{order:2}

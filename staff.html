@@ -1,14 +1,17 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>if(new URLSearchParams(location.search).has("tenant")){document.documentElement.dataset.loadingSite="true";setTimeout(()=>{if(document.documentElement.dataset.loadingSite)location.replace("index.html")},45000)}</script>
+<style>html[data-loading-site] body{visibility:hidden}html[data-loading-site]{background:#eef3fb}</style>
+<script>if(new URLSearchParams(location.search).get("owner")==="1"){document.documentElement.hidden=true;location.replace("owner.html");}</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#102A43">
   <title>DaryeelHub | Staff sign in</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="apple-touch-icon" href="images/mhc-192.png">
+  <link rel="apple-touch-icon" href="images/dh-192.png">
   <script src="js/preferences.js"></script>
-  <link rel="icon" href="images/mhc-192.png">
+  <link rel="icon" href="images/dh-192.png">
   <link rel="preload" href="assets/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/responsive.css">
@@ -16,6 +19,7 @@
   <script defer src="assets/lucide.min.js"></script>
   <script defer src="js/brand.js"></script>
   <link rel="stylesheet" href="css/identity.css">
+  <link rel="stylesheet" href="css/signin.css">
   <link rel="stylesheet" href="css/dashboard.css">
 </head>
 <body class="login"><script>const hospitalRoute=new URLSearchParams(location.search).get("hospital");if(hospitalRoute&&hospitalRoute!=="mhc")location.replace("index.html?hospital="+encodeURIComponent(hospitalRoute));</script>
@@ -44,7 +48,7 @@
           <span class="control"><i data-lucide="contact"></i>
             <select name="role" required>
               <option value="">Select your role</option>
-              <option value="admin">Admin</option>
+              <option value="admin">Admin / Hospital Super Admin</option>
               <option value="doctor">Doctor</option>
               <option value="staff">Staff</option>
               <option value="cashier">Cashier</option>
@@ -67,6 +71,7 @@
       </div>
       <p id="msg" class="error" role="alert"></p>
       <button type="submit" class="primary" disabled><span>Sign in</span><i data-lucide="arrow-right"></i></button>
+      <button type="button" id="activate" class="link">Activate a hospital administrator invitation</button>
       <div class="notice"><i data-lucide="shield-check"></i>Automatic sign-out after 10 minutes of inactivity</div>
       <button type="button" data-install><i data-lucide="download"></i>Install app</button>
       <div class="hospital-contact"><a href="tel:+252615820767" translate="no">+252 61 582 0767</a><a href="https://wa.me/252615820767" target="_blank" rel="noopener noreferrer">WhatsApp · <span translate="no">+252 61 582 0767</span></a></div>

@@ -1,7 +1,9 @@
 <!doctype html>
 <html lang="en"><head>
+<script>if(new URLSearchParams(location.search).has("tenant")){document.documentElement.dataset.loadingSite="true";setTimeout(()=>{if(document.documentElement.dataset.loadingSite)location.replace("index.html")},45000)}</script>
+<style>html[data-loading-site] body{visibility:hidden}html[data-loading-site]{background:#eef3fb}</style>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="referrer" content="no-referrer"><title>Patient portal | Mogadishu Health Cluster</title>
+<meta name="referrer" content="no-referrer"><title>Patient portal | DaryeelHub</title>
 <link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/hub.css">
 <script src="js/preferences.js"></script></head>
 <body class="portal"><script>const hospitalRoute=new URLSearchParams(location.search).get("hospital");if(hospitalRoute&&hospitalRoute!=="mhc")location.replace("index.html?hospital="+encodeURIComponent(hospitalRoute));</script><main>

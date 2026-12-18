@@ -1,12 +1,14 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>if(new URLSearchParams(location.search).has("tenant")){document.documentElement.dataset.loadingSite="true";setTimeout(()=>{if(document.documentElement.dataset.loadingSite)location.replace("index.html")},45000)}</script>
+<style>html[data-loading-site] body{visibility:hidden}html[data-loading-site]{background:#eef3fb}</style>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#092e60">
   <meta name="referrer" content="no-referrer">
-  <title>Book an appointment | Mogadishu Health Cluster</title>
-  <link rel="icon" href="images/cluster-icon.webp">
+  <title>Book an appointment | DaryeelHub</title>
+  <link rel="icon" href="images/daryeel.svg">
   <link rel="stylesheet" href="css/booking.css">
 
   <script>setTimeout(()=>{const p=document.querySelector("#portal>p[role=status]");if(p)p.textContent="Booking service unavailable. Check your connection and reload."},20000)</script>

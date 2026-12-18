@@ -1,0 +1,13 @@
+.login{padding:clamp(10px,1.5vw,26px);background:var(--paper,#f8faff)}
+.login .showcase{border-radius:26px;box-shadow:0 16px 35px #17375a18}
+#login{width:min(440px,100%)}
+#login .brand{margin-bottom:12px;max-width:210px}
+#login .brand img{max-height:72px;object-fit:contain}
+#login .patient-entry{padding:10px 14px;border-radius:14px;margin-bottom:8px}
+#login h1{margin-top:18px}
+#login .fields{margin-top:18px;gap:14px}
+#login .primary{margin-top:14px;border-radius:13px}
+#login #activate{display:block;margin:12px auto;text-align:center;font-size:.86rem;line-height:1.5}
+#login .notice{margin-top:10px}
+#login input,#login select{font-size:16px}
+@media(max-width:760px){.login .showcase{border-radius:18px}.login{gap:14px}#login .brand{margin-inline:auto}#login .hospital-contact{font-size:.78rem}}

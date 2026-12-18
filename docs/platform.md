@@ -1,8 +1,12 @@
 # DaryeelHub operations
 
-Sign in at owner.html as the protected Group 5 account. Use Manage to change an existing hospital or Register hospital to add a new one. Active grants access immediately, including public requests. Confirm approval first. Pending and Suspended close access. The four named directory contacts initially have owner-only workspaces. They remain public contact listings until configured.
+Sign in at owner.html with the platform account. This console manages contracts, subscriptions and branding. The Firestore client policy does not grant the platform owner clinical or staff access. Project console and server credentials remain a separate administrative boundary.
 
-Open Accounts from an active hospital and choose Create hospital admin. Use a different email for each employee login. Firebase Authentication is shared. A hospital administrator manages Doctor, Staff and Cashier memberships within that hospital. Register the doctor before linking a doctor login. Revoking a membership removes that hospital's access, while preserving the underlying login. To publish availability, use Booking requests → Online directory. Do not use private setup areas for patient data.
+Register a hospital with its first Hospital Super Admin email. Copy the staff link from an active listing. The invited person opens staff.html for that specific hospital, enters the assigned email and a unique password of at least 12 characters, and selects Activate a hospital administrator invitation. They verify the email, then return to the same hospital and select Admin / Hospital Super Admin. Existing verified sign-ins can claim their seat by signing in. Only one verified account can claim each invitation. Changing a claimed administrator requires a privileged, independently verified recovery process.
+
+The hospital Super Admin can create and revoke ordinary administrators. The clinical roles remain Admin, Doctor, Staff and Cashier. The platform owner cannot enter these workspaces. Pending and Suspended block access. Private sites that have no published listing accept their designated verified administrator for setup only. Confirm hospital authorization before collecting any real patient information.
+
+Use the image library in Manage hospital to select independent page images or upload a logo and cover. Keep contracts and internal information out of the public announcement.
 
 ## Manual billing
 

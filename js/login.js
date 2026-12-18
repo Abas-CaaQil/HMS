@@ -1,19 +1,14 @@
 import { roleGroup } from "./schema.js";
-import { auth, db, configured, membership, suffix } from "./firebase.js";
-import { signInWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail, signOut, setPersistence, browserSessionPersistence }
+import { auth, db, root, tenant, configured, membership, suffix } from "./firebase.js";
+import { createUserWithEmailAndPassword, sendEmailVerification, signInWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail, signOut, setPersistence, browserSessionPersistence }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
-import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { doc, getDoc, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-const destination = new URLSearchParams(location.search).get("owner")==="1"?"owner.html":"app.html" + suffix + ((location.hash.startsWith("#patient/") || location.hash.startsWith("#verify/")) ? location.hash : "");
+const destination = "app.html" + suffix + ((location.hash.startsWith("#patient/") || location.hash.startsWith("#verify/")) ? location.hash : "");
 let signingIn = false;
 const form = document.querySelector("#login");
-if(destination==="owner.html"){
-  form.querySelector("h1").textContent="DaryeelHub owner";
-  form.querySelector("h1 + p").textContent="Restricted to the platform owner.";
-  form.elements.role.value="admin";
-  form.elements.role.closest("label").hidden=true;
-}
+
 const msg = document.querySelector("#msg");
 const button = form.querySelector('[type="submit"]');
 const forgot = document.querySelector("#forgot");
@@ -41,13 +36,24 @@ form.addEventListener("submit", async e => {
   try {
     await setPersistence(auth, browserSessionPersistence); // closing the tab signs out
     const { user } = await signInWithEmailAndPassword(auth, form.email.value.trim(), form.password.value).catch(async e=>(await import("./second-factor.js")).challenge(auth,e));
-    const actual = (await getDoc(await membership(user))).data()?.role;
+    const ref=await membership(user);
+    const profile=(await getDoc(ref)).data();
+    if(profile?.superAdmin)throw {code:"owner"};
+    let actual=profile?.role;
+    if(!profile && role==="admin" && user.emailVerified){
+      const seat=doc(root,"hospitalSeats",tenant||"mhc");
+      const batch=writeBatch(root);
+      batch.update(seat,{uid:user.uid});
+      batch.set(ref,{name:"Hospital Super Admin",email:user.email,role:"admin",doctorId:"",hospitalSuper:true});
+      await batch.commit();
+      actual="admin";
+    }
     if (!role || roleGroup(actual) !== role) throw { code: "wrong-role" };
     location.replace(destination);
   } catch (err) {
     if (auth.currentUser) await signOut(auth);
     signingIn = false;
-    const messages = {
+    const messages = {owner:"Use the separate DaryeelHub owner sign-in.",
       "auth/too-many-requests": "Too many attempts. Wait a few minutes.",
       "auth/network-request-failed": "No connection. Check your internet and try again.",
       "permission-denied": "Database blocked access. Contact the administrator."
@@ -83,3 +89,20 @@ forgot.addEventListener("click", async () => {
 });
 
 window.loginReady = true;
+
+document.querySelector("#activate").onclick=async()=>{
+  if(signingIn)return;
+  const email=form.email.value.trim(),password=form.password.value;
+  msg.className="error";
+  if(!email||!form.email.checkValidity()||password.length<12){msg.textContent="Enter your invited email and a new unique password of at least 12 characters.";return;}
+  if(!confirm("Create your login and send an email to verify "+email+"?"))return;
+  signingIn=true;button.disabled=true;
+  try{
+    await setPersistence(auth,browserSessionPersistence);
+    const {user}=await createUserWithEmailAndPassword(auth,email,password);
+    await sendEmailVerification(user);
+    msg.className="success";
+    msg.textContent="Verify the email, then return here and sign in as Admin.";
+  }catch{msg.textContent="Unable to activate. Existing users can sign in or use Forgot password.";}
+  finally{await signOut(auth);form.password.value="";signingIn=false;button.disabled=false;}
+};
