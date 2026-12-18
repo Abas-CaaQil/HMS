@@ -74,3 +74,29 @@ dialog::backdrop{background:#022326b5;backdrop-filter:blur(6px)}body:has(dialog[
 .campus .art{top:12px;left:12px;right:auto;bottom:auto}
 .site-info{padding:18px 20px 0}.site-info p{margin:6px 0}.site-info .source{font-size:.78rem;color:var(--sub)}
 #rows .links{margin:auto 20px 0;padding-top:15px}
+
+/* Platform and hospital identities */
+:root:not([data-theme=dark]){--sea:#4939c5;--ink:#191e44;--back:#f5f6fd;--line:#dce1f1;--sub:#515979}
+[data-theme=dark]{--sea:#b0b2ff;--back:#0d1127;--paper:#171e39;--line:#313c61}
+.welcome:after{background:linear-gradient(95deg,#101740eb 0%,#1a2157c2 36%,transparent 72%)}
+.welcome>img{object-position:70% 28%}
+.welcome small{color:#83ffec}.search:focus-within{box-shadow:0 0 0 3px #60e5db}
+[data-brand=mhc]{--accent:#0a69bf;--stripe:#00aeef}
+[data-brand=erdogan]{--accent:#bc2133;--stripe:#97c6eb}
+[data-brand=banadir]{--accent:#006d82;--stripe:#8bdded}
+[data-brand=madina]{--accent:#80522c;--stripe:#e2b271}
+[data-brand=shaafi]{--accent:#303090;--stripe:#009d50}
+[data-brand] .initial-logo{color:var(--accent)}
+[data-brand] .campus,[data-brand] .cover{border-bottom:5px solid var(--stripe,var(--sea))}
+[data-brand] .chip.direct{color:var(--accent);background:white}
+#cards .facility .primary,#detail .primary{background:var(--accent,#4939c5);color:white}
+#cards .facility .primary:hover,#detail .primary:hover{filter:brightness(.87)}
+#cards .copy{display:flex;flex-direction:column;flex:1}
+#cards .facility{display:flex;flex-direction:column}
+#cards .copy button{margin-top:auto}
+#cards .facility:only-child .cover{aspect-ratio:auto;min-height:195px}
+#detail .links{margin-top:18px}#detail .credits{margin-top:12px}
+#detail .campus{background-color:var(--accent)}
+#detail .campus:before{background:linear-gradient(transparent 25%,color-mix(in srgb,var(--accent,#252361) 55%,transparent) 70%,#0a122cf5)}
+@media(max-width:740px){.welcome>img{object-position:80% center}.welcome:after{background:linear-gradient(90deg,#101740e8,#1218418a)}.welcome>div{padding:24px 18px}.top{padding:10px 0}.top nav{flex-wrap:wrap}.top .word{white-space:nowrap}}
+@media(min-width:741px){#cards>.facility:only-child{display:grid}}

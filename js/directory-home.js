@@ -2,52 +2,67 @@ import {hospitals,emblem} from "./hospitals.js";
 import {esc,icons,icon} from "./ui.js";
 const $=id=>document.getElementById(id),so=document.documentElement.lang==="so",t=(en,sm)=>so?sm:en;
 const modal=$("detail"),cards=$("cards");
-let hidden=new Set(),sites=hospitals.filter(h=>h.id==="mhc"),selected;
+let hidden=new Set(),sites=hospitals.slice(),selected;
 if(so){
   $("lead").textContent="Halkee ayaad rabtaa inaad daryeel ka hesho?";
   $("intro").textContent="Dooro isbitaal si aad u aragto adeegyada iyo ballamaha.";
   $("region").textContent="ISBITAALLADA MUQDISHO";
   $("title").textContent="Dooro isbitaal";
   $("query").placeholder="Raadi isbitaal ama adeeg";
-  $("explain").textContent="Codso booqasho. Soo dhaweynta ayaa xaqiijin doonta ballantaada.";
-  $("staff").textContent="Shaqaalaha";
+  $("explain").textContent="MHC ka codso ballan ama si toos ah u wac isbitaallada kale.";
+  $("staff").textContent="Shaqaalaha MHC";
   $("portal").textContent="Bogga bukaanka MHC";
   $("owner").textContent="Maamulka guud";
 }
 const src=h=>h.imageSource?`<a href="${esc(h.imageSource)}" rel="noopener noreferrer" target="_blank">${esc(h.credit)} ↗</a>`:esc(h.credit);
-const chip=()=>`<span class="chip live">${t("Appointment requests","Codsiyada ballanta")}</span>`;
+const connected=h=>h.id==="mhc"||!!h.url;
+const chip=h=>connected(h)?`<span class="chip live">${t("Appointment requests","Codsiyada ballanta")}</span>`:`<span class="chip direct">${t("Call hospital","Wac isbitaalka")}</span>`;
 const artwork=h=>h.id==="mhc"||h.id==="shaafi"||!h.imageSource;
 function render(){
   const tokens=$("query").value.toLowerCase().trim().split(/\s+/);
   const list=sites.filter(h=>!hidden.has(h.id)&&tokens.every(s=>
     [h.name,h.tag,h.focus,h.location,h.id,h.id==="erdogan"?"digfeer digfer turkey":"",h.id==="mhc"?"mhc":""].join(" ").toLowerCase().includes(s)));
-  cards.innerHTML=list.map(h=>`<article class="facility"><div class="cover">
+  cards.innerHTML=list.map(h=>`<article class="facility" data-brand="${h.id}"><div class="cover">
     ${h.photo?`<img src="${esc(h.photo)}" alt="" loading="lazy">`:""}${chip(h)}
     ${h.photo&&artwork(h)?'<small class="art">'+t("Illustration","Sawir farshaxan")+'</small>':""}</div>
     <div class="copy"><div class="identity"><div class="logo">${emblem(h)}</div><div><small>${esc(h.location)}</small><h3>${esc(h.name)}</h3></div></div>
     <p>${esc(h.tag)}</p>
-    <button class="primary" data-site="${h.id}">${t("Choose hospital","Dooro isbitaalka")} ${icon("arrow-up-right")}</button></div></article>`).join("")||'<p>'+t("No hospitals match. Try a different search.","Isbitaal lama helin.")+'</p>';
+    <button class="primary" data-site="${h.id}">${connected(h)?t("Choose hospital","Dooro isbitaalka"):t("Contact & directions","Xiriir iyo goobta")} ${icon("arrow-up-right")}</button></div></article>`).join("")||'<p>'+t("No hospitals match. Try a different search.","Isbitaal lama helin.")+'</p>';
   icons();
 }
 function detail(h){
   selected=h.id;
+  const link=new URL(location.href);
+  link.searchParams.set("hospital",h.id);
+  history.replaceState(null,"",link);
+  modal.dataset.brand=h.id;
+  const place=encodeURIComponent(h.name+", "+h.location+", Mogadishu, Somalia");
+  const map=`<a class="outline" href="https://www.google.com/maps/search/?api=1&query=${place}" target="_blank" rel="noopener noreferrer">${icon("map-pin")} ${t("Open map","Khariidadda")}</a>`;
   const base=esc(h.url||"");
   modal.innerHTML=`<div class="detail-image campus">${h.art?`<img src="${esc(h.art)}" alt=""><small class="art">${t("Architectural illustration","Sawir farshaxan")}</small>`:""}
     <h2 id="detail-title" translate="no">${esc(h.name)}</h2>
     <button type="button" id="close" aria-label="Close">${icon("x")}</button></div><div class="pad">
     <div class="row">${chip(h)}<small>${esc(h.location)} · ${esc(h.code)}</small></div>
 
-    <p>${esc(h.id==="mhc"?t("Contact reception","La xiriir soo dhaweynta"):h.focus)}</p>${h.url?`<a href="${base}staff.html">Hospital staff sign in ↗</a>`:`<a href="tel:+252615820767">+252 61 582 0767</a>`}<div class="links"><a class="primary" href="${base}book.html">${t("Request appointment","Codso ballan")} ${icon("calendar-plus")}</a><a class="outline" href="${base}book.html#track">${t("Track request","Raac codsiga")}</a><a class="outline" href="${base}portal.html">${t("Patient portal","Bogga bukaanka")}</a></div>
+    <p>${esc(h.id==="mhc"?t("Contact reception","La xiriir soo dhaweynta"):h.focus)}</p>${connected(h)?`${h.url?`<a href="${base}staff.html">Hospital staff sign in ↗</a>`:`<a href="tel:+252615820767">+252 61 582 0767</a>`}<div class="links"><a class="primary" href="${base}book.html">${t("Request appointment","Codso ballan")} ${icon("calendar-plus")}</a><a class="outline" href="${base}book.html#track">${t("Track request","Raac codsiga")}</a><a class="outline" href="${base}portal.html">${t("Patient portal","Bogga bukaanka")}</a>${map}</div>`:`
+      <p>${t("Call the hospital directly for appointments. DaryeelHub does not collect patient details for this hospital.","Si toos ah u wac isbitaalka si aad ballan u qabsato. DaryeelHub xogta bukaanka uma ururiso isbitaalkan.")}</p>
+      <div class="links"><a class="primary" href="tel:${h.phone}">${icon("phone")} ${h.phone}</a>${map}</div>
+      <div class="credits"><a href="https://www.visitsomalia.travel/services/health-service-providers/${h.id==="erdogan"?"somalia-turkiye-erdogan":h.id}-hospital" target="_blank" rel="noopener noreferrer">${t("Contact source","Isha xiriirka")} · Visit Somalia ↗</a></div>`}
       <div class="credits">${h.source?`<a href="${h.source}" target="_blank" rel="noopener noreferrer">${t("Hospital information","Macluumaad")} ↗</a> · `:""}${src(h)}${h.id==="erdogan"?' · <a href="https://lifesom.so/" target="_blank" rel="noopener noreferrer">Logo source ↗</a>':""}</div>
     </div>`;
   $("close").onclick=()=>modal.close();
   icons();modal.showModal();modal.scrollTop=0;
 }
+modal.onclose=()=>{
+  const link=new URL(location.href);
+  link.searchParams.delete("hospital");
+  history.replaceState(null,"",link);
+};
 cards.onclick=ev=>{const btn=ev.target.closest("[data-site]");if(btn)detail(sites.find(x=>x.id===btn.dataset.site));};
 $("query").oninput=render;
 render();
 const id=new URLSearchParams(location.search).get("hospital");
-if(id==="mhc")detail(sites[0]);
+if(sites.some(h=>h.id===id))detail(sites.find(h=>h.id===id));
 
 // Public directory contains only approved public fields. No patient or staff
 // collections are opened here, and directory links carry no credentials.
@@ -56,7 +71,7 @@ async function updates(){
   const {collection,onSnapshot}=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
   onSnapshot(collection(db,"platformListings"),snap=>{
     if(snap.metadata.fromCache)return;
-    hidden=new Set();sites=hospitals.filter(h=>h.id==="mhc");
+    hidden=new Set();sites=hospitals.slice();
     for(const d of snap.docs){
       if(d.id==="mhc"||!/^[a-z0-9-]{2,48}$/.test(d.id))continue;
       const row=d.data(),idx=sites.findIndex(x=>x.id===d.id);
@@ -68,7 +83,8 @@ async function updates(){
       if(idx<0)sites.push(listing);else sites[idx]=listing;
     }
     render();
-    if(modal.open && (hidden.has(selected)||snap.docChanges().some(c=>c.doc.id===selected)))modal.close();
+    if(modal.open && (hidden.has(selected)||snap.docChanges().some(c=>c.doc.id===selected && c.type!=="added")))modal.close();
+    else if(modal.open && sites.find(h=>h.id===selected)?.url)detail(sites.find(h=>h.id===selected));
   },()=>{});
 }
 updates().catch(()=>{ /* Bundled hospitals stay available during directory outages. */ });

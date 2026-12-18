@@ -25,13 +25,13 @@ onAuthStateChanged(auth,async user=>{
     $("exit").hidden=false;$("signin").hidden=true;
     stop=onSnapshot(collection(db,"platformProfiles"),{includeMetadataChanges:true},snapshot=>{
       if(snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites)return;
-      const map=new Map(hospitals.map(h=>[h.id,{...h,status:h.id==="mhc"?"Active":"Pending",monthly:0}]));
+      const map=new Map(hospitals.map(h=>[h.id,{...h,status:h.id==="mhc"?"Active":"Direct contact",monthly:0}]));
       for(const d of snapshot.docs)map.set(d.id,{...map.get(d.id),...d.data(),id:d.id});
       rows=[...map.values()];
       const active=rows.filter(r=>r.status==="Active");
       $("message").textContent=profile.name+" · Directory administration";
-      $("totals").textContent=active.length+" active · "+rows.filter(r=>r.status==="Pending").length+" pending · "+money(active.reduce((n,r)=>n+r.monthly,0)/100)+" monthly contracted fees";
-      $("rows").innerHTML=rows.map(r=>`<article class="site-card">
+      $("totals").textContent=active.length+" connected · "+rows.filter(r=>r.status==="Direct contact").length+" direct contact · "+rows.filter(r=>r.status==="Pending").length+" pending · "+money(active.reduce((n,r)=>n+r.monthly,0)/100)+" monthly contracted fees";
+      $("rows").innerHTML=rows.map(r=>`<article class="site-card" data-brand="${esc(r.id)}">
         <div class="campus">${r.photo?`<img src="${esc(r.photo)}" alt="">`:""}
           <strong translate="no">${esc(r.name)}</strong></div>
         <div class="site-info"><small>${esc(r.code||"Hospital")} · ${esc(r.status)} · ${esc(r.plan||"No plan")}</small><p>${esc(r.location)} · ${money(r.monthly/100)}/month</p>${r.imageSource?`<a class="source" href="${esc(r.imageSource)}" rel="noopener noreferrer" target="_blank">Photo · ${esc(r.credit)} ↗</a>`:r.photo?'<span class="source">Campus illustration</span>':""}</div>
@@ -41,7 +41,7 @@ onAuthStateChanged(auth,async user=>{
   }catch{reset("Unable to verify access. Check your connection.");}
 });
 function edit(row){
-  editing=row;form.reset();$("error").textContent="";
+  editing=row.status==="Direct contact"?{...row,status:"Pending"}:row;row=editing;form.reset();$("error").textContent="";
   for(const key of ["name","location","focus","url","status","plan"])if(row[key])form.elements[key].value=row[key];
   form.elements.fee.value=(row.monthly||0)/100;
   modal.showModal();

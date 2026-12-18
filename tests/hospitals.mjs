@@ -3,6 +3,11 @@ import {existsSync} from "node:fs";
 import {hospitals,demoFor,hospitalById,previewURL} from "../js/hospitals.js";
 import {previewData} from "../js/sample.js";
 assert.equal(hospitals.length,5);
+assert.equal(new Set(hospitals.flatMap(h=>[h.photo,h.art])).size,10);
+const contacts=hospitals.filter(h=>h.id!=="mhc").map(h=>h.phone);
+assert.equal(new Set(contacts).size,4);
+for(const phone of contacts)assert.match(phone,/^[+]252[0-9]{9}$/);
+for(const asset of ["images/daryeel-coast.webp","images/daryeel.svg","images/dh-192.png","images/dh-512.png"])assert(existsSync(asset));
 assert.equal(hospitalById("invalid"),undefined);
 const samples=hospitals.map(h=>{
   for(const asset of [h.logo,h.art,h.photo].filter(Boolean))assert(existsSync(asset),asset);
