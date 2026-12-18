@@ -282,6 +282,7 @@ export function patientDetail(p, model) {
 export function patientCard(p) {
   const link = new URL(new URLSearchParams(location.search).get("demo")==="1"?"app.html?demo=1":"app.html",location.href);
   if(!/^A[1-9]\d{2,}$/.test(p.hospitalId)) throw Error("Assign a patient ID before printing.");
+  if(globalThis.facilityQuery)link.search=globalThis.facilityQuery;
   link.hash = "patient/" + p.hospitalId + "~" + encodeURIComponent(p.id);
   const qr = qrcode(0,"M");
   qr.addData(link.href);
@@ -295,7 +296,7 @@ export function prescription(r,model) {
   let seal="";
   if(!model.preview && r.eventId && r.prescription){
     const qr=qrcode(0,"M");
-    qr.addData(new URL("app.html#verify/"+r.id+"/"+r.eventId,location.href).href);qr.make();
+    qr.addData(new URL("app.html"+(globalThis.facilityQuery||"")+"#verify/"+r.id+"/"+r.eventId,location.href).href);qr.make();
     seal='<div class="qr">'+qr.createSvgTag({cellSize:4,margin:16,scalable:true})+'</div><small>Scan to compare with the current record · Clinician sign-in required</small>';
   }
   return `<div class="receipt-head">${brand}${dateLabel(r.date)}</div>

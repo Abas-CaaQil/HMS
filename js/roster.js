@@ -17,7 +17,7 @@ export async function installDoctors(data,manual=false) {
   if(!missing.length) return 0;
   const required=departments.filter(dep=>missing.some(d=>d.departmentId===dep.id));
   const byName=new Map(data.departments.map(d=>[key(d.name),d.id]));
-  return runTransaction(db,async tx=>{
+  return runTransaction(db.firestore||db,async tx=>{
     const inserts=[];
     // Stable candidate keys make concurrent admin sign-ins converge. Never
     // replace a record just because its key matches an old sample ID.

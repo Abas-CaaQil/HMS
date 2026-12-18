@@ -1,0 +1,39 @@
+// All hospital pages use the URL as their scope, never shared browser storage.
+export function applyFacility(h,row,suffix){
+  globalThis.facilityName=h.name;
+  globalThis.facilityQuery=suffix;
+  const accent=/^#[0-9a-f]{6}$/i.test(row?.accent)?row.accent:({erdogan:"#bc2133",banadir:"#006d82",madina:"#80522c",shaafi:"#303090"}[h.id]||"#1956be");
+  document.documentElement.style.setProperty("--blue",accent);
+  const style=document.createElement("style");
+  style.textContent=`.showcase::before{background-image:url("${h.art}")!important}
+    #main{--campus:url("${h.art}")!important}
+    #main:is([data-view=doctors],[data-view=reports],[data-view=patients],[data-view=accounts]){--campus:url("${h.photo||h.art}")!important}
+    .cover{background-image:linear-gradient(90deg,#0b1e47ef,#14224a60),url("${h.art}")!important}
+    .dh-notice{padding:10px 18px;background:${accent};color:white;position:relative;z-index:5;overflow-wrap:anywhere}
+    .dh-logo{display:inline-block;max-width:100%;font-weight:750;font-size:1rem;overflow-wrap:anywhere}
+    #submit,.primary:not(.danger){background-color:${accent}}`;
+  document.head.append(style);
+  if(row?.notice){
+    const n=document.createElement("aside");n.className="dh-notice noprint";n.textContent=row.notice;
+    (document.querySelector("#main")?.parentElement||document.body).prepend(n);
+  }
+  const refresh=node=>{
+    if(node.nodeType!==1)return;
+    const all=sel=>[...(node.matches(sel)?[node]:[]),...node.querySelectorAll(sel)];
+    for(const a of all("a[href]")){
+      const attr=a.getAttribute("href");
+      if(suffix && /^(staff|app|book|portal|board)\.html(\?hospital=mhc)?(#.*)?$/.test(attr)){
+        a.setAttribute("href",attr.split(/[?#]/)[0]+suffix+a.hash);
+      }
+    }
+    if(h.id!=="mhc"||row?.logo)for(const img of all('img[src="images/mogadishu-health-cluster-logo.webp"]')){
+      img.src=h.logo;img.alt=h.name;img.style.objectFit="contain";
+      if(h.logo==="images/daryeel.svg"){const title=document.createElement("span");title.className="dh-logo";title.textContent=h.name;img.replaceWith(title);}
+    }
+    if(h.name!=="Mogadishu Health Cluster")for(const el of all("footer,p,title,small,.site-location")){
+      for(const child of el.childNodes)if(child.nodeType===3&&child.data.includes("Mogadishu Health Cluster"))child.data=child.data.replaceAll("Mogadishu Health Cluster",()=>h.name);
+    }
+  };
+  refresh(document.documentElement);
+  new MutationObserver(events=>{for(const event of events)for(const n of event.addedNodes)refresh(n)}).observe(document.body,{childList:true,subtree:true});
+}

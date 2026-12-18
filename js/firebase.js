@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore,doc,getDocFromServer,onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // Web config for the hospital-e5 project. Safe to publish: the security rules protect the data.
 const config = {
@@ -15,6 +15,47 @@ const config = {
 export const configured = !config.apiKey.startsWith("YOUR_");
 const app = initializeApp(config);
 export const auth = getAuth(app);
-export const db = getFirestore(app);
+export const root=getFirestore(app);
+// Enable only after Firebase Identity Platform and TOTP are configured.
+globalThis.authenticatorEnrollment=false;
+const params=new URLSearchParams(location.search);
+export const tenant=/\/(?:staff|app|book|portal)\.html$/.test(location.pathname)?params.get("tenant"):null;
+if(tenant!==null && (!/^[a-z0-9-]{2,48}$/.test(tenant)||tenant==="mhc"))throw Error("Invalid hospital");
+export const scope=store=>tenant?doc(store,"hospitals",tenant):store;
+export const db=scope(root);
+export const suffix=tenant?"?tenant="+tenant:"";
+export async function membership(user){
+  const ref=doc(db,"users",user.uid);
+  if(tenant){
+    const owner=doc(root,"users",user.uid);
+    const data=(await getDocFromServer(owner)).data();
+    if(data?.superAdmin && data.role==="admin" && data.email===user.email)return owner;
+  }
+  return ref;
+}
+export let facility;
+if(tenant || (/\/(?:staff|app|book|portal)\.html$/.test(location.pathname)&&!params.has("owner"))){
+  window.facilityLoading=true;
+  const {hospitalById}=await import("./hospitals.js");
+  const id=tenant||"mhc",preset=hospitalById(id);
+  const ref=doc(root,"platformListings",id);
+  const block=()=>location.replace("index.html");
+  const row=(await getDocFromServer(ref).catch(error=>{
+    const message=document.querySelector("#msg,.boot p,#portal,#status");
+    if(message)message.textContent="Could not verify hospital access. Reconnect and reload.";
+    throw error;
+  })).data();
+  if(tenant&&!row&&!/\/(app|staff)\.html$/.test(location.pathname)||row&&!row.visible || !row&&!preset || (tenant && row && !row.managed)){block();await new Promise(()=>{});}
+  const image=v=>/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v)?v:"";
+  facility={...preset,id,customCover:!!image(row?.cover),photo:image(row?.cover)||preset?.photo,name:row?.name||preset?.name,logo:image(row?.logo)||preset?.logo||"images/daryeel.svg",art:image(row?.cover)||preset?.art||"images/daryeel-coast.webp"};
+  if(tenant||row){
+    const {applyFacility}=await import("./facility.js");
+    applyFacility(facility,row,suffix);
+  }
+  window.facilityLoading=false;
+  onSnapshot(ref,{includeMetadataChanges:true},snap=>{
+    if(!snap.metadata.fromCache&&(snap.data()?.visible===false||(!snap.exists()&&!preset)))block();
+  },block);
+}
 // A second instance creates doctor logins without signing the admin out.
 export const signupAuth = getAuth(initializeApp(config, "signup"));

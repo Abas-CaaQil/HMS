@@ -32,7 +32,7 @@ export function projection({live,desks}, patients=[]) {
 
 export function presenter(snapshot,preview=false) {
   let channel;
-  const send = () => channel?.postMessage(navigator.onLine ? snapshot() : null);
+  const send = () => channel?.postMessage(navigator.onLine ? {rows:snapshot(),hospital:globalThis.facilityName||""} : null);
   const close = () => {
     channel?.postMessage(null);
     channel?.close();
@@ -48,6 +48,6 @@ export function presenter(snapshot,preview=false) {
     const key = crypto.randomUUID();
     channel = new BroadcastChannel("mhc-"+key);
     channel.onmessage = e=>{if(e.data==="refresh") send();};
-    window.open((preview?"board.html?demo=1#":"board.html#")+key,"_blank","noopener,noreferrer");
+    window.open((preview?"board.html?demo=1#":"board.html"+(globalThis.facilityQuery||"")+"#")+key,"_blank","noopener,noreferrer");
   }};
 }

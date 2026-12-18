@@ -49,6 +49,15 @@ function show() {
 if (/^[a-f0-9-]{36}$/.test(key) && window.BroadcastChannel) {
   const feed = new BroadcastChannel("mhc-"+key);
   feed.onmessage=({data})=>{
+    if(data && !Array.isArray(data)){
+      if(typeof data.hospital==="string"&&data.hospital){
+        const logo=document.querySelector("header img");
+        if(logo){const label=document.createElement("strong");label.id="facility";logo.replaceWith(label);}
+        $("facility").textContent=data.hospital;
+        document.title=data.hospital+" · Queue";
+      }
+      data=data.rows;
+    }
     rows=Array.isArray(data) && data.every(a=>a && Number.isSafeInteger(a.number) && a.number>0 && typeof a.name==="string" && a.name.length<=36 &&
       Number.isInteger(a.desk) && typeof a.called==="boolean") ? data : null;
     last=Date.now();

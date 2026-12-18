@@ -6,7 +6,7 @@ export function patientIdFromCode(value, base=location.href) {
   try {
     const expected=new URL("app.html",base);
     const url=new URL(value);
-    if (url.origin!==expected.origin || url.pathname!==expected.pathname || url.search!==(new URL(base).searchParams.get("demo")==="1"?"?demo=1":"") ||
+    if (url.origin!==expected.origin || url.pathname!==expected.pathname || url.search!==(new URL(base).searchParams.get("demo")==="1"?"?demo=1":globalThis.facilityQuery||"") ||
         url.username || url.password || !url.hash.startsWith("#patient/")) return "";
     const id=decodeURIComponent(url.hash.slice(9));
     return id && !/[/\u0000-\u001f]/.test(id) && id.length<=1500 ? id : "";
@@ -16,7 +16,7 @@ export function patientIdFromCode(value, base=location.href) {
 export function scanPatient(open,viewPatient) {
   open("Scan patient ID",`<div class="scanner">
     <video hidden muted playsinline aria-label="Camera preview"></video>
-    <p>Scan an MHC card or select a QR image. Images stay on this device.</p>
+    <p>Scan a hospital card or select a QR image. Images stay on this device.</p>
     <div class="actions"><button type="button" class="primary" id="camera">${icon("camera")}Start camera</button>
     <label class="file-button">${icon("image")}Choose image<input type="file" accept="image/*" id="qr-file"></label></div>
     <p role="status" class="scan-status"></p></div>`);
@@ -49,6 +49,7 @@ export function scanPatient(open,viewPatient) {
     const result=window.jsQR(frame.data,frame.width,frame.height);
     if(!result) return false;
     const target=new URL("patient.html",site.publicRoot);
+    if(globalThis.facilityQuery)target.search=globalThis.facilityQuery;
     const fragment=result.data.slice(target.href.length);
     if(result.data.startsWith(target.href) && (/^#[a-f0-9]{48}\.[a-f0-9]{64}$/.test(fragment) || /^#demo-pat\d+$/.test(fragment))) {
       stop();

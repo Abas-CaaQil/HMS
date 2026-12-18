@@ -38,6 +38,7 @@ export function workspaceActions({addAccount,loginFields,model,find,open,ask,edi
   }
 
   function rename() {
+    if(model().me.superAdmin && globalThis.facilityQuery)throw Error("Edit the platform profile from the MHC workspace.");
     const {me}=model();
     open("Edit profile",`<label class="wide">Full name<input name="name" maxlength="100" autocomplete="name" required value="${esc(me.name)}"></label>
       <label>Job title<input name="title" maxlength="90" value="${esc(me.title)}"></label>
@@ -71,7 +72,7 @@ export function workspaceActions({addAccount,loginFields,model,find,open,ask,edi
         if(email.toLowerCase()===user.email.toLowerCase()) throw Error("Enter a different email.");
         if(!await ask("Send a verification link to "+email+"?")) throw Error("Email unchanged.");
         try {
-          await reauthenticateWithCredential(user,EmailAuthProvider.credential(user.email,current));
+          await reauthenticateWithCredential(user,EmailAuthProvider.credential(user.email,current)).catch(async e=>(await import("./second-factor.js")).challenge(auth,e));
           await verifyBeforeUpdateEmail(user,email);
         } catch(error) {
           throw Error(error.code==="auth/too-many-requests"?"Too many attempts. Wait a few minutes.":"Could not request the change. Check your current password, email and connection.");
@@ -119,7 +120,7 @@ export function workspaceActions({addAccount,loginFields,model,find,open,ask,edi
         const user=auth.currentUser;
         const target=doc(db,"users",user.uid);
         try {
-          await reauthenticateWithCredential(user,EmailAuthProvider.credential(user.email,current));
+          await reauthenticateWithCredential(user,EmailAuthProvider.credential(user.email,current)).catch(async e=>(await import("./second-factor.js")).challenge(auth,e));
           await updatePassword(user,next);
         } catch {
           logEvent("Password change",target,"failed").catch(()=>{});
@@ -134,7 +135,7 @@ export function workspaceActions({addAccount,loginFields,model,find,open,ask,edi
     if(me.role!=="admin") return;
     const user=id && accounts.find(a=>a.id===id);
     if(id && (!user || user.role==="admin")) return;
-    const choices=user ? ROLES : initial==="admin" && me.superAdmin ? ["admin"] : initial==="doctor" ? ["doctor"] : ["staff","cashier"];
+    const choices=user ? ROLES.filter(r=>r!=='admin') : initial==="admin" && me.superAdmin ? ["admin"] : initial==="doctor" ? ["doctor"] : ["staff","cashier"];
     const selected=user ? roleGroup(user.role) : initial;
     const doctors=data.doctors.filter(d=>!accounts.some(a=>a.id!==id && a.doctorId===d.id));
     open(user?"Change role":initial==="admin"?"Create hospital admin":initial==="doctor"?"Create doctor login":"Add staff login",`
@@ -218,6 +219,7 @@ export function workspaceActions({addAccount,loginFields,model,find,open,ask,edi
           await saveEntity("doctors",doctor.id,{schedule:{...current,interval}},"Consultation duration changed");
         });
     },
+    authenticator:async()=>{const {enroll}=await import("./second-factor.js");return enroll(auth.currentUser,open,esc);},
     hospitalAdmin:()=>{if(model().me.superAdmin)accountForm(null,"admin");},account:()=>accountForm(null,"doctor"),staff:()=>accountForm(null),role:id=>accountForm(id),
     checkin,password,rename,backfill,changeEmail,numberRegisters
   };

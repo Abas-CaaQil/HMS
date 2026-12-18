@@ -1,9 +1,9 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,inMemoryPersistence,setPersistence,signOut,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendEmailVerification} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,getDocFromServer,getDocsFromServer,query,where,collection,doc,setDoc,serverTimestamp,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import {db as hospital} from "./firebase.js";
+import {root as hospital,scope} from "./firebase.js";
 import {$,esc as e,money,visitLabel} from "./ui.js";
-const app=initializeApp(hospital.app.options,"patient"),auth=getAuth(app),db=getFirestore(app);
+const app=initializeApp(hospital.app.options,"patient"),auth=getAuth(app),db=scope(getFirestore(app));
 await setPersistence(auth,inMemoryPersistence);
 const status=$("#status"),entry=$("#entry"),results=$("#results"),exit=$("#exit");
 let timer,stop,uid;
@@ -25,7 +25,7 @@ entry.onsubmit=async ev=>{
   if(join && password.length<10){status.textContent="Use at least 10 characters.";return;}
   enable(false);
   try{
-    const {user}=await (join?createUserWithEmailAndPassword:signInWithEmailAndPassword)(auth,email,password);
+    const {user}=await (join?createUserWithEmailAndPassword:signInWithEmailAndPassword)(auth,email,password).catch(async e=>(await import("./second-factor.js")).challenge(auth,e));
     entry.reset();
     if(!user.emailVerified){
       await sendEmailVerification(user);

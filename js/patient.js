@@ -2,6 +2,8 @@ import {site} from "./site.js";
 import { summary, unseal } from "./share.js";
 
 const main=document.querySelector("main"),button=document.querySelector("#view");
+const tenant=new URLSearchParams(location.search).get("tenant");
+if(tenant!==null&&!/^[a-z0-9-]{2,48}$/.test(tenant))throw Error("Invalid hospital");
 let fragment=location.hash.slice(1),timer,poll,closed=false;
 history.replaceState(null,"",location.pathname);
 const demo=/^demo-pat\d+$/.test(fragment);
@@ -72,7 +74,7 @@ button.onclick=async()=>{
       data=summary(fragment.slice(5),previewData().data);
     } else {
       const [token,secret]=fragment.split(".");
-      const url="https://firestore.googleapis.com/v1/projects/"+site.projectId+"/databases/(default)/documents/patientShares/"+token;
+      const url="https://firestore.googleapis.com/v1/projects/"+site.projectId+"/databases/(default)/documents/"+(tenant?"hospitals/"+tenant+"/":"")+"patientShares/"+token;
       const options={cache:"no-store",credentials:"omit",redirect:"error"};
       const response=await fetch(url,options);
       if(!response.ok) return end(unavailable);

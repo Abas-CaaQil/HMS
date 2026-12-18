@@ -41,6 +41,7 @@ export async function unseal(secret,sealed) {
 export async function showPatientQR(id,model,open) {
   // A phone cannot reach localhost or the desktop's private development server.
   const link=new URL("patient.html",site.publicRoot);
+  if(model.hospital?.id && model.hospital.id!=="mhc")link.searchParams.set("tenant",model.hospital.id);
   const copy=summary(id,model.data);
   let revoke;
   if(model.preview) link.hash="demo-"+id;
@@ -53,7 +54,7 @@ export async function showPatientQR(id,model,open) {
     const {secret,sealed}=await seal(copy);
     if(sealed.length>900000) throw Error("This record is too large for a temporary QR.");
     const token=hex(random(24)),ref=doc(db,"patientShares",token);
-    const batch=writeBatch(db);
+    const batch=writeBatch(db.firestore||db);
     batch.set(ref,{sealed,created:serverTimestamp()});
     audit(batch,"Temporary patient QR issued",doc(db,"patients",id));
     try { await batch.commit(); }

@@ -18,7 +18,7 @@ export function teamActions({model,open,ask,find,edit}){
     if(status==="Approved" && model().data.appointments.some(a=>a.doctorId===day.doctorId && a.date===day.date && a.status==="Scheduled"))throw Error("Reschedule existing appointments before approving leave.");
     if(!await ask(status+" · "+day.date+" · "+model().nameOf("doctors",day.doctorId)+"?"))return;
     const ref=doc(db,"leaveRequests",id),block=doc(db,"closures",id);
-    await runTransaction(db,async tx=>{
+    await runTransaction(db.firestore||db,async tx=>{
       const current=(await tx.get(ref)).data();
       if(current?.status!==day.status)throw Error("Leave request changed.");
       if(status==="Approved"){
@@ -72,7 +72,7 @@ export function teamActions({model,open,ask,find,edit}){
     },
     identity:()=>{
       const r=extra.identity;
-      open("Brand & documents",field("name","Hospital name","text",r.name||"Mogadishu Health Cluster")+field("address","Location","text",r.address||"Mogadishu, Somalia")+field("accent","Accent","color",r.accent||"#1956be")+field("footer","Document line","text",r.footer||"+252 61 582 0767"),v=>create("settings","identity",v));
+      open("Brand & documents",field("name","Hospital name","text",r.name||globalThis.facilityName||"Mogadishu Health Cluster")+field("address","Location","text",r.address||"Mogadishu, Somalia")+field("accent","Accent","color",r.accent||"#1956be")+field("footer","Document line","text",r.footer||"+252 61 582 0767"),v=>create("settings","identity",v));
     },
     grant:()=>open("Link verified patient",'<p class="wide">Check the patient’s identity and compare both fields with the verified account shown on their device.</p>'+field("uid","Portal account ID","text","","minlength=20")+field("email","Verified email","email")+'<label class="wide">Patient<select name="patientId" required><option value="">Choose patient</option>'+options(model().data.patients.filter(p=>!p.archived && p.hospitalId).map(p=>({...p,name:p.hospitalId+" · "+p.name})))+'</select></label>',async ({uid,email,patientId})=>{
       if(!/^[a-zA-Z0-9_-]{20,100}$/.test(uid))throw Error("Check the portal account ID.");
@@ -80,7 +80,7 @@ export function teamActions({model,open,ask,find,edit}){
       if(!await ask("Allow "+email+" to view visits, prescriptions and receipts for "+patient.name+" ("+patient.hospitalId+")?"))throw Error("Link cancelled.");
       const rows=["appointments","records"].flatMap(area=>model().data[area].filter(r=>r.patientId===patientId).map(r=>[area,r]));
       for(let i=0;i<rows.length;i+=12){
-        const batch=writeBatch(db);
+        const batch=writeBatch(db.firestore||db);
         for(const [area,r] of rows.slice(i,i+12))publishSummary(batch,area,r.id,r);
         await batch.commit();
       }

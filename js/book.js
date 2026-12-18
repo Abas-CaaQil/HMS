@@ -127,7 +127,7 @@ async function submit(e){
   if(!phone||name.length<2){output.textContent=t("Enter your full name and valid phone number.","Geli magaca oo buuxa iyo telefoon sax ah.");return;}
   if(!navigator.onLine){output.textContent=failure();return;}
   const key=Array.from(crypto.getRandomValues(new Uint8Array(20)),x=>x.toString(16).padStart(2,"0")).join("");
-  const b=writeBatch(db);
+  const b=writeBatch(db.firestore||db);
   b.set(doc(db,"onlineRequests",key),{name,phone,doctorId:selected,date:day,time,reason:data.get("reason"),status:"Pending",created:serverTimestamp(),start:Timestamp.fromDate(new Date(day+"T"+time+":00+03:00"))});
   b.set(doc(db,"onlineTickets",key),{status:"Pending",created:serverTimestamp()});
   b.set(doc(db,"onlineThrottle",selected),{key,at:serverTimestamp()});

@@ -35,24 +35,25 @@ export function archiveActions({open,model,log,restore,edit}){
     if(m.preview || m.me.role!=="admin" || !m.ops || m.missing.has("medicines"))throw Error("Connect all registers first.");
     open("Encrypted backup",passphrase+`<label class="wide">Repeat passphrase<input required type="password" name="repeat" autocomplete="off"></label><p class="wide">Keep the passphrase separate. Lost passphrases cannot be recovered. Care operations are included as an archive only.</p>`,async v=>{
       if(v.password!==v.repeat)throw Error("Passphrases do not match.");
-      const copy=await lockFile({type:"records",site:location.origin+location.pathname,data:m.data,archive:m.ops},v.password);
+      const copy=await lockFile({type:"records",site:location.origin+location.pathname+(globalThis.facilityQuery||""),data:m.data,archive:m.ops},v.password);
       await log();
-      downloadFile(copy,"hospital-"+new Date().toISOString().slice(0,10));
+      downloadFile(copy,(m.hospital?.id||"mhc")+"-"+new Date().toISOString().slice(0,10));
     });
   }
   function readFile(file){
     if(model().preview||model().me.role!=="admin")return;
-    if(file.format!=="mhc-v1")return restore(file);
+    if(file.format!=="mhc-v1"){if(globalThis.facilityQuery)throw Error("Use an encrypted backup for this hospital.");return restore(file);}
     open("Open encrypted file",passphrase,async v=>{
       const item=await unlockFile(file,v.password);
       if(item.type==="intake"){
+        if(globalThis.facilityQuery)throw Error("This draft has no matching hospital.");
         const p=item.patient;
         if(model().data.patients.some(r=>r.name.trim().toLowerCase()===p.name.trim().toLowerCase()&&String(r.age)===String(p.age)))
           throw Error("Possible duplicate. Check the patient directory before registration.");
         edit("patients",null,p);
         return "Check the draft and save to register.";
       }
-      if(item.type!=="records"||item.site!==location.origin+location.pathname)throw Error("Backup belongs to another site.");
+      if(item.type!=="records"||item.site!==location.origin+location.pathname+(globalThis.facilityQuery||""))throw Error("Backup belongs to another site.");
       await restore(item.data);
     });
   }

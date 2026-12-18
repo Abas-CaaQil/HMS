@@ -8,17 +8,26 @@
 <p id="message" role="status">Verifying account…</p><a href="staff.html?owner=1" id="signin" hidden>Sign in as platform owner</a></section>
 <section id="panel" hidden>
 <div class="row"><h3 id="totals"></h3><button class="primary" id="new">Register hospital</button></div>
-<p class="owner-intro">Direct contact listings provide phone and map links. Each connected hospital uses a separate Firebase project. Listings control discovery only. Manage hospital staff and access in their own workspace.</p>
-<div class="owner-box" id="rows"></div><div class="links"><a href="app.html#accounts">Manage MHC accounts</a><a href="app.html#activity">Audit history</a></div></section>
-</main>
+<details class="owner-box"><summary>Deployment settings</summary><p>Current release uses manual subscriptions and encrypted file backups. Scheduled cloud backups and authenticator enrollment have not been enabled. Review Firebase configuration before relying on either feature.</p></details><p class="owner-intro">Private workspaces are for owner setup. Activate only with hospital approval. Staff access is independent of subscriptions.</p>
+<button class="outline" id="compare">Compare active hospitals</button><div id="metrics" aria-live="polite"></div><div class="owner-box" id="rows"></div><div class="links"><a href="app.html#accounts">Manage MHC accounts</a><a href="app.html#activity">Audit history</a></div></section>
+<section id="billing" class="owner-box" hidden><small>SUBSCRIPTIONS · USD</small><h2>Invoices</h2>
+<p id="revenue"></p>
+<form id="issue" class="links"><label>Hospital<select name="site" required></select></label>
+<label>Period starts<input name="period" type="month" required></label><button class="primary">Issue invoice</button></form>
+<p id="bill-error" role="alert"></p><div id="ledger"></div></section></main>
 <dialog id="edit"><form class="owner-box" method="post"><h2>Hospital listing</h2>
 <label>Hospital name<input name="name" maxlength="90" required></label>
 <label>Location<input name="location" maxlength="90" required></label>
 <label>Services<input name="focus" maxlength="150" required></label>
-<label>Hospital site · separately provisioned Firebase Hosting URL<input type="url" name="url" placeholder="https://project-id.web.app/"></label>
+<label>Brand color<input name="accent" type="color"></label>
+<label>Logo<input type="file" id="logo" accept="image/png,image/jpeg,image/webp"></label>
+<label>Cover photo<input type="file" id="cover" accept="image/png,image/jpeg,image/webp"></label>
+<label>Public announcement<input maxlength="500" name="notice"></label>
 <label>Status<select name="status"><option>Pending</option><option>Active</option><option>Suspended</option></select></label>
 <label>Subscription plan<select name="plan"><option>Starter</option><option>Professional</option><option>Enterprise</option><option>Custom</option></select></label>
-<label>Agreed monthly fee · USD<input name="fee" type="number" step="0.01" min="0" max="999999" required></label>
-<p class="owner-intro">Before activation, verify the hospital’s approval, dedicated project, administrator and booking page. Suspension removes the public listing without disabling the hospital's own service.</p>
+<label>Billing cycle<select name="cycle"><option>Monthly</option><option>Annual</option></select></label>
+<label>Fee per cycle · USD<input name="fee" type="number" step="0.01" min="0" max="999999" required></label>
+<p class="owner-intro">Use zero for free access. Suspension blocks access without deleting records. Open Accounts after activation to add an administrator.</p>
+<label><span><input type="checkbox" name="approved" style="width:auto"> I confirm authorization to handle this hospital’s patients and staff.</span></label>
 <p id="error" role="alert"></p><div class="links"><button type="button" id="cancel">Cancel</button><button class="primary">Save changes</button></div></form></dialog>
 <script type="module" src="js/owner.js"></script></body></html>

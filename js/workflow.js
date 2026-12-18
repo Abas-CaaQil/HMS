@@ -37,7 +37,7 @@ export async function commitTask(input,prior,step) {
   const {id,...initial}=input;
   const ref=prior?doc(db,"careOps",prior.id):id?doc(db,"careOps",id):doc(collection(db,"careOps"));
   const actor=auth.currentUser.uid,stamp=new Date().toISOString();
-  await runTransaction(db,async tx=>{
+  await runTransaction(db.firestore||db,async tx=>{
     const latest=(await tx.get(ref)).data();
     if(prior ? !latest || latest.version!==prior.version : latest)
       throw Error("This entry already exists or has changed. Reopen it to continue.");

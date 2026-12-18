@@ -21,9 +21,9 @@ if (login) {
   });
 }
 window.addEventListener("load", () => {
-  if (login && !window.loginReady) {
+  if (login && !window.loginReady && !window.facilityLoading) {
     document.querySelector("#msg").textContent = "Sign-in could not load. Check your connection and reload this page.";
-  } else if (!login && !window.appReady) {
+  } else if (!login && !window.appReady && !window.facilityLoading && document.querySelector(".boot p")) {
     document.querySelector(".boot p").innerHTML = 'Unable to load the workspace. <a href="app.html">Try again</a>';
   }
 });

@@ -1,11 +1,11 @@
 import { roleGroup } from "./schema.js";
-import { auth, db, configured } from "./firebase.js";
+import { auth, db, configured, membership, suffix } from "./firebase.js";
 import { signInWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail, signOut, setPersistence, browserSessionPersistence }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-const destination = new URLSearchParams(location.search).get("owner")==="1"?"owner.html":"app.html" + ((location.hash.startsWith("#patient/") || location.hash.startsWith("#verify/")) ? location.hash : "");
+const destination = new URLSearchParams(location.search).get("owner")==="1"?"owner.html":"app.html" + suffix + ((location.hash.startsWith("#patient/") || location.hash.startsWith("#verify/")) ? location.hash : "");
 let signingIn = false;
 const form = document.querySelector("#login");
 if(destination==="owner.html"){
@@ -40,8 +40,8 @@ form.addEventListener("submit", async e => {
   const role = new FormData(form).get("role");
   try {
     await setPersistence(auth, browserSessionPersistence); // closing the tab signs out
-    const { user } = await signInWithEmailAndPassword(auth, form.email.value.trim(), form.password.value);
-    const actual = (await getDoc(doc(db, "users", user.uid))).data()?.role;
+    const { user } = await signInWithEmailAndPassword(auth, form.email.value.trim(), form.password.value).catch(async e=>(await import("./second-factor.js")).challenge(auth,e));
+    const actual = (await getDoc(await membership(user))).data()?.role;
     if (!role || roleGroup(actual) !== role) throw { code: "wrong-role" };
     location.replace(destination);
   } catch (err) {

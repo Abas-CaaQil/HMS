@@ -26,7 +26,7 @@ export function messageText(visit,kind,language){
     Completed:["Thank you for your visit. Contact reception if you need another appointment.","Waad ku mahadsan tahay booqashadaada. La xiriir soo dhaweynta haddii aad u baahan tahay ballan kale."],
     Contact:["Please call reception about your appointment.","Fadlan kala xiriir soo dhaweynta arrinta ballantaada."]
   }[kind];
-  return text?["Mogadishu Health Cluster",text[language==="so"?1:0],"+252 61 582 0767"].join("\n\n"):"";
+  return text?[globalThis.facilityName||"Mogadishu Health Cluster",text[language==="so"?1:0],"+252 61 582 0767"].join("\n\n"):"";
 }
 
 export function messageLinks(raw,body){

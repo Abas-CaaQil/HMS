@@ -53,7 +53,7 @@ export function comparison(m){
     }).join("")}<small>Recorded totals · Current periods may be incomplete.</small></section>`;
 }
 const prefs=new Map();
-const storageKey=m=>"mhc.widgets.1."+m.me.role+"."+m.uid;
+const storageKey=m=>"mhc.widgets.1."+(m.hospital?.id&&m.hospital.id!=="mhc"?m.hospital.id+".":"")+m.me.role+"."+m.uid;
 export function arrange(defaults,stored){
   const byId=new Map(defaults.map(item=>[item[0],item])),list=[];
   for(const entry of Array.isArray(stored)?stored:[]){

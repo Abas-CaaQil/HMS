@@ -15,14 +15,14 @@ if(so){
   $("owner").textContent="Maamulka guud";
 }
 const src=h=>h.imageSource?`<a href="${esc(h.imageSource)}" rel="noopener noreferrer" target="_blank">${esc(h.credit)} ↗</a>`:esc(h.credit);
-const connected=h=>h.id==="mhc"||!!h.url;
+const connected=h=>h.id==="mhc"||!!h.url||h.managed===true;
 const chip=h=>connected(h)?`<span class="chip live">${t("Appointment requests","Codsiyada ballanta")}</span>`:`<span class="chip direct">${t("Call hospital","Wac isbitaalka")}</span>`;
 const artwork=h=>h.id==="mhc"||h.id==="shaafi"||!h.imageSource;
 function render(){
   const tokens=$("query").value.toLowerCase().trim().split(/\s+/);
   const list=sites.filter(h=>!hidden.has(h.id)&&tokens.every(s=>
     [h.name,h.tag,h.focus,h.location,h.id,h.id==="erdogan"?"digfeer digfer turkey":"",h.id==="mhc"?"mhc":""].join(" ").toLowerCase().includes(s)));
-  cards.innerHTML=list.map(h=>`<article class="facility" data-brand="${h.id}"><div class="cover">
+  cards.innerHTML=list.map(h=>`<article class="facility" data-brand="${h.id}" style="${h.accent?`--accent:${h.accent}`:""}"><div class="cover">
     ${h.photo?`<img src="${esc(h.photo)}" alt="" loading="lazy">`:""}${chip(h)}
     ${h.photo&&artwork(h)?'<small class="art">'+t("Illustration","Sawir farshaxan")+'</small>':""}</div>
     <div class="copy"><div class="identity"><div class="logo">${emblem(h)}</div><div><small>${esc(h.location)}</small><h3>${esc(h.name)}</h3></div></div>
@@ -39,12 +39,14 @@ function detail(h){
   const place=encodeURIComponent(h.name+", "+h.location+", Mogadishu, Somalia");
   const map=`<a class="outline" href="https://www.google.com/maps/search/?api=1&query=${place}" target="_blank" rel="noopener noreferrer">${icon("map-pin")} ${t("Open map","Khariidadda")}</a>`;
   const base=esc(h.url||"");
+  const scope=h.managed&&h.id!=="mhc"?"?tenant="+h.id:"";
+  modal.style.setProperty("--accent",h.accent||"");
   modal.innerHTML=`<div class="detail-image campus">${h.art?`<img src="${esc(h.art)}" alt=""><small class="art">${t("Architectural illustration","Sawir farshaxan")}</small>`:""}
     <h2 id="detail-title" translate="no">${esc(h.name)}</h2>
     <button type="button" id="close" aria-label="Close">${icon("x")}</button></div><div class="pad">
     <div class="row">${chip(h)}<small>${esc(h.location)} · ${esc(h.code)}</small></div>
 
-    <p>${esc(h.id==="mhc"?t("Contact reception","La xiriir soo dhaweynta"):h.focus)}</p>${connected(h)?`${h.url?`<a href="${base}staff.html">Hospital staff sign in ↗</a>`:`<a href="tel:+252615820767">+252 61 582 0767</a>`}<div class="links"><a class="primary" href="${base}book.html">${t("Request appointment","Codso ballan")} ${icon("calendar-plus")}</a><a class="outline" href="${base}book.html#track">${t("Track request","Raac codsiga")}</a><a class="outline" href="${base}portal.html">${t("Patient portal","Bogga bukaanka")}</a>${map}</div>`:`
+    <p>${esc(h.id==="mhc"?t("Contact reception","La xiriir soo dhaweynta"):h.focus)}</p>${connected(h)?`<div class="links"><a href="${base}staff.html${scope}">${t("Staff sign in","Shaqaalaha")} ↗</a><a href="tel:+252615820767">+252 61 582 0767</a><a href="https://wa.me/252615820767" rel="noopener noreferrer" target="_blank">WhatsApp</a></div><div class="links"><a class="primary" href="${base}book.html${scope}">${t("Request appointment","Codso ballan")} ${icon("calendar-plus")}</a><a class="outline" href="${base}book.html${scope}#track">${t("Track request","Raac codsiga")}</a><a class="outline" href="${base}portal.html${scope}">${t("Patient portal","Bogga bukaanka")}</a>${map}</div>`:`
       <p>${t("Call the hospital directly for appointments. DaryeelHub does not collect patient details for this hospital.","Si toos ah u wac isbitaalka si aad ballan u qabsato. DaryeelHub xogta bukaanka uma ururiso isbitaalkan.")}</p>
       <div class="links"><a class="primary" href="tel:${h.phone}">${icon("phone")} ${h.phone}</a>${map}</div>
       <div class="credits"><a href="https://www.visitsomalia.travel/services/health-service-providers/${h.id==="erdogan"?"somalia-turkiye-erdogan":h.id}-hospital" target="_blank" rel="noopener noreferrer">${t("Contact source","Isha xiriirka")} · Visit Somalia ↗</a></div>`}
@@ -73,18 +75,21 @@ async function updates(){
     if(snap.metadata.fromCache)return;
     hidden=new Set();sites=hospitals.slice();
     for(const d of snap.docs){
-      if(d.id==="mhc"||!/^[a-z0-9-]{2,48}$/.test(d.id))continue;
+      if(!/^[a-z0-9-]{2,48}$/.test(d.id))continue;
       const row=d.data(),idx=sites.findIndex(x=>x.id===d.id);
       if(!row.visible){hidden.add(d.id);continue;}
       const url=/^https:\/\/[a-z0-9-]+\.web\.app\/$/.test(row.url)?row.url:"";
-      if(!url || url==="https://hospital-e5.web.app/")continue;
+      if(!row.managed && (!url || url==="https://hospital-e5.web.app/"))continue;
       const origin=hospitals.find(h=>h.id===d.id)||{id:d.id,code:"Hospital",credit:""};
-      const listing={...origin,name:row.name,location:row.location,focus:row.focus,tag:row.focus,url};
+      const img=value=>/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(value)?value:"";
+      const listing={...origin,managed:row.managed===true,accent:/^#[0-9a-f]{6}$/i.test(row.accent)?row.accent:"",logo:img(row.logo)||origin.logo,photo:img(row.cover)||origin.photo,art:img(row.cover)||origin.art,name:row.name,location:row.location,focus:row.focus,tag:row.focus,url};
       if(idx<0)sites.push(listing);else sites[idx]=listing;
     }
     render();
     if(modal.open && (hidden.has(selected)||snap.docChanges().some(c=>c.doc.id===selected && c.type!=="added")))modal.close();
-    else if(modal.open && sites.find(h=>h.id===selected)?.url)detail(sites.find(h=>h.id===selected));
+    else if(modal.open && sites.some(h=>h.id===selected&&connected(h)))detail(sites.find(h=>h.id===selected));
+    else if(!modal.open&&id&&new URLSearchParams(location.search).get("hospital")===id&&!hidden.has(id)&&sites.some(h=>h.id===id))detail(sites.find(h=>h.id===id));
+    for(const link of document.querySelectorAll('a[href="staff.html"],a[href="portal.html"]'))if(!link.closest("#detail"))link.hidden=hidden.has("mhc");
   },()=>{});
 }
 updates().catch(()=>{ /* Bundled hospitals stay available during directory outages. */ });

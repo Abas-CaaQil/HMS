@@ -103,7 +103,7 @@ function rowActions(view, row, { me, canWrite, preview }) {
   const actions = [];
   if(view==="appointments" && canWrite("records") && row.status!=="Cancelled")actions.push(button("room",row.id,"stethoscope","Consultation room"));
   if(view==="appointments" && canWrite(view)) actions.push(button("visitMessage",row.id,"message-circle","Message patient"));
-  if (view === "accounts") return row.role === "admin" ? "—" :
+  if (view === "accounts") return row.role === "admin" ? (me.superAdmin&&!row.superAdmin?button("revoke",row.id,"user-x","Revoke administrator"):"—") :
     button("role",row.id,"user-cog","Change role")+button("revoke",row.id,"user-x","Remove access");
   if (view==="doctors") actions.push(button("profile",row.id,"contact","Profile"));
   if (view==="patients" && me.role==="admin" && row.hospitalId) actions.push(button("sharePatient",row.id,"qr-code","Show phone QR"));

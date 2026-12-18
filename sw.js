@@ -1,9 +1,9 @@
 // Only public application files enter this cache. Firestore, Auth and QR links stay out.
 const prefix = "mhc-shell-" + new URL(self.registration.scope).pathname + "-";
-const version = prefix + "30";
+const version = prefix + "31";
 const assets = [
   "images/daryeel-coast.webp","images/shaafi-lobby.webp",
-  "js/hospitals.js","js/directory-home.js","images/daryeel.svg","images/dh-192.png","images/dh-512.png","css/daryeel.css",
+  "js/second-factor.js","js/facility.js","js/hospitals.js","js/directory-home.js","images/daryeel.svg","images/dh-192.png","images/dh-512.png","css/daryeel.css",
   "js/dashboard.js","css/dashboard.css","images/mhc-192.png","images/mhc-512.png",
   "js/consultation.js","css/consultation.css","js/hub.js","js/team-actions.js","css/hub.css","js/messages.js","js/coming-soon.js","images/mhc-entrance.webp","images/mhc-reception.webp","images/mhc-garden.webp",
   "offline.html","images/pulse.svg","css/identity.css","css/suite.css","css/style.css","css/workspace.css","css/responsive.css","css/clinical.css",

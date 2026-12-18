@@ -4,7 +4,7 @@ import {availability} from "./care.js";
 import {roomList,showRoom,filterRooms,patientRoom} from "./consultation.js";
 import {extra,journey,team,cashdesk,network,employee,sites,options} from "./hub.js";
 const params=new URLSearchParams(location.search);
-const hospital=hospitalById(params.get("hospital")||"mhc");
+let hospital=hospitalById(params.get("hospital")||"mhc");
 if(!hospital || hospital.id!=="mhc" || params.has("demo")){location.replace("index.html");await new Promise(()=>{});}
 const preview=false;
 const {teamActions}=preview?{}:await import("./team-actions.js");
@@ -15,7 +15,8 @@ import {notify,inbox,localBrief} from "./insights.js";
 import {archiveActions} from "./vault.js";
 // The public preview loads only local UI modules and fictional fixtures.
 
-const { auth, db, signupAuth } = preview ? {} : await import("./firebase.js");
+const { auth, db, signupAuth, membership, facility, suffix } = preview ? {} : await import("./firebase.js");
+if(facility)hospital=facility;
 const { onAuthStateChanged, signOut, createUserWithEmailAndPassword, deleteUser, setPersistence, inMemoryPersistence } =
   preview ? {} : await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
 const { collection, doc, getDoc, onSnapshot, orderBy, limit, query:dbQuery, where, serverTimestamp } =
@@ -145,14 +146,18 @@ if(!preview) onAuthStateChanged(auth, async user => {
     board.close();
     for (const modal of document.querySelectorAll("dialog[open]")) modal.close();
     document.body.classList.add("locked");
-    return location.replace("staff.html"+(location.hash.startsWith("#verify/")?location.hash:patientLink()));
+    return location.replace("staff.html"+suffix+(location.hash.startsWith("#verify/")?location.hash:patientLink()));
   }
   if (me) return;
   try {
-    const profile = await getDoc(doc(db, "users", user.uid));
+    const roleRef=await membership(user);
+    const profile = await getDoc(roleRef);
     if (!profile.exists() || (profile.data().superAdmin && profile.data().email !== user.email) || !roleGroup(profile.data().role)) {
       sessionStorage.setItem("loginError", "This account has no role yet. Ask the administrator.");
       return signOut(auth);
+    }
+    if(profile.data().superAdmin && suffix){
+      await logEvent("Platform owner opened hospital",doc(db,"settings","identity"));
     }
     me = profile.data();
     start();
@@ -160,7 +165,7 @@ if(!preview) onAuthStateChanged(auth, async user => {
       saveEntity("users",user.uid,{email:user.email},"Verified sign-in email synced")
         .catch(()=>toast("Sign-in email verified. Staff directory sync failed. Check Firestore rules.",true));
     }
-    onSnapshot(doc(db,"users",user.uid), live => {
+    onSnapshot(roleRef, live => {
       const next = live.data();
       if (!next || next.superAdmin !== me.superAdmin || (next.superAdmin && next.email !== user.email) || next.role !== me.role || next.doctorId !== me.doctorId) {
         document.body.classList.add("locked");
@@ -481,10 +486,6 @@ function render() {
     }
     page = renderRows(view, context, page);
   }
-  if(hospital.id!=="mhc"){
-    for(const link of main.querySelectorAll('a[href="book.html"], a[href^="tel:"], a[href^="https://wa.me/"]'))link.remove();
-    for(const el of main.querySelectorAll(".hospital-contact"))el.remove();
-  }
   main.dataset.view = view;
   if(verify){
     const [,id,event]=verify.split("/");verify="";
@@ -660,10 +661,10 @@ async function addAccount(email, password, profile) {
   }
 }
 const loginFields = `<label>Email<input name="email" type="email" required autocomplete="off"></label>
-  <label>Temporary password (8+ characters)<input name="password" type="password" minlength="8" required autocomplete="new-password"></label>`;
+  <label>Temporary password (12+ characters)<input name="password" type="password" minlength="12" required autocomplete="new-password"></label>`;
 
 async function revoke(id) {
-  if(me.role!=="admin" || accounts.find(a=>a.id===id)?.role==="admin") return;
+  if(me.role!=="admin" || id===auth.currentUser.uid || (!me.superAdmin && accounts.find(a=>a.id===id)?.role==="admin")) return;
   if (!await ask("Remove this person's access?")) return;
   await saveEntity("users",id,null,"Access removed");
   toast("Access removed");

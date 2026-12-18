@@ -22,7 +22,7 @@ export function publishSummary(writer,area,id,row){
     {prescription:row.prescription||""})});
 }
 export async function logEvent(action, target, result) {
-  const writer = writeBatch(db);
+  const writer = writeBatch(db.firestore||db);
   audit(writer, action, target, result);
   await writer.commit();
 }
@@ -45,7 +45,7 @@ async function registerTransaction(work) {
   for(let attempt=0;;attempt++) {
     let current;
     try {
-      return await runTransaction(db,tx=>{current=tx;return work(tx);});
+      return await runTransaction(db.firestore||db,tx=>{current=tx;return work(tx);});
     } catch(error) {
       const proposal=proposals.get(current);
       if(error.code!=="permission-denied" || !proposal || attempt>=5) throw error;
@@ -86,7 +86,7 @@ export function numberExisting(area,id) {
 export async function saveConsultation(visit,prior,fields,file){
   const target=doc(db,"records",prior?.id||"visit-"+visit.id);
   const attachment=file && doc(collection(target,"files"));
-  return tracked(target,"Consultation saved",()=>runTransaction(db,async tx=>{
+  return tracked(target,"Consultation saved",()=>runTransaction(db.firestore||db,async tx=>{
     const current=(await tx.get(doc(db,"appointments",visit.id))).data();
     if(current?.status!=="Scheduled" || current.stage!=="In consultation" ||
       current.doctorId!==visit.doctorId || current.patientId!==visit.patientId || current.eventId!==visit.eventId)
@@ -119,7 +119,7 @@ export async function saveConsultation(visit,prior,fields,file){
 export function saveEntity(area, id, values, action = id ? "Edited" : "Created", replace = false) {
   const target = id ? doc(db,area,id) : doc(collection(db,area));
   if(area==="bills"){
-    return tracked(target,action,()=>runTransaction(db,async tx=>{
+    return tracked(target,action,()=>runTransaction(db.firestore||db,async tx=>{
       const old=id?(await tx.get(target)).data():null;
       const eventId=audit(tx,action,target);
       const row=values && {...(replace?{}:old),...values,eventId};
@@ -129,7 +129,7 @@ export function saveEntity(area, id, values, action = id ? "Edited" : "Created",
     }));
   }
   if(area==="records"){
-    return tracked(target,action,()=>runTransaction(db,async tx=>{
+    return tracked(target,action,()=>runTransaction(db.firestore||db,async tx=>{
       const old=id && !replace && values ? (await tx.get(target)).data() : null;
       const row=values && {...old,...values,eventId:audit(tx,action,target)};
       if(row)tx.set(target,row);
@@ -139,7 +139,7 @@ export function saveEntity(area, id, values, action = id ? "Edited" : "Created",
   }
   // Keep public availability current without copying any private profile fields.
   if(area==="doctors" && id) {
-    return tracked(target,action,()=>runTransaction(db,async tx=>{
+    return tracked(target,action,()=>runTransaction(db.firestore||db,async tx=>{
       const listing=doc(db,"onlineDoctors",id);
       const published=(await tx.get(listing)).exists();
       const eventId=audit(tx,action,target);
@@ -173,7 +173,7 @@ export function saveEntity(area, id, values, action = id ? "Edited" : "Created",
     }));
   }
   return tracked(target,action,async () => {
-    const batch = writeBatch(db);
+    const batch = writeBatch(db.firestore||db);
     const eventId = audit(batch,action,target);
     if (values === null) batch.delete(target);
     else if (!id || replace) batch.set(target,{...values,eventId});
@@ -183,7 +183,7 @@ export function saveEntity(area, id, values, action = id ? "Edited" : "Created",
 }
 
 export function declineBooking(key) {
-  const batch=writeBatch(db);
+  const batch=writeBatch(db.firestore||db);
   batch.update(doc(db,"onlineRequests",key),{status:"Declined",resolved:serverTimestamp()});
   batch.update(doc(db,"onlineTickets",key),{status:"Declined"});
   return batch.commit();
@@ -191,7 +191,7 @@ export function declineBooking(key) {
 
 export async function adjustStock(id, delta) {
   const target = doc(db,"medicines",id);
-  await tracked(target,"Stock adjusted",() => runTransaction(db,async tx => {
+  await tracked(target,"Stock adjusted",() => runTransaction(db.firestore||db,async tx => {
     const current = (await tx.get(target)).data();
     const quantity = current?.quantity + delta;
     if (!Number.isSafeInteger(delta) || !delta || !Number.isSafeInteger(quantity) || quantity < 0)
@@ -208,7 +208,7 @@ function paymentState(tx,id,b){
 
 export async function recordPayment(id, amount, method) {
   const target = doc(db,"bills",id);
-  await tracked(target,"Payment recorded",() => runTransaction(db,async tx => {
+  await tracked(target,"Payment recorded",() => runTransaction(db.firestore||db,async tx => {
     const b = (await tx.get(target)).data();
     const shift=doc(db,"shifts",auth.currentUser.uid+"_"+today());
     if((await tx.get(shift)).data()?.closed)throw Error("Your cash drawer is closed for today.");
