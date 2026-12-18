@@ -82,6 +82,40 @@ export function numberExisting(area,id) {
   }));
 }
 
+// Commit the chart, private attachment and patient-facing prescription together.
+export async function saveConsultation(visit,prior,fields,file){
+  const target=doc(db,"records",prior?.id||"visit-"+visit.id);
+  const attachment=file && doc(collection(target,"files"));
+  return tracked(target,"Consultation saved",()=>runTransaction(db,async tx=>{
+    const current=(await tx.get(doc(db,"appointments",visit.id))).data();
+    if(current?.status!=="Scheduled" || current.stage!=="In consultation" ||
+      current.doctorId!==visit.doctorId || current.patientId!==visit.patientId || current.eventId!==visit.eventId)
+      throw Error("The visit changed. Reopen the consultation.");
+    const patient=(await tx.get(doc(db,"patients",visit.patientId))).data();
+    if(!patient || patient.archived)throw Error("Patient is unavailable.");
+    const previous=(await tx.get(target)).data();
+    if(!prior && previous)throw Error("A note was already saved for this visit. Reopen the consultation.");
+    if(prior && (!previous || previous.eventId!==prior.eventId || previous.appointmentId!==visit.id ||
+      previous.doctorId!==visit.doctorId || previous.patientId!==visit.patientId))
+      throw Error("Another person changed the note. Reopen the consultation before saving.");
+    const {diagnosis,treatment,lab,prescription,allergies,medications}=fields;
+    if(!diagnosis?.trim() || !treatment?.trim())throw Error("Enter the diagnosis and treatment.");
+    const eventId=audit(tx,"Consultation saved",target);
+    const row={...previous,diagnosis,treatment,lab,prescription,allergies,medications,
+      patientId:visit.patientId,doctorId:visit.doctorId,date:visit.date,appointmentId:visit.id,eventId,reviewedAt:serverTimestamp()};
+    if(file){
+      if(!["image/png","image/jpeg","application/pdf"].includes(file.type) || file.bytes.toUint8Array().length>768000)throw Error("Invalid attachment.");
+      row.attachments=[...(previous?.attachments||[]),{id:attachment.id,name:file.name,type:file.type}];
+      tx.set(attachment,{...file,eventId,patientId:visit.patientId,actor:auth.currentUser.uid});
+    }
+    // Deterministic IDs prevent two open tabs from independently creating a first note.
+    if(!prior)tx.set(target,row);
+    else tx.update(target,row);
+    publishSummary(tx,"records",target.id,row);
+    return {...row,id:target.id};
+  }));
+}
+
 export function saveEntity(area, id, values, action = id ? "Edited" : "Created", replace = false) {
   const target = id ? doc(db,area,id) : doc(collection(db,area));
   if(area==="bills"){

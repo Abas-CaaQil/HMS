@@ -1,3 +1,4 @@
+import {roomList,showRoom,filterRooms,patientRoom} from "./consultation.js";
 import {extra,journey,team,cashdesk,network,employee,sites,options} from "./hub.js";
 const {teamActions}=new URLSearchParams(location.search).get("demo")==="1"?{}:await import("./team-actions.js");
 import {compose} from "./messages.js";
@@ -219,12 +220,13 @@ function start() {
   if(me.role==="admin"){
     for(const [key,[title,symbol]] of Object.entries(units))nav.push([key,title,symbol]);
   }
+  if(canWrite("records"))nav.push(["consultation","Consultation room","stethoscope"]);
   nav.push(["journey","Visit flow","route"],["team","Team","contact"]);
   if(canRead("bills"))nav.push(["cashdesk","Cash desk","wallet"]);
   if(me.role==="admin")nav.push(["network","Hospital network","building-2"]);
   nav.push(["settings","Settings","settings"]);
   const groups = {
-    Workspace: ["dashboard","journey", "patients", "appointments", "requests", "queue", "records"],
+    Workspace: ["dashboard","consultation","journey", "patients", "appointments", "requests", "queue", "records"],
     Directory: ["doctors", "departments", "rx", "medicines"],
     Finance: ["bills","cashdesk","claim","reports"],
     Administration: ["team","network","accounts", "activity", "backup", "settings"]
@@ -428,12 +430,19 @@ function render() {
   $(".finder").disabled = false;
   const context = model();
   notify(context);
+  document.querySelector(".consult-room[open]")?.refresh?.();
   if(isPaused(view)){
     // Snapshot updates should not restart the entrance animation.
     if(main.dataset.view!==view || !main.querySelector(".coming-soon"))
       main.innerHTML=comingSoon(nav.find(([key])=>key===view));
   }
   else if(Object.hasOwn(units,view))main.innerHTML=unitPage(view,context);
+  else if(view==="consultation"){
+    const search=$("#room-search"),value=search?.value||"",focused=document.activeElement===search;
+    main.innerHTML=roomList(context);
+    const input=$("#room-search");input.value=value;filterRooms(input);input.oninput=()=>filterRooms(input);
+    if(focused)input.focus();
+  }
   else if (["journey","network","team","cashdesk"].includes(view))main.innerHTML=({journey,network,team,cashdesk})[view](context);
   else if (view === "dashboard") main.innerHTML = dashboard(context, range);
   else if (view === "reports") main.innerHTML = reports(context,filters);
@@ -651,7 +660,7 @@ function viewPatient(id) {
   const p = find("patients", id);
   if (!p) return toast("Patient no longer available.", true);
   if(!preview)logEvent("Profile viewed",doc(db,"patients",id)).catch(fail);
-  open(esc(p.name),patientDetail(p,model()));
+  open(esc(p.name),patientRoom(p.id,model())+patientDetail(p,model()));
 }
 
 function receipt(id) {
@@ -765,6 +774,11 @@ function pendingRequest(id) {
   return row;
 }
 const actions = {
+  room:id=>{
+    if(!canWrite("records"))return;
+    if(dialog.open)dialog.close();
+    return showRoom(id,{model,ask,saveVisit,toast});
+  },
   ...(preview?{}:teamActions({open,ask,model,find,edit})),
   employee:id=>open("Employee identification",employee(model(),id)),
   methodDetail:method=>open("Payments · "+esc(method),table(["Payment date","Amount"],data.bills.flatMap(b=>(b.payments||[]).filter(p=>p.method===method).map(p=>[esc(p.date),money(p.amount)])),empty("No payments"))),
@@ -878,6 +892,7 @@ document.addEventListener("click", async e => {
 });
 document.addEventListener("keydown", e => {
   if(e.target.matches('[role="button"][data-act="dailyDetail"],[role="button"][data-act="methodDetail"]') && ["Enter"," "].includes(e.key)){e.preventDefault();e.target.click();return;}
+  if(document.querySelector(".consult-room[open]"))return;
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
     e.preventDefault();
     openFinder();
@@ -946,10 +961,12 @@ function togglePreview(name,id) {
   document.querySelectorAll(`[data-act="${name}"]`).forEach(b=>b.setAttribute("aria-pressed",b.dataset.id===id));
   updateRows();
 }
-const previewActions=new Set(["employee","methodDetail","dailyDetail","visitMessage","brief","alerts","inspectTask","sampleRx","sharePatient","scan","card","view","profile","doctor","prescription","invoice","receipt","layout","archiveTab","board","resetReport","close","print","logout","menu","find","dismiss","prev","next","clear"]);
+const previewActions=new Set(["room","employee","methodDetail","dailyDetail","visitMessage","brief","alerts","inspectTask","sampleRx","sharePatient","scan","card","view","profile","doctor","prescription","invoice","receipt","layout","archiveTab","board","resetReport","close","print","logout","menu","find","dismiss","prev","next","clear"]);
 if(preview) {
   const sample=previewData();
   Object.assign(data,sample.data);
+  extra.vitals=[{id:"apt1",patientId:"pat1",doctorId:"doc1",systolic:118,diastolic:75,temp:37.2,weight:62,pulse:76}];
+  Object.assign(data.records[1],{allergies:"Sample allergy · latex",medications:"Training medication B"});
   accounts=sample.accounts;activity=sample.activity;me=accounts[0];policy="first";visitsOnline=true;
   for(const [key,rows] of Object.entries(data)) indexes[key]=new Map(rows.map(row=>[row.id,row]));
   document.body.classList.add("preview");

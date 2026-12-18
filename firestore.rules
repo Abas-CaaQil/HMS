@@ -484,6 +484,34 @@ service cloud.firestore {
         return existsAfter(path) && getAfter(path).data.status != 'Cancelled' && key(getAfter(path).data) == slot;
       }
     }
+    // Cross-clinician history is scoped to the patient at this doctor's active desk.
+    function consulting(pid){
+      let doctor=profile().doctorId;
+      let desk=/databases/$(database)/documents/serving/$(doctor);
+      return doctor!='' && exists(desk) && consultingVisit(get(desk).data.visit,doctor,pid);
+    }
+    function consultingVisit(id,doctor,pid){
+      let a=get(/databases/$(database)/documents/appointments/$(id)).data;
+      return a.doctorId==doctor && a.patientId==pid && a.status=='Scheduled' && a.stage=='In consultation';
+    }
+    function chartReader(r){
+      return admin() || ownDoctor(r) || (role(['doctor']) && consulting(r.patientId));
+    }
+    match /records/{id}/files/{file} {
+      function validFile(f){
+        let note=getAfter(/databases/$(database)/documents/records/$(id)).data;
+        let log=getAfter(/databases/$(database)/documents/activity/$(f.eventId)).data;
+        return (admin() || ownDoctor(note)) && note.patientId==f.patientId && note.eventId==f.eventId
+          && log.actor==request.auth.uid && log.record==id && log.area=='records' && log.at==request.time
+          && f.keys().hasOnly(['name','type','bytes','eventId','patientId','actor'])
+          && f.actor==request.auth.uid && f.name is string && f.name.size()<=180
+          && f.type in ['image/jpeg','image/png','application/pdf'] && f.bytes is bytes
+          && f.bytes.size()>0 && f.bytes.size()<=768000;
+      }
+      allow create: if validFile(request.resource.data);
+      allow get: if chartReader(get(/databases/$(database)/documents/records/$(id)).data)
+        && resource.data.patientId==get(/databases/$(database)/documents/records/$(id)).data.patientId;
+    }
     match /records/{id} {
       function linked(a) {
         let visit = get(/databases/$(database)/documents/appointments/$(a.appointmentId)).data;
@@ -495,14 +523,15 @@ service cloud.firestore {
           && a.diagnosis is string && a.diagnosis.size() > 0
           && a.treatment is string && a.treatment.size() > 0;
       }
-      allow read: if admin() || ownDoctor(resource.data);
+      allow read: if chartReader(resource.data);
+      allow get: if resource==null && role(['admin','doctor']) && id.matches('visit-.+');
       allow delete: if admin();
       allow create: if logged('records',id) && validNote(request.resource.data)
         && (admin() || (ownDoctor(request.resource.data) && linked(request.resource.data)));
       allow update: if logged('records',id) && validNote(request.resource.data)
         && (admin() || (ownDoctor(resource.data)
           && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['date','diagnosis','treatment','prescription','lab','eventId'])));
+            .hasOnly(['date','diagnosis','treatment','prescription','lab','eventId','allergies','medications','attachments','reviewedAt'])));
     }
     match /medicines/{id} {
       allow read: if role(['admin','staff','doctor']);

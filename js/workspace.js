@@ -24,6 +24,7 @@ export function queuePage(model) {
     ["clock","megaphone","stethoscope","circle-check","circle-x"][i],["amber","purple","blue","green","red"][i])).join("");
   const actions = row => {
     const buttons = [];
+    if(model.canWrite("records") && row.status!=="Cancelled")buttons.push(action("room","stethoscope","Open chart","",row.id));
     if(row.status==="Scheduled")buttons.push(action("measure","heart-pulse","Vitals","",row.id));
     if (row.stage==="Waiting" && front) buttons.push(action("urgent","siren",row.urgent?"Clear emergency":"Emergency","",row.id));
     if (model.canWrite("records") && row.stage==="Called") buttons.push(action("consult","stethoscope","Start visit","primary",row.id));

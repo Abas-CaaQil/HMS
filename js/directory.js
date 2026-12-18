@@ -100,6 +100,7 @@ function cell(model, view, row, field) {
 function rowActions(view, row, { me, canWrite, preview }) {
   if(preview && view==="appointments") return button("visitMessage",row.id,"message-circle","Message patient")+button("view",row.patientId,"eye","View patient");
   const actions = [];
+  if(view==="appointments" && canWrite("records") && row.status!=="Cancelled")actions.push(button("room",row.id,"stethoscope","Consultation room"));
   if(view==="appointments" && canWrite(view)) actions.push(button("visitMessage",row.id,"message-circle","Message patient"));
   if (view === "accounts") return row.role === "admin" ? "—" :
     button("role",row.id,"user-cog","Change role")+button("revoke",row.id,"user-x","Remove access");
@@ -161,7 +162,7 @@ export function renderRows(view, model, page) {
   const max = Math.max(1, Math.ceil(list.length / pageSize));
   page = Math.min(max, Math.max(1, page));
   const first = pageSize * (page - 1);
-  const showActions = model.preview ? ["doctors","patients","records","bills","appointments"].includes(view) : staff || ["doctors","patients"].includes(view) || model.canWrite(view);
+  const showActions = model.preview ? ["doctors","patients","records","bills","appointments"].includes(view) : staff || ["doctors","patients"].includes(view) || (view==="appointments" && model.canWrite("records")) || model.canWrite(view);
   const head = [...visible.map(f => f.label), ...(view==="medicines"?["Alerts"]:[]), ...(bills ? ["Paid", "Balance", "Status"] : []), ...(showActions ? ["Actions"] : [])];
   const rows = list.slice(first, first + pageSize).map(row => [
     ...visible.map(f => {

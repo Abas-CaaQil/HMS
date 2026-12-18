@@ -26,7 +26,7 @@ export function focusStrip(m){
   const now=d.appointments.filter(a=>a.date===today() && a.status==="Scheduled");
   const lines={
     admin:["Operations",now.length+" open visits · "+extra.leaveRequests.filter(x=>x.status==="Pending").length+" leave requests","team","Review team"],
-    doctor:["Clinical desk",now.filter(a=>a.stage).length+" checked in · "+now.length+" scheduled","journey","Review patients"],
+    doctor:["Clinical desk",now.filter(a=>a.stage).length+" checked in · "+now.length+" scheduled","consultation","Review patients"],
     staff:["Reception", (m.requests||[]).length+" booking requests · "+now.filter(a=>!a.stage).length+" expected","journey","Manage arrivals"],
     cashier:["Cash desk",money(sum(ledger(d.bills,today(),today()).filter(p=>p.actor===m.uid),amount)/100)+" collected by you today","cashdesk","Review drawer"]
   };
@@ -60,6 +60,7 @@ export function journey(m){
         if(a.stage==="Called" && clinical)buttons.push(btn("consult","Start",a.id,"primary"));
         if(a.stage==="In consultation" && clinical)buttons.push(btn("finish","End consultation",a.id));
       }
+      if(clinical)buttons.push(btn("room","Consultation room",a.id));
       if(clinical && (a.stage==="In consultation" || a.status==="Completed"))buttons.unshift(r?btn("visitNote","Edit note",a.id):btn("visitNote","Note & prescription",a.id,"primary"));
       if(r?.prescription)buttons.push(btn("prescription","Print Rx",r.id));
       return [visitLabel(a)+"<small>"+e(a.date+" · "+a.time)+"</small>",btn("view",e(nameOf("patients",a.patientId)),a.patientId,"link")+"<small>"+e(nameOf("doctors",a.doctorId))+"</small>",step,
