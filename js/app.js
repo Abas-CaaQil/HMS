@@ -5,8 +5,8 @@ import {roomList,showRoom,filterRooms,patientRoom} from "./consultation.js";
 import {extra,journey,team,cashdesk,network,employee,sites,options} from "./hub.js";
 const params=new URLSearchParams(location.search);
 const hospital=hospitalById(params.get("hospital")||"mhc");
-if(!hospital){location.replace("index.html");throw Error("Unknown hospital");}
-const preview=params.get("demo")==="1"||hospital.id!=="mhc";
+if(!hospital || hospital.id!=="mhc" || params.has("demo")){location.replace("index.html");await new Promise(()=>{});}
+const preview=false;
 const {teamActions}=preview?{}:await import("./team-actions.js");
 import {compose} from "./messages.js";
 import {comingSoon,isPaused} from "./coming-soon.js";
@@ -21,7 +21,7 @@ const { onAuthStateChanged, signOut, createUserWithEmailAndPassword, deleteUser,
 const { collection, doc, getDoc, onSnapshot, orderBy, limit, query:dbQuery, where, serverTimestamp } =
   preview ? {} : await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
 import { SCHEMA, LINKS, METHODS, roleGroup } from "./schema.js";
-import { sampleData, previewData } from "./sample.js";
+import { previewData } from "./sample.js";
 
 import { heading,action,$, esc, money, today, dateLabel, avatar, roleName, icons, icon, button, table, empty, brand, badge } from "./ui.js";
 import { dashboard, reports, backup, totals } from "./overview.js";
@@ -182,20 +182,6 @@ function showIdentity() {
   const doctor=me.role==="doctor" && find("doctors",me.doctorId);
   $("#who").innerHTML = `${profileAvatar(me,doctor)}<div><strong translate="no">${esc(me.name || "Staff")}</strong><span>${roleName(me.role,me.superAdmin)}</span></div>`;
 }
-let installingDoctors=false;
-async function ensureDoctors(manual=false) {
-  if(preview || me.role!=="admin" || installingDoctors) return;
-  installingDoctors=true;
-  try {
-    const {installDoctors}=await import("./roster.js");
-    const count=await installDoctors(data,manual);
-    if(count) toast("Doctors added · "+count);
-    else if(manual) toast("All eight doctors are already in the directory.");
-  } catch(error) {
-    toast(error.code==="permission-denied"?"Could not add doctors. Check the published Firestore rules.":"Could not add doctors. Retry from Doctors.",true);
-  } finally {installingDoctors=false;}
-}
-
 function start() {
   document.body.classList.remove("locked");
   // Sign out after 10 minutes without activity, in case someone leaves a computer open.
@@ -352,7 +338,6 @@ function start() {
   addEventListener("hashchange", route);
   route();
   let numberPatients=me.role==="admin";
-  const rosterPending=new Set(me.role==="admin"?["doctors","departments"]:[]);
   for (const c of [...waiting]) {
     // Keep the query constraints in sync with the rules, including QR lookups.
     let source = collection(db,c);
@@ -364,7 +349,7 @@ function start() {
       source = dbQuery(source,c==="patients" ? where("assignedDoctors","array-contains",me.doctorId)
         : where("doctorId","==",me.doctorId));
     }
-    onSnapshot(source, {includeMetadataChanges:c==="appointments" || c==="patients" || rosterPending.has(c)}, snap => {
+    onSnapshot(source, {includeMetadataChanges:c==="appointments" || c==="patients"}, snap => {
       if (c==="appointments") visitsOnline=!snap.metadata.fromCache && !snap.metadata.hasPendingWrites;
       data[c] = snap.docs.map(d => ({ ...d.data(), id: d.id }));
       if(c==="doctors")attachDays();
@@ -380,8 +365,6 @@ function start() {
           actions.numberRegisters("",true).catch(fail);
         }
       }
-      if(!snap.metadata.fromCache && !snap.metadata.hasPendingWrites && rosterPending.delete(c) && !rosterPending.size)
-        ensureDoctors();
       if (c==="doctors" && me.role==="doctor") showIdentity();
       waiting.delete(c);
       if (!waiting.size) render();
@@ -634,13 +617,19 @@ function edit(c, id, initial = {}, requestKey) {
   });
   if(["patients","doctors"].includes(c)) $("#dialog [name=phone]").oninput=()=>{$("#dialog [name=verifyPhone]").checked=false;};
   if(c==="appointments") {
+    if(requestKey){
+      for(const option of dialog.querySelectorAll("[name=doctorId] option,[name=patientId] option")){
+        const row=find(option.parentElement.name==="doctorId"?"doctors":"patients",option.value);
+        if(row?.demo||row?.directorySetup)option.remove();
+      }
+    }
     setupSlots(old,model(),initial);
     if(requestKey){
       const fields=dialog.querySelector("form").elements;
       fields.patientId.required=true;
-      dialog.querySelector(".booking-summary").prepend(document.createTextNode("Confirm booking · "+nameOf("doctors",initial.doctorId)+" · "+initial.date+" "+initial.time));
-      fields.doctorId.closest("label").hidden=true;
-      $("#booking-department").closest("label").hidden=true;
+      dialog.querySelector(".booking-summary").prepend(document.createTextNode("Confirm booking · "+(initial.doctorId?nameOf("doctors",initial.doctorId):"Assign doctor")+" · "+initial.date+" "+initial.time));
+      fields.doctorId.closest("label").hidden=!!initial.doctorId;
+      $("#booking-department").closest("label").hidden=!!initial.doctorId;
     }
   }
   if(c==="doctors") setupPortraitPicker();
@@ -784,11 +773,11 @@ function requestInbox({requests,missing}) {
   if(!requests.length) return intro+empty("No pending requests","calendar-check");
   return intro+'<div class="request-grid">'+requests.map(r=>{
     const duplicate=requests.some(x=>x!==r && x.phone===r.phone);
-    const matches=data.patients.filter(p=>dialNumber(p.phone)===r.phone);
+    const matches=data.patients.filter(p=>!p.demo && dialNumber(p.phone)===r.phone);
     const phone=dialNumber(r.phone);
     return `<article class="panel">
       <div class="split"><strong translate="no">${esc(r.name)}</strong><span class="badge amber">Pending</span></div>
-      <div>${esc(nameOf("doctors",r.doctorId))} · ${esc(r.reason)}</div>
+      <div>${esc(r.doctorId==="reception"?"Reception · Assign doctor":nameOf("doctors",r.doctorId))} · ${esc(r.reason)}</div>
       <b>${esc(r.date)} · ${esc(r.time)} EAT</b>
       <div><a href="tel:${phone}">${esc(phone)}</a> · ${action("requestMessage","message-circle","Message patient","",r.id)}</div>
       <small>${duplicate?"Multiple requests from this number · ":""}${matches.length} matching patient numbers</small>
@@ -831,15 +820,16 @@ const actions = {
   },
   publishDoctor:()=>{
     if(me.role!=="admin")return;
-    open("Online directory",`<p class="wide">Publish a doctor's name, department, qualifications and hours with a representative portrait. Confirm permission before publishing.</p>
+    open("Online directory",`<p class="wide">Publish a doctor's name, department, qualifications and hours. Confirm permission before publishing.</p>
       <label class="wide">Doctor<select required name="doctorId"><option value="">Choose…</option>
-      ${data.doctors.map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("")}</select></label>
+      ${data.doctors.map(d=>`<option value="${esc(d.id)}">${esc(d.name)}${d.demo||d.directorySetup?" · Training, removal only":""}</option>`).join("")}</select></label>
       <label class="wide">Visibility<select name="visibility"><option value="show">Publish or refresh listing</option><option value="hide">Remove from portal</option></select></label>`,
       async ({doctorId,visibility})=>{
         const {setDoc,deleteDoc}=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
         const ref=doc(db,"onlineDoctors",doctorId);
         if(visibility==="hide")return deleteDoc(ref);
         const d=find("doctors",doctorId);
+        if(!d||d.demo||d.directorySetup)throw Error("Register a real doctor before publishing.");
         const {schedule}=await import("./domain.js");
         const {start,end,interval,days}=schedule(d);
         return setDoc(ref,{name:d.name,specialty:d.specialty||"",department:nameOf("departments",d.departmentId)||"",
@@ -848,12 +838,13 @@ const actions = {
   },
   registerOnline:async id=>{
     const r=pendingRequest(id);
-    if(data.patients.some(p=>dialNumber(p.phone)===r.phone) && !await ask("This phone number is already registered. Create a separate patient?"))return;
+    if(data.patients.some(p=>!p.demo && dialNumber(p.phone)===r.phone) && !await ask("This phone number is already registered. Create a separate patient?"))return;
     edit("patients",null,{name:r.name,phone:r.phone});
   },
   confirmOnline:id=>{
     const r=pendingRequest(id);
-    edit("appointments",null,{doctorId:r.doctorId,date:r.date,time:r.time,reason:r.reason},r.id);
+    if(!data.doctors.some(d=>!d.demo&&!d.directorySetup&&(r.doctorId==="reception"||r.doctorId===d.id)))return toast("An administrator must register a doctor before confirmation.",true);
+    edit("appointments",null,{doctorId:r.doctorId==="reception"?"":r.doctorId,date:r.date,time:r.time,reason:r.reason},r.id);
     const options=dialog.querySelector("[name=patientId]").options;
     for(const option of options){
       if(option.value && dialNumber(find("patients",option.value)?.phone)===r.phone)option.textContent="Matching phone · "+option.textContent;
@@ -880,7 +871,6 @@ const actions = {
     const {showPatientQR}=await import("./share.js");
     await showPatientQR(id,model(),open);
   },
-  restoreDoctors:async()=>{if(me.role==="admin" && await ask("Add missing profiles from the eight-doctor directory? Existing profiles will be kept.")) await ensureDoctors(true);},
   retryServices,
   scan:()=>{if(canRead("patients")) scanPatient(open,viewPatient);},
   board:()=>{if(canWrite("appointments")) board.launch();},
@@ -894,7 +884,6 @@ const actions = {
   add: () => edit(view), edit: id => edit(view, id), quick: c => edit(c), delete: id => remove(view, id),
   view: viewPatient, revoke, pay, receipt, export:()=>{if(!indexes.medicines)return toast("Loading inventory.",true);archive.backup();},
   close: () => dialog.close(), print: () => window.print(), retry: () => location.reload(),
-  sample: async () => (await ask("Import training records into Firestore? This uses permanent IDs and may update training profiles.")) && restore(sampleData(),true),
   logout: () => preview ? location.replace("index.html") : signOut(auth), menu: toggleMenu, find: openFinder, dismiss: () => finder.close(), doctor: showDoctor,
   prev: () => changePage(-1), next: () => changePage(1),
   clear: () => {

@@ -2,7 +2,7 @@ import {auth,db} from "./firebase.js";
 import {onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {doc,collection,getDocFromServer,onSnapshot,runTransaction,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {audit} from "./operations.js";
-import {hospitals,hospitalById} from "./hospitals.js";
+import {hospitals} from "./hospitals.js";
 import {esc,money} from "./ui.js";
 
 const $=id=>document.getElementById(id),modal=$("edit"),form=modal.querySelector("form");
@@ -25,12 +25,12 @@ onAuthStateChanged(auth,async user=>{
     $("exit").hidden=false;$("signin").hidden=true;
     stop=onSnapshot(collection(db,"platformProfiles"),{includeMetadataChanges:true},snapshot=>{
       if(snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites)return;
-      const map=new Map(hospitals.map(h=>[h.id,{...h,status:h.id==="mhc"?"Active":"Preview",monthly:0}]));
+      const map=new Map(hospitals.map(h=>[h.id,{...h,status:h.id==="mhc"?"Active":"Pending",monthly:0}]));
       for(const d of snapshot.docs)map.set(d.id,{...map.get(d.id),...d.data(),id:d.id});
       rows=[...map.values()];
       const active=rows.filter(r=>r.status==="Active");
       $("message").textContent=profile.name+" · Directory administration";
-      $("totals").textContent=active.length+" active · "+rows.filter(r=>r.status==="Preview").length+" previews · "+money(active.reduce((n,r)=>n+r.monthly,0)/100)+" monthly contracted fees";
+      $("totals").textContent=active.length+" active · "+rows.filter(r=>r.status==="Pending").length+" pending · "+money(active.reduce((n,r)=>n+r.monthly,0)/100)+" monthly contracted fees";
       $("rows").innerHTML=rows.map(r=>`<article class="row"><div><small>${esc(r.code||"Hospital")} · ${esc(r.status)} · ${esc(r.plan||"No plan")}</small><b>${esc(r.name)}</b><p>${esc(r.location)} · ${money(r.monthly/100)}/month</p></div>
         <div class="links">${r.id==="mhc"?'<a href="app.html">Open hospital ↗</a>':`${r.url?`<a target="_blank" rel="noopener noreferrer" href="${esc(r.url)}staff.html">Hospital login ↗</a>`:""}<button data-edit="${esc(r.id)}">Manage</button>`}</div></article>`).join("");
       $("panel").hidden=false;
@@ -41,7 +41,6 @@ function edit(row){
   editing=row;form.reset();$("error").textContent="";
   for(const key of ["name","location","focus","url","status","plan"])if(row[key])form.elements[key].value=row[key];
   form.elements.fee.value=(row.monthly||0)/100;
-  form.elements.status.lastElementChild.disabled=!hospitalById(row.id);
   modal.showModal();
 }
 $("new").onclick=()=>edit({id:crypto.randomUUID(),status:"Pending"});
@@ -61,7 +60,7 @@ form.onsubmit=async ev=>{
     await runTransaction(db,async tx=>{
       if((await tx.get(profile)).data()?.eventId!==eventId)throw Error("This listing changed. Reopen the form.");
       tx.set(profile,{...v,monthly:Math.round(Number(fee)*100),updated:serverTimestamp(),eventId:audit(tx,"Hospital profile updated",profile)});
-      const visible=["Active","Preview"].includes(v.status);
+      const visible=v.status==="Active";
       tx.set(listing,{name:visible?v.name:"",location:visible?v.location:"",focus:visible?v.focus:"",visible,url:v.status==="Active"?v.url:"",eventId:audit(tx,"Directory updated",listing)});
     });
     modal.close();

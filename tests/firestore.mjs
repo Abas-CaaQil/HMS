@@ -103,9 +103,10 @@ try {
   const adminOps=await subject("admin");
   connections.owner=env.authenticatedContext("owner",{email:"owner@example.invalid",email_verified:true}).firestore();
   const ownerOps=await subject("owner");
-  const listing={name:"Test",location:"District",focus:"Clinic",visible:true,url:""};
+  const listing={name:"Test",location:"District",focus:"Clinic",visible:true,url:"https://demo-provider.web.app/"};
   const contract={name:"Test",location:"District",focus:"Clinic",status:"Pending",plan:"Custom",monthly:100,url:"",updated:serverTimestamp()};
   await assert.rejects(adminOps.saveEntity("platformListings","demo-site",listing,"List",true));
+  await assert.rejects(ownerOps.saveEntity("platformListings","demo-site",{...listing,url:""},"List",true));
   await ownerOps.saveEntity("platformListings","demo-site",listing,"List",true);
   await ownerOps.saveEntity("platformProfiles","demo-site",contract,"Save",true);
   await assertSucceeds(getDocs(collection(anon,"platformListings")));
@@ -335,9 +336,17 @@ try {
     b.set(doc(anon,"onlineRequests",key),{doctorId:"d1",name:"Example",phone:"+252611111111",reason:"Consultation",
       date:onlineDay,time:online.time,created:serverTimestamp(),start:Timestamp.fromDate(new Date(onlineDay+"T08:30:00+03:00")),status:"Pending",...overrides});
     b.set(doc(anon,"onlineTickets",key),{status:"Pending",created:serverTimestamp()});
-    b.set(doc(anon,"onlineThrottle","d1"),{key,at:serverTimestamp()});
+    b.set(doc(anon,"onlineThrottle",overrides.doctorId||"d1"),{key,at:serverTimestamp()});
     return b.commit();
   }
+  const deskKey="e".repeat(40);
+  await setDoc(doc(admin,"onlineDoctors","training"),{name:"Training",demo:true,schedule:doctor.schedule,onLeave:false});
+  await assertFails(send(deskKey,{doctorId:"training"}));
+  await assertFails(send(deskKey,{doctorId:"reception",time:"10:00"}));
+  await assertSucceeds(send(deskKey,{doctorId:"reception"}));
+  await assertFails(getDoc(doc(anon,"onlineRequests",deskKey)));
+  await ops.saveVisit(model,null,{...online,date:shiftDay(onlineDay,1)},"save",{},deskKey);
+  assert.equal((await getDoc(doc(anon,"onlineTickets",deskKey))).data().status,"Confirmed");
   await assertFails(send(refKey,{extra:"invalid"}));
   await assertSucceeds(send(refKey));
   await assertFails(send("a".repeat(40)));

@@ -263,8 +263,5 @@ export function backup() {
       <section class="panel"><span class="tile green">${icon("folder-up")}</span>
         <div><h3>Restore from a backup</h3><p>Restore core registers or review an offline intake draft. Matching records will be overwritten.</p></div>
         <label class="file-button">${icon("upload")}Choose JSON file<input type="file" id="restore" accept=".json,application/json"></label></section>
-      <section class="panel"><span class="tile purple">${icon("flask-conical")}</span>
-        <div><h3>Training records</h3><p>Import practice records for staff training.</p><a class="link" href="app.html?demo=1">Explore the workspace</a></div>
-        ${action("sample", "plus", "Import training records", "")}</section>
     </div>`;
 }

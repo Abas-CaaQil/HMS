@@ -2,7 +2,7 @@ import {db} from "./firebase.js";
 import {collection,doc,query,where,onSnapshot,writeBatch,serverTimestamp,Timestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {today,shiftDay,esc,$} from "./ui.js";
 import {dialNumber,localTime,schedule,timeChoice} from "./domain.js";
-import {portrait,timingHint} from "./care.js";
+import {timingHint} from "./care.js";
 import {qrcode} from "../assets/qrcode.js";
 
 let so=document.documentElement.lang==="so" || navigator.language.startsWith("so");
@@ -29,7 +29,7 @@ function render(){
   if(trackMode())return track(location.hash.split("/")[1]);
   ready=false;
   portal.innerHTML=`<form id="request" class="split" method="post">
-    <section class="panel"><h2><b>1</b>${t("Choose a doctor","Dooro dhakhtar")}</h2>
+    <section class="panel"><h2><b>1</b>${t("Request a visit","Codso booqasho")}</h2>
       <label>${t("Department","Waaxda")}<select id="dep"></select></label>
       <div id="list" class="grid" aria-live="polite">${t("Loading doctors…","Dhakhaatiirta ayaa la soo gelinayaa…")}</div>
       <h2><b>2</b>${t("Select a time","Dooro waqti")}</h2>
@@ -40,7 +40,6 @@ function render(){
     </section>
     <section class="panel"><h2><b>3</b>${t("Your request","Codsigaaga")}</h2>
       <div class="summary" id="summary" aria-live="polite"></div>
-      <div id="sample" class="note" hidden>${t("Training profile. This booking does not reserve medical care. Use test details only.","Bog tababar. Ballantan ma aha adeeg caafimaad. Isticmaal xog tijaabo ah oo keliya.")}</div>
       <label>${t("Full name","Magaca oo buuxa")}<input name="patient" autocomplete="name" minlength="2" maxlength="80" required></label>
       <label>${t("Phone number","Telefoonka")}<input type="tel" name="phone" autocomplete="tel" placeholder="+252 61 000 0000" maxlength="22" required></label>
       <label>${t("Visit type","Nooca booqashada")}<select name="reason">
@@ -69,7 +68,9 @@ function render(){
     closures=snap.docs.map(d=>d.data());slots();
   },()=>{$("#hint").textContent=failure();}));
   stop.push(onSnapshot(collection(db,"onlineDoctors"),snap=>{
-    doctors=snap.docs.map(d=>({...d.data(),id:d.id})).filter(d=>!d.onLeave).sort((a,b)=>a.name.localeCompare(b.name));
+    doctors=snap.docs.map(d=>({...d.data(),id:d.id})).filter(d=>!d.onLeave && !d.demo && d.id!=="reception").sort((a,b)=>a.name.localeCompare(b.name));
+    $("#dep").closest("label").hidden=!doctors.length;
+    if(!doctors.length)doctors.push({id:"reception",name:t("Hospital reception","Soo dhaweynta"),specialty:t("A doctor will be assigned after review","Dhakhtar ayaa laguu dooran doonaa marka codsiga la eego"),department:""});
     const groups=[...new Set(doctors.map(d=>d.department))];
     if(!groups.includes(department))department="";
     $("#dep").replaceChildren(new Option(t("All departments","Dhammaan waaxyaha"),""),...groups.map(g=>new Option(g,g)));
@@ -91,7 +92,7 @@ function list(){
   const rows=doctors.filter(d=>!department||department===d.department);
   if(!rows.some(d=>d.id===selected)){selected=rows[0]?.id||"";}
   $("#list").innerHTML=rows.map(d=>`<button class="doc" type="button" data-id="${esc(d.id)}" aria-pressed="${selected===d.id}">
-    ${portrait(d)}<span>${esc(d.name)}<small>${esc(d.specialty)} · ${esc(d.degree)}</small>${d.demo?`<small>${t("Training profile","Bog tababar")}</small>`:""}</span></button>`).join("")||t("No doctors available.","Ma jiro dhakhtar hadda diyaar ah.");
+    <span>${esc(d.name)}<small>${esc([d.specialty,d.degree].filter(Boolean).join(" · "))}</small></span></button>`).join("")||t("No doctors available.","Ma jiro dhakhtar hadda diyaar ah.");
   $("#list").onclick=e=>{
     const b=e.target.closest("button");if(!b)return;
     selected=b.dataset.id;
@@ -104,12 +105,12 @@ function slots(){
   if(followClock && day===today())time=$("#pick").value=localTime();
   const d=doctors.find(d=>d.id===selected);
   const choice=timeChoice(d && {...d,closedDays:closures.filter(c=>c.doctorId===d.id).map(c=>c.date)},day,time,busy);
-  $("#sample").hidden=!d?.demo;
+  const reception=d?.id==="reception";
   const available=ready && d && day>=today() && day<=shiftDay(today(),31);
-  $("#hint").innerHTML=available?timingHint(choice,time,schedule(d).interval,false,so):
+  $("#hint").innerHTML=available && reception?t("Preferred time only. Wait for reception to confirm before travelling.","Sug xaqiijinta soo dhaweynta ka hor intaadan tegin."):available?timingHint(choice,time,schedule(d).interval,false,so):
     ready?t("Choose an available doctor and date.","Dooro dhakhtar iyo taariikh bannaan."):
     t("Checking availability…","Waqtiyada ayaa la hubinayaa…");
-  $("#pick").setCustomValidity(available && choice.ok?"":t("Choose an available time.","Dooro waqti bannaan."));
+  $("#pick").setCustomValidity(available && (reception?!!time&&!choice.past:choice.ok)?"":t("Choose an available time.","Dooro waqti bannaan."));
   summary();
 }
 function summary(){
@@ -141,13 +142,14 @@ async function submit(e){
 function track(key){
   portal.innerHTML=`<section class="panel ticket"><h2>${t("Track your request","Raac codsigaaga")}</h2>
     <form id="lookup"><label>${t("Private reference","Lambarka gaarka ah")}<input required autocomplete="off" pattern="[a-fA-F0-9]{40}" maxlength="40" id="ref"></label>
-    <button class="primary">${t("Check status","Hubi xaaladda")}</button></form><div id="result" aria-live="polite"></div><small>${t("Training bookings are for practice only.","Ballamaha tababarku waa tijaabo keliya.")}</small></section>`;
+    <button class="primary">${t("Check status","Hubi xaaladda")}</button><small>${t("Training bookings are for practice only.","Ballamaha tababarku waa tijaabo keliya.")}</small></form><div id="result" aria-live="polite"></div></section>`;
   $("#lookup").onsubmit=e=>{e.preventDefault();location.hash="track/"+$("#ref").value.trim().toLowerCase();};
   if(!/^[0-9a-f]{40}$/.test(key||""))return;
   $("#ref").value=key;
   $("#result").textContent=t("Checking…","Hubin…");
   stop.push(onSnapshot(doc(db,"onlineTickets",key),snap=>{
     const r=snap.data();
+    if(!r){$("#result").textContent=t("Reference unavailable.","Lambarka lama helin.");return;}
     const titles={Pending:t("Request received · Awaiting approval","Codsiga waa la helay · Sug xaqiijin"),Confirmed:t("Appointment confirmed","Ballanta waa la xaqiijiyay"),Declined:t("Request declined","Codsiga waa la diiday"),Cancelled:t("Appointment cancelled","Ballanta waa la joojiyay")};
     const qr=qrcode(0,"M");qr.addData(location.href);qr.make();
     $("#lookup").hidden=true;

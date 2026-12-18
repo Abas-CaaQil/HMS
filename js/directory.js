@@ -42,7 +42,6 @@ export function directory(view, { me, canWrite, data }) {
   const buttons = [];
   if (view==="patients") buttons.push(action("scan","scan-line","Scan patient ID",""));
   if (view === "doctors" && me.role === "admin") {
-    buttons.push(action("restoreDoctors","users","Add missing doctors",""));
     buttons.push(action("account", "contact", "Create doctor login", ""));
   }
   if(staff && me.superAdmin)buttons.push(action("hospitalAdmin","shield-plus","Create hospital admin",""));
@@ -52,6 +51,7 @@ export function directory(view, { me, canWrite, data }) {
     `<button data-act="${act}" data-id="${id}" aria-pressed="${i===0}">${icon(symbol)}${label}</button>`).join("")}</div>`;
   const placeholder = listLabel(view);
   return `${heading(title, desc, buttons.join(""))}
+    ${view==="doctors" && me.role==="admin" && !data.doctors.some(d=>!d.demo&&!d.directorySetup)?'<p class="panel">Reception can take appointment requests. To confirm visits, register a doctor. To offer the doctor online, open Booking requests → Online directory.</p>':""}
     ${view === "bills" ? `<div id="totals">${totals(data.bills)}</div>` : ""}
     ${view==="medicines" ? `<div id="stock-totals">${inventoryStats(data.medicines)}</div>` : ""}
     ${view==="patients"?toggle("archiveTab",[["all","All patients","users"],["active","Active","user-check"],["archived","Inactive","archive"]]):""}

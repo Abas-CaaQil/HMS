@@ -285,7 +285,7 @@ export async function saveVisit(model, id, changes, command = "save", expected, 
   return tracked(target,operation,() => registerTransaction(async tx => {
     if(requestKey) {
       const pending=(await tx.get(doc(db,"onlineRequests",requestKey))).data();
-      if(id || pending?.status!=="Pending" || pending.doctorId!==changes.doctorId)
+      if(id || pending?.status!=="Pending" || (pending.doctorId!=="reception" && pending.doctorId!==changes.doctorId))
         throw Error("Request changed. Check the doctor and refresh the inbox.");
     }
     const old = id ? (await tx.get(target)).data() : null;
@@ -313,6 +313,7 @@ export async function saveVisit(model, id, changes, command = "save", expected, 
     if (after && model.data.appointments.some(a => a.id !== id && slotKey(a) === after)) throw Error(conflict);
     if (after && !restoring && !flow && next.status === "Scheduled" && (before !== after || old?.status!=="Scheduled")) {
       const doctor = (await tx.get(doc(db,"doctors",next.doctorId))).data();
+      if(requestKey && (doctor?.demo || doctor?.directorySetup || (await tx.get(doc(db,"patients",next.patientId))).data()?.demo))throw Error("Select a registered patient and doctor outside the training roster.");
       if (!doctor || next.date < today() || !freeTimes({...doctor,id:next.doctorId},next.date,model.data.appointments,id).includes(next.time))
         throw Error("This doctor is busy or outside working hours. Choose an available time.");
       next.durationMinutes=schedule(doctor).interval;

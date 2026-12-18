@@ -62,3 +62,5 @@ dialog::backdrop{background:#022326b5;backdrop-filter:blur(6px)}body:has(dialog[
 [data-theme=dark]{--ink:#f2fcfb;--sub:#b4c9cf;--paper:#102e35;--back:#081d25;--sea:#62d6bc;--line:#29515a;color-scheme:dark}
 [data-theme=dark] .primary{background:#08746c}[data-theme=dark] .search input{color:#16424b;color-scheme:light}
 [hidden]{display:none!important}.search input{color-scheme:light}.install-guide button{background:var(--sea);color:white}.credits{overflow-wrap:anywhere}.copy,.pad{overflow-wrap:anywhere}
+#cards>.facility:only-child{grid-column:1/-1}
+@media(min-width:741px){#cards>.facility:only-child{display:grid;grid-template-columns:1fr 1fr}#cards>.facility:only-child .cover{height:100%;min-height:240px}#cards>.facility:only-child .copy{align-self:center;padding:32px}}
