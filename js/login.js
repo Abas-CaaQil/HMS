@@ -5,9 +5,15 @@ import { signInWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail,
 
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-const destination = "app.html" + ((location.hash.startsWith("#patient/") || location.hash.startsWith("#verify/")) ? location.hash : "");
+const destination = new URLSearchParams(location.search).get("owner")==="1"?"owner.html":"app.html" + ((location.hash.startsWith("#patient/") || location.hash.startsWith("#verify/")) ? location.hash : "");
 let signingIn = false;
 const form = document.querySelector("#login");
+if(destination==="owner.html"){
+  form.querySelector("h1").textContent="DaryeelHub owner";
+  form.querySelector("h1 + p").textContent="Restricted to the platform owner.";
+  form.elements.role.value="admin";
+  form.elements.role.closest("label").hidden=true;
+}
 const msg = document.querySelector("#msg");
 const button = form.querySelector('[type="submit"]');
 const forgot = document.querySelector("#forgot");

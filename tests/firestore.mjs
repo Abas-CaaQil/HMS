@@ -103,6 +103,18 @@ try {
   const adminOps=await subject("admin");
   connections.owner=env.authenticatedContext("owner",{email:"owner@example.invalid",email_verified:true}).firestore();
   const ownerOps=await subject("owner");
+  const listing={name:"Test",location:"District",focus:"Clinic",visible:true,url:""};
+  const contract={name:"Test",location:"District",focus:"Clinic",status:"Pending",plan:"Custom",monthly:100,url:"",updated:serverTimestamp()};
+  await assert.rejects(adminOps.saveEntity("platformListings","demo-site",listing,"List",true));
+  await ownerOps.saveEntity("platformListings","demo-site",listing,"List",true);
+  await ownerOps.saveEntity("platformProfiles","demo-site",contract,"Save",true);
+  await assertSucceeds(getDocs(collection(anon,"platformListings")));
+  await assertFails(getDocs(collection(anon,"platformProfiles")));
+  await assertFails(getDocs(collection(admin,"platformProfiles")));
+  await assert.rejects(ownerOps.saveEntity("platformListings","demo-site",{...listing,monthly:42},"List",true));
+  await assert.rejects(ownerOps.saveEntity("platformListings","demo-site",{...listing,url:"javascript:alert(1)"},"List",true));
+  await assert.rejects(ownerOps.saveEntity("platformListings","mhc",listing,"List",true));
+  console.log("OK owner directory publishing, private contracts and protected primary hospital");
   await ownerOps.saveEntity("users","owner",{title:"Manager"});
   await assert.rejects(ownerOps.saveEntity("users","owner",{email:"other@example.invalid"}));
   await assert.rejects(ownerOps.saveEntity("users","owner",{superAdmin:false}));

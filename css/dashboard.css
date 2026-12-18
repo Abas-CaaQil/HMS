@@ -55,3 +55,8 @@
 @media(display-mode:standalone){[data-install]{display:none!important}.topbar{padding-top:env(safe-area-inset-top)}#main{padding-bottom:calc(52px + env(safe-area-inset-bottom))}}
 @media print{.desk-tools,.widget-controls,.layout-tip{display:none!important}.widget-grid,.widget{display:block;container-type:normal}}
 .mhc-installed [data-install]{display:none!important}
+
+.other-hospital #sidebar .brand{display:flex;align-items:center;justify-content:center;padding:8px;background:white;color:#063b43;border-radius:14px;margin:12px}
+.other-hospital .brand img{max-width:100%;max-height:64px;width:auto;object-fit:contain}
+.other-hospital .initial-logo{font-weight:800;letter-spacing:.08em;font-size:24px}
+.other-hospital .hospital-contact,.other-hospital .message-panel,.other-hospital [data-act="visitMessage"]{display:none!important}

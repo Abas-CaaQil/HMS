@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>DaryeelHub · Owner</title>
+<link rel="stylesheet" href="css/daryeel.css"><link rel="icon" href="images/daryeel.svg">
+</head><body>
+<header class="top"><a class="word" href="index.html"><img src="images/daryeel.svg" alt="">Daryeel<span>Hub</span></a><nav><a href="app.html">MHC workspace</a><button id="exit" hidden>Sign out</button></nav></header>
+<main><section class="owner-box"><small>PLATFORM OWNER</small><h2>Hospital directory</h2>
+<p id="message" role="status">Verifying account…</p><a href="staff.html?owner=1" id="signin" hidden>Sign in as platform owner</a></section>
+<section id="panel" hidden>
+<div class="row"><h3 id="totals"></h3><button class="primary" id="new">Register hospital</button></div>
+<p class="owner-intro">Each active hospital uses a separate Firebase project. Listings control discovery only. Manage hospital staff and access in their own workspace.</p>
+<div class="owner-box" id="rows"></div><div class="links"><a href="app.html#accounts">Manage MHC accounts</a><a href="app.html#activity">Audit history</a></div></section>
+</main>
+<dialog id="edit"><form class="owner-box" method="post"><h2>Hospital listing</h2>
+<label>Hospital name<input name="name" maxlength="90" required></label>
+<label>Location<input name="location" maxlength="90" required></label>
+<label>Services<input name="focus" maxlength="150" required></label>
+<label>Hospital site · separately provisioned Firebase Hosting URL<input type="url" name="url" placeholder="https://project-id.web.app/"></label>
+<label>Status<select name="status"><option>Pending</option><option>Active</option><option>Suspended</option><option>Preview</option></select></label>
+<label>Subscription plan<select name="plan"><option>Starter</option><option>Professional</option><option>Enterprise</option><option>Custom</option></select></label>
+<label>Agreed monthly fee · USD<input name="fee" type="number" step="0.01" min="0" max="999999" required></label>
+<p class="owner-intro">Before activation, verify the hospital’s approval, dedicated project, administrator and booking page. Suspension removes the public listing without disabling the hospital's own service.</p>
+<p id="error" role="alert"></p><div class="links"><button type="button" id="cancel">Cancel</button><button class="primary">Save changes</button></div></form></dialog>
+<script type="module" src="js/owner.js"></script></body></html>

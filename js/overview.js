@@ -82,8 +82,8 @@ function welcome(model) {
   if (me.role === "cashier") actions.push(action("quick", "receipt", "Create bill", "primary", "bills"));
   if (canWrite("bills") && me.role !== "cashier") actions.push(action("quick","receipt","Create bill","","bills"));
   return `<section class="hero">
-    <img class="hero-photo" src="images/dashboard-team.webp" alt="" fetchpriority="high">
-    <strong class="hero-hospital" translate="no">Mogadishu Health Cluster</strong>
+    <img class="hero-photo" src="${model.hospital && model.hospital.id!=="mhc"?model.hospital.art:"images/dashboard-team.webp"}" alt="" fetchpriority="high">
+    <strong class="hero-hospital" translate="no">${esc(model.hospital?.name||"Mogadishu Health Cluster")}</strong>
     <div class="date">${icon("calendar-days")}${dateText}</div>
     ${Object.values(data).some(rows=>rows.some(row=>row.demo))?'<small class="demo-marker">Training records included</small>':""}
     <h2>${greeting}, <span translate="no">${esc(me.name || "team")}</span></h2>

@@ -1,25 +1,23 @@
 {
   "id": "./",
-  "name": "Mogadishu Health Cluster",
-  "short_name": "MHC",
+  "name": "DaryeelHub",
+  "short_name": "DaryeelHub",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f8fafc",
-  "theme_color": "#102a43",
-  "description": "Appointments, patient care and hospital operations in Mogadishu.",
+  "background_color": "#f4f8f7",
+  "theme_color": "#063b43",
+  "description": "Explore Mogadishu hospitals and access participating hospital services.",
   "icons": [
-    {"src":"images/mhc-192.png","type":"image/png","sizes":"192x192"},
-    {"src":"images/mhc-512.png","type":"image/png","sizes":"512x512"},
     {
-      "src": "images/cluster-icon.webp",
-      "type": "image/webp",
+      "src": "images/dh-192.png",
+      "type": "image/png",
       "sizes": "192x192"
     },
     {
-      "src": "images/install.svg",
-      "type": "image/svg+xml",
-      "sizes": "512x512 any"
+      "src": "images/dh-512.png",
+      "type": "image/png",
+      "sizes": "512x512"
     }
   ]
 }

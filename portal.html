@@ -4,10 +4,10 @@
 <meta name="referrer" content="no-referrer"><title>Patient portal | Mogadishu Health Cluster</title>
 <link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/hub.css">
 <script src="js/preferences.js"></script></head>
-<body class="portal"><main>
+<body class="portal"><script>const hospitalRoute=new URLSearchParams(location.search).get("hospital");if(hospitalRoute&&hospitalRoute!=="mhc")location.replace("index.html?hospital="+encodeURIComponent(hospitalRoute));</script><main>
 <img src="images/mogadishu-health-cluster-logo.webp" alt="Mogadishu Health Cluster" width="230">
 <h1>Patient portal</h1>
-<nav><a href="book.html">Book an appointment</a> · <a href="index.html">Staff login</a></nav>
+<nav><a href="book.html">Book an appointment</a> · <a href="index.html">DaryeelHub</a> · <a href="staff.html">Staff login</a></nav>
 <form class="panel station" id="entry" method="post">
 <label>Email<input type="email" required autocomplete="email" id="email"></label>
 <label>Password<input type="password" required id="pass" autocomplete="current-password"></label>

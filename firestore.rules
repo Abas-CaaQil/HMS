@@ -122,11 +122,34 @@ service cloud.firestore {
       allow get: if member();
       allow create,update: if admin() && logged('settings','identity');
     }
+    function platformOwner(){
+      return admin() && profile().get('superAdmin',false)==true;
+    }
+    match /platformListings/{id} {
+      allow read: if true;
+      allow create, update: if platformOwner() && logged('platformListings',id)
+        && id.matches('[a-z0-9-]{2,48}') && id!='mhc'
+        && request.resource.data.keys().hasOnly(['name','location','focus','url','visible','eventId'])
+        && request.resource.data.visible is bool && request.resource.data.name is string
+        && request.resource.data.name.size()<=90 && request.resource.data.location is string
+        && request.resource.data.location.size()<=90 && request.resource.data.focus is string
+        && request.resource.data.focus.size()<=150 && request.resource.data.url is string
+        && (request.resource.data.url=='' || request.resource.data.url.matches('https://[a-z0-9-]+[.]web[.]app/'));
+    }
+    match /platformProfiles/{id} {
+      allow read: if platformOwner();
+      allow create, update: if platformOwner() && logged('platformProfiles',id)
+        && request.resource.data.keys().hasOnly(['name','location','focus','url','status','plan','monthly','updated','eventId'])
+        && request.resource.data.monthly is int && request.resource.data.monthly>=0
+        && request.resource.data.updated==request.time
+        && request.resource.data.plan in ['Starter','Professional','Enterprise','Custom']
+        && request.resource.data.status in ['Pending','Active','Suspended','Preview'];
+    }
     match /activity/{event} {
       allow read: if admin();
       allow create: if member() && request.resource.data.keys().hasOnly(['actor','area','record','action','at','result'])
         && request.resource.data.actor == request.auth.uid && request.resource.data.at == request.time
-        && request.resource.data.area in ['patients','doctors','departments','medicines','appointments','records','bills','users','settings','careOps','vitals','access','leaveRequests','attendance','shifts','expenses','branches']
+        && request.resource.data.area in ['patients','doctors','departments','medicines','appointments','records','bills','users','settings','careOps','vitals','access','leaveRequests','attendance','shifts','expenses','branches','platformProfiles','platformListings']
         && request.resource.data.record is string && request.resource.data.action is string
         && request.resource.data.action.size() <= 70 && request.resource.data.result in ['success','failed'];
       allow update, delete: if false;

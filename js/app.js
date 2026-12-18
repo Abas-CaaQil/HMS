@@ -1,15 +1,20 @@
+import {hospitalById,emblem,demoFor} from "./hospitals.js";
 import {connectDashboard} from "./dashboard.js";
 import {availability} from "./care.js";
 import {roomList,showRoom,filterRooms,patientRoom} from "./consultation.js";
 import {extra,journey,team,cashdesk,network,employee,sites,options} from "./hub.js";
-const {teamActions}=new URLSearchParams(location.search).get("demo")==="1"?{}:await import("./team-actions.js");
+const params=new URLSearchParams(location.search);
+const hospital=hospitalById(params.get("hospital")||"mhc");
+if(!hospital){location.replace("index.html");throw Error("Unknown hospital");}
+const preview=params.get("demo")==="1"||hospital.id!=="mhc";
+const {teamActions}=preview?{}:await import("./team-actions.js");
 import {compose} from "./messages.js";
 import {comingSoon,isPaused} from "./coming-soon.js";
 import {units,unitPage,taskActions,demoOps} from "./units.js";
 import {notify,inbox,localBrief} from "./insights.js";
 import {archiveActions} from "./vault.js";
 // The public preview loads only local UI modules and fictional fixtures.
-const preview=new URLSearchParams(location.search).get("demo")==="1";
+
 const { auth, db, signupAuth } = preview ? {} : await import("./firebase.js");
 const { onAuthStateChanged, signOut, createUserWithEmailAndPassword, deleteUser, setPersistence, inMemoryPersistence } =
   preview ? {} : await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
@@ -119,7 +124,7 @@ const canWrite = c => SCHEMA[c].write.includes(me.role);
 const find = (c, id) => indexes[c]?.get(id);
 const nameOf = (c, id) => find(c, id)?.name ?? "Unknown";
 let department = "", queueDay="", visitsOnline = false, boardNames=preview;
-const model = () => ({ extra,uid:preview?me.id:auth.currentUser?.uid,data, accounts, requests, me, ops, boardNames, chartDays, nameOf, canRead, canWrite, policy, activity, department, missing,preview,queueDay:queueDay||today(),
+const model = () => ({ hospital,extra,uid:preview?hospital.id+"-"+me.id:auth.currentUser?.uid,data, accounts, requests, me, ops, boardNames, chartDays, nameOf, canRead, canWrite, policy, activity, department, missing,preview,queueDay:queueDay||today(),
   patientCode:id=>find("patients",id)?.hospitalId || "Pending ID",
   departmentName:a=>nameOf("departments",a.departmentId || find("doctors",a.doctorId)?.departmentId) });
 const board = presenter(()=>me && policy && canWrite("appointments") && visitsOnline && (preview || auth.currentUser)
@@ -140,7 +145,7 @@ if(!preview) onAuthStateChanged(auth, async user => {
     board.close();
     for (const modal of document.querySelectorAll("dialog[open]")) modal.close();
     document.body.classList.add("locked");
-    return location.replace("index.html"+(location.hash.startsWith("#verify/")?location.hash:patientLink()));
+    return location.replace("staff.html"+(location.hash.startsWith("#verify/")?location.hash:patientLink()));
   }
   if (me) return;
   try {
@@ -238,6 +243,7 @@ function start() {
     return links.length ? `<div class="group"><h2>${group}</h2>${links.map(([key, title, symbol]) =>
       `<a href="#${key}" title="${title}" aria-label="${title}">${icon(symbol)}<span>${title}</span></a>`).join("")}</div>` : "";
   }).join("");
+  if(me.superAdmin&&!preview)$("#nav").insertAdjacentHTML("afterbegin",'<div class="group"><h2>DaryeelHub</h2><a href="owner.html">'+icon("building-2")+'<span>Platform owner</span></a></div>');
   mobile.addEventListener("change", () => setMenu(false));
   setMenu(false);
   const waiting = new Set(Object.keys(SCHEMA).filter(canRead));
@@ -258,7 +264,7 @@ function start() {
     }
     const title = nav.find(n => n[0] === view)[1];
     $("#title").textContent = title;
-    document.title = title + " | Mogadishu Health Cluster";
+    document.title = title+" | "+hospital.name+" · DaryeelHub";
     if (!waiting.size) render();
     window.scrollTo(0, 0);
   };
@@ -491,6 +497,10 @@ function render() {
       select.value = [...select.options].some(o=>o.value===selected)?selected:"";
     }
     page = renderRows(view, context, page);
+  }
+  if(hospital.id!=="mhc"){
+    for(const link of main.querySelectorAll('a[href="book.html"], a[href^="tel:"], a[href^="https://wa.me/"]'))link.remove();
+    for(const el of main.querySelectorAll(".hospital-contact"))el.remove();
   }
   main.dataset.view = view;
   if(verify){
@@ -982,7 +992,16 @@ function togglePreview(name,id) {
 }
 const previewActions=new Set(["room","employee","methodDetail","dailyDetail","visitMessage","brief","alerts","inspectTask","sampleRx","sharePatient","scan","card","view","profile","doctor","prescription","invoice","receipt","layout","archiveTab","board","resetReport","close","print","logout","menu","find","dismiss","prev","next","clear"]);
 if(preview) {
-  const sample=previewData();
+  const sample=demoFor(previewData(),hospital);
+  if(hospital.id!=="mhc"){
+    extra.identity={name:hospital.name,address:hospital.location,footer:"DaryeelHub · Training only"};
+    for(const node of document.querySelectorAll(".brand"))node.innerHTML=emblem(hospital);
+    document.querySelector(".site-location").textContent=hospital.name+" · DaryeelHub · Preview";
+    document.querySelector("#demo-notice span").textContent=hospital.name+" · Sample data only";
+    document.body.classList.add("other-hospital");
+
+    document.querySelector("#demo-notice a").href="index.html?hospital="+hospital.id;
+  }
   Object.assign(data,sample.data);
   extra.vitals=[{id:"apt1",patientId:"pat1",doctorId:"doc1",systolic:118,diastolic:75,temp:37.2,weight:62,pulse:76}];
   Object.assign(data.records[1],{allergies:"Sample allergy · latex",medications:"Training medication B"});

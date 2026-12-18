@@ -134,10 +134,10 @@ export function workspaceActions({addAccount,loginFields,model,find,open,ask,edi
     if(me.role!=="admin") return;
     const user=id && accounts.find(a=>a.id===id);
     if(id && (!user || user.role==="admin")) return;
-    const choices=user ? ROLES : initial==="doctor" ? ["doctor"] : ["staff","cashier"];
+    const choices=user ? ROLES : initial==="admin" && me.superAdmin ? ["admin"] : initial==="doctor" ? ["doctor"] : ["staff","cashier"];
     const selected=user ? roleGroup(user.role) : initial;
     const doctors=data.doctors.filter(d=>!accounts.some(a=>a.id!==id && a.doctorId===d.id));
-    open(user?"Change role":initial==="doctor"?"Create doctor login":"Add staff login",`
+    open(user?"Change role":initial==="admin"?"Create hospital admin":initial==="doctor"?"Create doctor login":"Add staff login",`
       ${user?`<p class="wide" translate="no">${esc(user.name)}</p>`:""}
       <label class="wide">Role<select name="role" required>
       ${choices.map(r=>`<option value="${r}" ${r===selected?"selected":""}>${roleName(r)}</option>`).join("")}</select></label>
@@ -218,7 +218,7 @@ export function workspaceActions({addAccount,loginFields,model,find,open,ask,edi
           await saveEntity("doctors",doctor.id,{schedule:{...current,interval}},"Consultation duration changed");
         });
     },
-    account:()=>accountForm(null,"doctor"),staff:()=>accountForm(null),role:id=>accountForm(id),
+    hospitalAdmin:()=>{if(model().me.superAdmin)accountForm(null,"admin");},account:()=>accountForm(null,"doctor"),staff:()=>accountForm(null),role:id=>accountForm(id),
     checkin,password,rename,backfill,changeEmail,numberRegisters
   };
 }

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102A43">
+  <title>DaryeelHub | Staff sign in</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="images/mhc-192.png">
+  <script src="js/preferences.js"></script>
+  <link rel="icon" href="images/mhc-192.png">
+  <link rel="preload" href="assets/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <link rel="stylesheet" href="css/clinical.css">
+  <script defer src="assets/lucide.min.js"></script>
+  <script defer src="js/brand.js"></script>
+  <link rel="stylesheet" href="css/identity.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body class="login"><script>const hospitalRoute=new URLSearchParams(location.search).get("hospital");if(hospitalRoute&&hospitalRoute!=="mhc")location.replace("index.html?hospital="+encodeURIComponent(hospitalRoute));</script>
+  <div class="showcase">
+    <div class="portal-label"><i data-lucide="hospital"></i>Staff portal</div>
+    <div class="intro">
+      <svg aria-hidden="true" viewBox="0 0 122 32"><path d="M1 17H32L39 9L47 29L57 2L65 23L71 17H121"/></svg>
+      <h2>Connected care.<br><span>One team.</span></h2>
+      <p>Manage patients, appointments and billing in one shared workspace.</p>
+    </div>
+    <span class="location" translate="no"><i data-lucide="map-pin"></i>Mogadishu, Somalia</span>
+  </div>
+  <main class="signin">
+    <form id="login" method="post">
+      <div class="login-top"><div class="preferences noprint">
+        <button type="button" class="language" data-pref="language" aria-label="Switch language"><i data-lucide="languages"></i><span translate="no">SO</span></button>
+        <button type="button" class="icon" data-pref="theme" aria-label="Dark mode"><i data-lucide="moon"></i></button>
+      </div><div class="brand"><img src="images/mogadishu-health-cluster-logo.webp" width="575" height="188" alt="Mogadishu Health Cluster"></div></div>
+      <a href="portal.html" class="patient-entry"><i data-lucide="shield-check"></i><span>Patient portal<small>Appointments, prescriptions and receipts</small></span><i data-lucide="arrow-up-right"></i></a>
+      <a href="book.html?hospital=mhc" class="patient-entry"><i data-lucide="calendar-plus"></i><span>Book an appointment<small>No staff login required</small></span><i data-lucide="arrow-up-right"></i></a>
+      <a href="index.html" class="patient-entry"><img src="images/daryeel.svg" width="28" alt="">DaryeelHub · Change hospital</a><h1>Welcome back</h1>
+      <p>Mogadishu Health Cluster · Staff sign in</p>
+      <p class="network" role="status" hidden>Offline. Reconnect to continue.</p>
+      <div class="fields">
+        <label>Account role
+          <span class="control"><i data-lucide="contact"></i>
+            <select name="role" required>
+              <option value="">Select your role</option>
+              <option value="admin">Admin</option>
+              <option value="doctor">Doctor</option>
+              <option value="staff">Staff</option>
+              <option value="cashier">Cashier</option>
+            </select>
+          </span>
+        </label>
+        <label>Email address
+          <span class="control"><i data-lucide="mail"></i>
+            <input name="email" type="email" placeholder="you@example.com" autocomplete="username" required>
+          </span>
+        </label>
+        <div>
+          <div class="split"><label for="password">Password</label><button type="button" class="link" id="forgot">Forgot password?</button></div>
+          <div class="control">
+            <i data-lucide="lock-keyhole"></i>
+            <input id="password" name="password" type="password" placeholder="Enter your password" autocomplete="current-password" required>
+            <button type="button" class="icon" id="reveal" aria-label="Show password" aria-controls="password"><i data-lucide="eye"></i></button>
+          </div>
+        </div>
+      </div>
+      <p id="msg" class="error" role="alert"></p>
+      <button type="submit" class="primary" disabled><span>Sign in</span><i data-lucide="arrow-right"></i></button>
+      <div class="notice"><i data-lucide="shield-check"></i>Automatic sign-out after 10 minutes of inactivity</div>
+      <button type="button" data-install><i data-lucide="download"></i>Install app</button>
+      <a class="demo-link" href="app.html?demo=1"><i data-lucide="presentation"></i>Explore the workspace</a>
+      <div class="hospital-contact"><a href="tel:+252615820767" translate="no">+252 61 582 0767</a><a href="https://wa.me/252625820767" target="_blank" rel="noopener noreferrer">WhatsApp · <span translate="no">+252 62 582 0767</span></a></div>
+      <noscript>Enable JavaScript to sign in.</noscript>
+    </form>
+  </main>
+  <script type="module" src="js/login.js"></script>
+</body>
+</html>
