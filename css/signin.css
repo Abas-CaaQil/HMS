@@ -65,3 +65,11 @@ body.login > .dh-notice {
 @media(max-width:760px){
   body.login > .dh-notice{display:block;transform:none}
 }
+
+#login .welcome-line{margin-top:14px;color:var(--blue);letter-spacing:.12em;font-weight:750;font-size:12px;text-transform:uppercase}
+#login .welcome-line+h1{margin-top:4px}
+#login .motto{display:none}
+@media(max-width:760px){
+  #login .motto{display:block;margin-bottom:10px;line-height:1.45;font-weight:550}
+}
+[data-theme=dark] #login .welcome-line{color:#a9d6ff}

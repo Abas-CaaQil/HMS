@@ -19,3 +19,6 @@
 .site-list button{background:var(--paper);color:var(--ink);border:1px solid var(--line);gap:16px;text-align:left;padding:14px;border-radius:18px;justify-content:start}
 .site-list button:hover{border-color:var(--sea)}.site-list img{width:80px;height:74px;object-fit:cover;border-radius:12px}.site-list small{display:block;color:var(--sub);margin-top:6px}.site-list span{overflow-wrap:anywhere}.site-list b{margin-left:auto;font-size:1.3rem;color:var(--sea)}
 @media(max-width:760px){.hub-cover img{aspect-ratio:2.15}.hub-cover{border-radius:18px}.hub-select{padding:20px 0;gap:14px}.lookup{width:100%;float:none;margin-bottom:14px}#roles{display:grid;width:100%;grid-template-columns:repeat(5,1fr);gap:0;padding:4px}#roles button{font-size:clamp(.66rem,2.9vw,.85rem);gap:4px;flex-direction:column;padding:8px 1px}.access-panel:not([hidden]){grid-template-columns:minmax(0,1fr)}.top nav{flex-wrap:wrap}#staff{font-size:.8rem}}
+
+.hub-cover .hub-slogan{margin:0;padding:14px 20px;text-align:center;line-height:1.4;color:white;background:linear-gradient(110deg,#191c40,#28376b 55%,#104958);font-size:clamp(15px,1.6vw,21px);font-weight:600;letter-spacing:-.02em}
+html[lang=so] .hub-slogan[lang=en],html:not([lang=so]) .hub-slogan[lang=so]{display:none}

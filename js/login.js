@@ -1,5 +1,5 @@
 import { roleGroup } from "./schema.js";
-import { auth, db, root, tenant, configured, membership, suffix } from "./firebase.js";
+import { auth, db, root, tenant, facility, configured, membership, suffix } from "./firebase.js";
 import { createUserWithEmailAndPassword, sendEmailVerification, signInWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail, signOut, setPersistence, browserSessionPersistence }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
@@ -9,6 +9,28 @@ const destination = "app.html" + suffix + ((location.hash.startsWith("#patient/"
 let signingIn = false;
 const form = document.querySelector("#login");
 
+const somali=document.documentElement.lang==="so";
+const slogans=new Map([
+  ["mhc",["One team for every step of your care.","Hal koox oo kula socota tallaabo kasta oo daryeelkaaga ah."]],
+  ["erdogan",["Sharing knowledge. Caring together.","Aqoon wadaag iyo daryeel wadajir ah."]],
+  ["banadir",["Caring for mothers, children and families.","Daryeelka hooyooyinka, carruurta iyo qoysaska."]],
+  ["madina",["Ready when every moment matters.","Diyaar marka ilbiriqsi kastaa muhiim yahay."]],
+  ["shaafi",["Listening first. Caring for you.","Marka hore waan ku dhageysannaa, dabadeedna waan ku daryeelnaa."]]
+]);
+const slogan=(slogans.get(facility?.id)||["Care starts with people.","Daryeelku wuxuu ka bilaabmaa dadka."])[somali?1:0];
+const welcome=document.createElement("div");
+welcome.className="welcome-line";
+welcome.textContent=somali?"Ku soo dhawoow":"Welcome to";
+const title=form.querySelector("h1");
+title.before(welcome);
+title.translate=false;
+title.textContent=facility?.name||"Mogadishu Health Cluster";
+const motto=document.createElement("p");
+motto.className="motto";
+motto.textContent=slogan;
+title.after(motto);
+form.querySelector("p:not(.motto)").textContent=somali?"Galitaanka shaqaalaha":"Staff sign in";
+document.querySelector(".intro p").textContent=slogan;
 const requestedRole=new URLSearchParams(location.search).get("role");
 if(["doctor","staff","cashier","admin"].includes(requestedRole))form.elements.role.value=requestedRole;
 const msg = document.querySelector("#msg");

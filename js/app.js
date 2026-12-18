@@ -228,6 +228,20 @@ function start() {
     Finance: ["bills","cashdesk","claim","reports"],
     Administration: ["team","network","accounts", "activity", "backup", "settings"]
   };
+  const brand=$("#sidebar .brand");
+  const site=facility||hospital;
+  if(site){
+    const label=document.createElement("span");
+    label.className="site-name";
+    label.translate=false;
+    label.textContent=site.name;
+    const mark=document.createElement("img");
+    mark.alt="";
+    mark.src=site.logo||"images/daryeel.svg";
+    brand.replaceChildren(mark,label);
+    brand.title=site.name;
+    brand.setAttribute("aria-label",site.name);
+  }
   $("#nav").innerHTML = Object.entries(groups).map(([group, keys]) => {
     const links = keys.map(key => nav.find(entry => entry[0] === key)).filter(Boolean);
     return links.length ? `<div class="group"><h2>${group}</h2>${links.map(([key, title, symbol]) =>
@@ -236,6 +250,8 @@ function start() {
   if(me.hospitalSuper){
     const link=document.createElement("a");
     link.href="hospitals.html";
+    link.title="Switch hospital";
+    link.setAttribute("aria-label",link.title);
     link.innerHTML=icon("arrow-left-right")+"<span>Switch hospital</span>";
     link.onclick=e=>{
       e.preventDefault();
@@ -296,7 +312,12 @@ function start() {
     extra.identity=snap?.data()||{};
     const {name,accent}=extra.identity;
     if(/^#[0-9a-f]{6}$/i.test(accent))document.documentElement.style.setProperty("--blue",accent);
-    if(name)$("#sidebar .brand").textContent=name;
+    const label=$("#sidebar .site-name");
+    if(label){
+      label.textContent=name||facility?.name||hospital?.name;
+      label.parentElement.title=label.textContent;
+      label.parentElement.setAttribute("aria-label",label.textContent);
+    }
   },()=>{if(!waiting.size && view==="network")render();});
   if (me.role === "admin") onSnapshot(collection(db, "users"), snap => {
     accounts = snap.docs.filter(d=>!d.data().superAdmin).map(d => ({ ...d.data(), id: d.id }));

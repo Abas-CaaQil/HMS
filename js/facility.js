@@ -35,10 +35,12 @@ export function applyFacility(h,row,suffix){
     .dh-logo{display:inline-block;max-width:100%;font-weight:750;font-size:1rem;overflow-wrap:anywhere}
     #submit,.primary:not(.danger){background-color:${accent}}`;
   document.head.append(style);
-  if(row?.notice){
-    const n=document.createElement(heading?"div":"aside");n.className="dh-notice noprint";n.textContent=row.notice;
+  // The standard greeting belongs to the sign-in page, not the announcements.
+  if(row?.notice && !/^\s*welcome\s+to\s+daryeel\s*hub[.! ]*$/i.test(row.notice)){
+    const n=document.createElement("div");n.className="dh-notice noprint";n.textContent=row.notice;
     if(heading)heading.after(n);
-    else (document.querySelector("#main")?.parentElement||document.body).prepend(n);
+    else if(document.querySelector(".page .topbar"))document.querySelector(".page .topbar").after(n);
+    else document.body.prepend(n);
   }
   const refresh=node=>{
     if(node.nodeType!==1)return;
