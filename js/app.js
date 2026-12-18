@@ -247,7 +247,7 @@ function start() {
     return links.length ? `<div class="group"><h2>${group}</h2>${links.map(([key, title, symbol]) =>
       `<a href="#${key}" title="${title}" aria-label="${title}">${icon(symbol)}<span>${title}</span></a>`).join("")}</div>` : "";
   }).join("");
-  if(me.hospitalSuper){
+  if(me.hospitalSuper && site?.id!=="erdogan"){
     const link=document.createElement("a");
     link.href="hospitals.html";
     link.title="Switch hospital";
