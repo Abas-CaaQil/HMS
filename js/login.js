@@ -5,7 +5,7 @@ import { signInWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail,
 
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-const destination = "app.html" + (location.hash.startsWith("#patient/") ? location.hash : "");
+const destination = "app.html" + ((location.hash.startsWith("#patient/") || location.hash.startsWith("#verify/")) ? location.hash : "");
 let signingIn = false;
 const form = document.querySelector("#login");
 const msg = document.querySelector("#msg");

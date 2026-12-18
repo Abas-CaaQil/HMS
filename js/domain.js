@@ -7,7 +7,7 @@ export const isLive = a => a.status === "Scheduled" && activeStages.includes(a.s
 export const slotKey = a => a && a.status !== "Cancelled" ? `${a.doctorId}_${a.date}_${a.time}` : "";
 export const defaults = { days: [6,0,1,2,3,4], start: "08:00", end: "17:00", interval: 30 };
 export const schedule = doctor => ({ ...defaults, ...doctor?.schedule });
-export const worksOn = (doctor, day) => Boolean(doctor && !doctor.onLeave &&
+export const worksOn = (doctor, day) => Boolean(doctor && !doctor.onLeave && !doctor.closedDays?.includes(day) &&
   schedule(doctor).days.includes(new Date(day + "T12:00:00Z").getUTCDay()));
 export const shortId = id => String(id).slice(-8).toUpperCase();
 

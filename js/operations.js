@@ -10,6 +10,17 @@ export function audit(writer, action, target, result = "success") {
   return log.id;
 }
 
+// Patient-facing views contain no clinical notes or booking keys.
+export function publishSummary(writer,area,id,row){
+  const visit=area==="appointments";
+  const ref=doc(db,visit?"visitIndex":"rxIndex",id);
+  if(!row)return writer.delete(ref);
+  const {patientId,doctorId,date}=row;
+  if(!patientId || !doctorId || !date)throw Error("Incomplete patient reference.");
+  writer.set(ref,{patientId,doctorId,date,...(visit?
+    {time:row.time,status:row.status,stage:row.stage||"",dayNumber:row.dayNumber||0}:
+    {prescription:row.prescription||""})});
+}
 export async function logEvent(action, target, result) {
   const writer = writeBatch(db);
   audit(writer, action, target, result);
@@ -73,6 +84,25 @@ export function numberExisting(area,id) {
 
 export function saveEntity(area, id, values, action = id ? "Edited" : "Created", replace = false) {
   const target = id ? doc(db,area,id) : doc(collection(db,area));
+  if(area==="bills"){
+    return tracked(target,action,()=>runTransaction(db,async tx=>{
+      const old=id?(await tx.get(target)).data():null;
+      const eventId=audit(tx,action,target);
+      const row=values && {...(replace?{}:old),...values,eventId};
+      if(row)tx.set(target,row);
+      else tx.delete(target);
+      if(row?.appointmentId || old?.appointmentId)paymentState(tx,target.id,row);
+    }));
+  }
+  if(area==="records"){
+    return tracked(target,action,()=>runTransaction(db,async tx=>{
+      const old=id && !replace && values ? (await tx.get(target)).data() : null;
+      const row=values && {...old,...values,eventId:audit(tx,action,target)};
+      if(row)tx.set(target,row);
+      else {audit(tx,action,target);tx.delete(target);}
+      publishSummary(tx,area,target.id,row);
+    }));
+  }
   // Keep public availability current without copying any private profile fields.
   if(area==="doctors" && id) {
     return tracked(target,action,()=>runTransaction(db,async tx=>{
@@ -136,16 +166,25 @@ export async function adjustStock(id, delta) {
   }));
 }
 
+function paymentState(tx,id,b){
+  const ref=doc(db,"paymentState",id);
+  if(!b?.appointmentId)return tx.delete(ref);
+  tx.set(ref,{appointmentId:b.appointmentId,patientId:b.patientId,settled:b.total===b.paid});
+}
+
 export async function recordPayment(id, amount, method) {
   const target = doc(db,"bills",id);
   await tracked(target,"Payment recorded",() => runTransaction(db,async tx => {
     const b = (await tx.get(target)).data();
+    const shift=doc(db,"shifts",auth.currentUser.uid+"_"+today());
+    if((await tx.get(shift)).data()?.closed)throw Error("Your cash drawer is closed for today.");
     const cents = Math.round(amount*100);
     if (!b || !Number.isSafeInteger(cents) || cents<=0 || cents/100!==amount ||
       !["Cash","Card","Mobile money","Insurance"].includes(method)) throw Error("Enter a valid payment.");
     const paid = (Math.round(b.paid*100)+cents)/100;
     if (paid > b.total) throw Error("Payment is more than the balance.");
-    tx.update(target, { paid, payments:[...(b.payments || []), {amount,method,date:today()}],
+    if(b.appointmentId)paymentState(tx,id,{...b,paid});
+    tx.update(target, { paid, payments:[...(b.payments || []), {amount,method,date:today(),actor:auth.currentUser.uid}],
       eventId:audit(tx,"Payment recorded",target) });
   }));
 }
@@ -292,6 +331,7 @@ export async function saveVisit(model, id, changes, command = "save", expected, 
       tx.update(doc(db,"onlineTickets",requestKey||old.bookingKey),after?
         {status:"Confirmed",date:next.date,time:next.time}:{status:"Cancelled",date:"",time:""});
     }
+    publishSummary(tx,"appointments",target.id,removing?null:next);
     const eventId = audit(tx,operation,target);
     if (removing) tx.delete(target);
     else tx.set(target,{...next,eventId});

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>Patient portal | Mogadishu Health Cluster</title>
+<link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/hub.css">
+<script src="js/preferences.js"></script></head>
+<body class="portal"><main>
+<img src="images/mogadishu-health-cluster-logo.webp" alt="Mogadishu Health Cluster" width="230">
+<h1>Patient portal</h1>
+<nav><a href="book.html">Book an appointment</a> · <a href="index.html">Staff login</a></nav>
+<form class="panel station" id="entry" method="post">
+<label>Email<input type="email" required autocomplete="email" id="email"></label>
+<label>Password<input type="password" required id="pass" autocomplete="current-password"></label>
+<div class="actions"><button class="primary" disabled>Sign in</button><button id="join" disabled>Create account</button></div>
+<small>New patients need a verified email and an identity check at the hospital. Use at least 10 characters for a new password.</small>
+</form>
+<button hidden id="exit">Sign out</button>
+<p id="status" role="status">Connecting…</p><div id="results"></div>
+</main><script type="module" src="js/portal.js"></script></body></html>

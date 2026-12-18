@@ -5,6 +5,7 @@ export function notices(m){
   const rows=[],add=(page,count,title)=>{if(count)rows.push({page,count,title});};
   const count=(rows,fn)=>rows.filter(fn).length;
   const {data:d,ops}=m;
+  if(m.me?.role==="admin" && m.extra)add("team",count(m.extra.leaveRequests,x=>x.status==="Pending"),"Leave requests");
   if(m.requests) add("requests",m.requests.filter(r=>r.status==="Pending").length,"Booking requests");
   if(m.canRead("appointments"))add("queue",count(d.appointments,a=>a.stage==="Waiting"&&a.status==="Scheduled"),"Waiting for consultation");
   if(m.canRead("medicines"))add("medicines",count(d.medicines,x=>stockFlags(x).length),"Stock alerts");

@@ -55,7 +55,7 @@ function paymentChart(bills) {
   const max = Math.max(...items.map(item => item[1]), 1);
   return `<section class="panel chart"><h3>Revenue by payment method</h3>
     <ul class="breakdown">${items.map(([name, value]) =>
-      `<li>${name}<span><i style="width:${100 * value / max}%"></i></span><strong>${money(value)}</strong></li>`
+      `<li tabindex="0" role="button" data-act="methodDetail" data-id="${name}">${name}<span><i style="width:${100 * value / max}%"></i></span><strong>${money(value)}</strong></li>`
     ).join("")}</ul></section>`;
 }
 
@@ -114,12 +114,13 @@ function recentPatients({data}) {
       empty("No dated registrations","user-plus")}</section>`;
 }
 
+import {focusStrip} from "./hub.js";
 function revenueTrend(bills) {
   const days = dailyRevenue(bills);
   const max = Math.max(.01,...days.map(d=>d.amount));
   return `<section class="panel chart collections"><div class="split"><h3>Payments received</h3><small>Last 7 days</small></div>
     <strong>${money(sum(days,d=>d.amount))}</strong>
-    <div class="bars">${days.map(({date,amount})=>`<div class="bar ${date===today()?"current":""}">
+    <div class="bars">${days.map(({date,amount})=>`<div class="bar ${date===today()?"current":""}" role="button" tabindex="0" data-act="dailyDetail" data-id="${esc(date)}" aria-label="${esc(date)} · ${money(amount)}">
       <time datetime="${date}">${date.slice(-2)}</time>
       <span title="${date} · ${money(amount)}" style="height:${amount/max*72}%"></span></div>`).join("")}</div>
     <details><summary>Daily totals</summary>${table(["Date","Amount"],days.map(d=>[dateLabel(d.date),money(d.amount)]))}</details>
@@ -201,7 +202,7 @@ export function dashboard(model, range) {
       const n=live.filter(a=>a.stage===stage).length;
       return `<div><b>${n}</b><span>${stage}</span><div><i style="background:${["#e7a12a","#8057cf","#0d9488"][i]};width:${100*n/Math.max(live.length,1)}%"></i></div></div>`;
     }).join("")}</div><small>${current.filter(a=>a.status==="Completed").length} <span>Completed today</span> · ${current.length} <span>Today's visits</span></small></section>` : "";
-  return `${welcome(model)}${workspace(model)}<div class="stats metrics">${stats.join("")}</div>
+  return `${welcome(model)}${workspace(model)}${focusStrip(model)}<div class="stats metrics">${stats.join("")}</div>
     ${alerts.length?`<a class="warning-line" href="#medicines">${icon("triangle-alert")} ${alerts.length} <span>inventory batches need attention</span>${icon("arrow-right")}</a>`:""}
     <div class="charts">${growth(model)}${queue || paymentChart(data.bills)}</div>${insight(model)}
     <div class="charts">${visits?todaySchedule(model):revenueTrend(data.bills)}${recentPatients(model)}</div>

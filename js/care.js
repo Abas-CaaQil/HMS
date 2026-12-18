@@ -1,4 +1,5 @@
 import { credential } from "./units.js";
+import {vitalText} from "./hub.js";
 import { qrcode } from "../assets/qrcode.js";
 import { $, esc, today, badge, patientStatus, action, button, icon, dateLabel, brand, empty, money, avatar } from "./ui.js";
 import { weekdays, schedule, worksOn, shortId, timeChoice, localTime, nextOpening, availableNow } from "./domain.js";
@@ -245,6 +246,7 @@ export function patientDetail(p, model) {
   const events = ["appointments","records"].filter(canRead).flatMap(c =>
     data[c].filter(r=>r.patientId===p.id).map(row=>({c,row})))
     .sort((a,b)=>(b.row.date+(b.row.time||"23:59")).localeCompare(a.row.date+(a.row.time||"23:59")));
+  const vital=r=>model.extra?.vitals.find(v=>v.id===r.id && v.patientId===p.id && v.doctorId===r.doctorId);
   const records=events.filter(e=>e.c==="records");
   const visits=events.filter(e=>e.c==="appointments");
   const doctors=[...new Set(events.filter(({row})=>row.status!=="Cancelled").map(({row})=>nameOf("doctors",row.doctorId)))];
@@ -270,7 +272,7 @@ export function patientDetail(p, model) {
     ${canRead("appointments") ? `<h3>Visit timeline</h3>
       ${!visits.length ? empty("No visits recorded","history") : `<ol class="timeline">${visits.map(({row:r}) =>
         `<li><div class="split"><strong>${visitLabel(r)} · ${dateLabel(r.date)} ${esc(r.time)}</strong>
-        ${badge(r.stage||r.status)}</div>
+        ${badge(r.stage||r.status)}</div>${vital(r)?`<p>${vitalText(vital(r))}</p>`:""}
         <p translate="no">${esc(nameOf("doctors",r.doctorId))}</p>
         <div translate="no">${esc(r.reason)}</div></li>`).join("")}</ol>`}` : ""}
     ${p.hospitalId?`<details class="patient-bills"><summary>Staff tools · sign-in required</summary>
@@ -289,10 +291,16 @@ export function patientCard(p) {
     ${action("print","printer","Print card","primary noprint")}`;
 }
 export function prescription(r,model) {
+  let seal="";
+  if(!model.preview && r.eventId && r.prescription){
+    const qr=qrcode(0,"M");
+    qr.addData(new URL("app.html#verify/"+r.id+"/"+r.eventId,location.href).href);qr.make();
+    seal='<div class="qr">'+qr.createSvgTag({cellSize:4,margin:16,scalable:true})+'</div><small>Scan to compare with the current record · Clinician sign-in required</small>';
+  }
   return `<div class="receipt-head">${brand}${dateLabel(r.date)}</div>
     <dl><div><dt>Patient</dt><dd translate="no">${esc(model.patientCode(r.patientId))} · ${esc(model.nameOf("patients",r.patientId))}</dd></div>
     <div><dt>Doctor</dt><dd translate="no">${esc(model.nameOf("doctors",r.doctorId))}</dd></div></dl>
-    <div class="rx" translate="no">${esc(r.prescription)}</div>${action("print","printer","Print prescription","primary noprint")}`;
+    <div class="rx" translate="no">${esc(r.prescription)}</div>${seal}${action("print","printer","Print prescription","primary noprint")}`;
 }
 export function invoice(b, model) {
   return `<div class="receipt-head">${brand}<div>#${esc(shortId(b.id))}<br>${dateLabel(b.date)}</div></div>

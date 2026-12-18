@@ -1,5 +1,12 @@
 // No Firebase SDK, credentials, patient references or persistent queue storage.
 const $ = id=>document.getElementById(id);
+const expand=$("expand");
+expand.hidden=!document.fullscreenEnabled;
+expand.onclick=async()=>{
+  try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}
+  catch{expand.textContent="Use browser full screen";}
+};
+document.onfullscreenchange=()=>expand.textContent=document.fullscreenElement?"Exit full screen":"Full screen";
 const key = location.hash.slice(1);
 if(new URLSearchParams(location.search).get("demo")==="1") document.querySelector("h1").textContent="Queue board · Preview";
 history.replaceState(null,"",location.pathname);

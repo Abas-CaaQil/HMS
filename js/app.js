@@ -1,3 +1,5 @@
+import {extra,journey,team,cashdesk,network,employee,sites,options} from "./hub.js";
+const {teamActions}=new URLSearchParams(location.search).get("demo")==="1"?{}:await import("./team-actions.js");
 import {compose} from "./messages.js";
 import {comingSoon,isPaused} from "./coming-soon.js";
 import {units,unitPage,taskActions,demoOps} from "./units.js";
@@ -58,6 +60,7 @@ const missing = new Map();
 let ops=preview?demoOps():null,chartDays=7;
 let requests=[];
 const serviceLabels = {onlineRequests:"Booking requests",careOps:"Care operations",activity:"Activity log",settings:"Queue priority",medicines:"Inventory"};
+let verify="";
 const patientLink = () => location.hash.startsWith("#patient/") ? location.hash : "";
 function updateServiceNotice() {
   const reasons = {
@@ -75,7 +78,7 @@ function updateServiceNotice() {
       <a class="link" target="_blank" rel="noopener noreferrer" href="https://console.firebase.google.com/project/${encodeURIComponent(project)}/firestore/rules">
         <span>Open Firestore rules</span></a> <code translate="no">${esc(project)} / (default) / ${path}</code>`
       : `<span>${message}</span>`;
-    return `<li><b>${serviceLabels[area]}</b> <code translate="no">(${esc(code)})</code> ${help}</li>`;
+    return `<li><b>${esc(serviceLabels[area]||area)}</b> <code translate="no">(${esc(code)})</code> ${help}</li>`;
   });
   $("#service-errors").innerHTML=lines.join("");
   $("#setup-hint").hidden=!missing.size;
@@ -113,7 +116,7 @@ const canWrite = c => SCHEMA[c].write.includes(me.role);
 const find = (c, id) => indexes[c]?.get(id);
 const nameOf = (c, id) => find(c, id)?.name ?? "Unknown";
 let department = "", queueDay="", visitsOnline = false, boardNames=preview;
-const model = () => ({ data, accounts, requests, me, ops, boardNames, chartDays, nameOf, canRead, canWrite, policy, activity, department, missing,preview,queueDay:queueDay||today(),
+const model = () => ({ extra,uid:preview?me.id:auth.currentUser?.uid,data, accounts, requests, me, ops, boardNames, chartDays, nameOf, canRead, canWrite, policy, activity, department, missing,preview,queueDay:queueDay||today(),
   patientCode:id=>find("patients",id)?.hospitalId || "Pending ID",
   departmentName:a=>nameOf("departments",a.departmentId || find("doctors",a.doctorId)?.departmentId) });
 const board = presenter(()=>me && policy && canWrite("appointments") && visitsOnline && (preview || auth.currentUser)
@@ -134,7 +137,7 @@ if(!preview) onAuthStateChanged(auth, async user => {
     board.close();
     for (const modal of document.querySelectorAll("dialog[open]")) modal.close();
     document.body.classList.add("locked");
-    return location.replace("index.html"+patientLink());
+    return location.replace("index.html"+(location.hash.startsWith("#verify/")?location.hash:patientLink()));
   }
   if (me) return;
   try {
@@ -216,12 +219,15 @@ function start() {
   if(me.role==="admin"){
     for(const [key,[title,symbol]] of Object.entries(units))nav.push([key,title,symbol]);
   }
+  nav.push(["journey","Visit flow","route"],["team","Team","contact"]);
+  if(canRead("bills"))nav.push(["cashdesk","Cash desk","wallet"]);
+  if(me.role==="admin")nav.push(["network","Hospital network","building-2"]);
   nav.push(["settings","Settings","settings"]);
   const groups = {
-    Workspace: ["dashboard", "patients", "appointments", "requests", "queue", "records"],
+    Workspace: ["dashboard","journey", "patients", "appointments", "requests", "queue", "records"],
     Directory: ["doctors", "departments", "rx", "medicines"],
-    Finance: ["bills","claim","reports"],
-    Administration: ["accounts", "activity", "backup", "settings"]
+    Finance: ["bills","cashdesk","claim","reports"],
+    Administration: ["team","network","accounts", "activity", "backup", "settings"]
   };
   $("#nav").innerHTML = Object.entries(groups).map(([group, keys]) => {
     const links = keys.map(key => nav.find(entry => entry[0] === key)).filter(Boolean);
@@ -234,6 +240,7 @@ function start() {
   $(".finder").disabled = true;
   const route = () => {
     let hash = location.hash.slice(1);
+    if(hash.startsWith("verify/")){verify=hash;hash=canRead("records")?"records":"dashboard";history.replaceState(null,"","#"+hash);}
     if (patientLink() && canRead("patients")) {
       try { linkedPatient = decodeURIComponent(hash.slice(8)); } catch { linkedPatient = ""; }
       history.replaceState(null,"","#patients");
@@ -257,9 +264,31 @@ function start() {
     route();
     return;
   }
+  const admin=me.role==="admin",uid=auth.currentUser.uid;
+  function attachDays(){
+    for(const d of data.doctors)Object.defineProperty(d,"closedDays",{configurable:true,value:extra.closures.filter(c=>c.doctorId===d.id).map(c=>c.date)});
+  }
+  const sources=[...(canWrite("appointments")?["paymentState"]:[]),"attendance","branches","closures",...(canRead("appointments")?["vitals"]:[]),
+    ...(canRead("bills")?["shifts"]:[]),...(me.role==="cashier"?["visitIndex"]:[]),
+    ...(admin||me.role==="doctor"?["leaveRequests"]:[]),...(admin?["expenses","access","ratings"]:[])];
+  for(const key of sources){
+    let source=collection(db,key);
+    if(!admin && ["attendance","shifts"].includes(key))source=dbQuery(source,where("actor","==",uid));
+    if(me.role==="doctor" && ["vitals","leaveRequests"].includes(key))source=dbQuery(source,where("doctorId","==",me.doctorId||""));
+    watchService(key,source,snap=>{
+      extra[key]=snap?snap.docs.map(d=>({...d.data(),id:d.id})):[];
+      if(key==="closures"){attachDays();$("#slot-help")?.refresh?.();}
+    },()=>{if(!waiting.size && ["journey","dashboard","team","network","cashdesk","queue","doctors"].includes(view))render();});
+  }
+  watchService("identity",doc(db,"settings","identity"),snap=>{
+    extra.identity=snap?.data()||{};
+    const {name,accent}=extra.identity;
+    if(/^#[0-9a-f]{6}$/i.test(accent))document.documentElement.style.setProperty("--blue",accent);
+    if(name)$("#sidebar .brand").textContent=name;
+  },()=>{if(!waiting.size && view==="network")render();});
   if (me.role === "admin") onSnapshot(collection(db, "users"), snap => {
     accounts = snap.docs.map(d => ({ ...d.data(), id: d.id }));
-    if (["activity","accounts","dashboard"].includes(view) && !waiting.size) render();
+    if (["activity","accounts","dashboard","team","cashdesk"].includes(view) && !waiting.size) render();
   }, fail);
   if(me.role==="admin"){
     const refresh=()=>{
@@ -315,6 +344,7 @@ function start() {
     onSnapshot(source, {includeMetadataChanges:c==="appointments" || c==="patients" || rosterPending.has(c)}, snap => {
       if (c==="appointments") visitsOnline=!snap.metadata.fromCache && !snap.metadata.hasPendingWrites;
       data[c] = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+      if(c==="doctors")attachDays();
       if(c==="departments" && department && !data[c].some(d=>d.id===department)) department="";
       if(["patients","departments","appointments","doctors"].includes(c)) board.send();
       if(dialog.open && ["doctors","appointments"].includes(c)) $("#slot-help")?.refresh?.();
@@ -404,6 +434,7 @@ function render() {
       main.innerHTML=comingSoon(nav.find(([key])=>key===view));
   }
   else if(Object.hasOwn(units,view))main.innerHTML=unitPage(view,context);
+  else if (["journey","network","team","cashdesk"].includes(view))main.innerHTML=({journey,network,team,cashdesk})[view](context);
   else if (view === "dashboard") main.innerHTML = dashboard(context, range);
   else if (view === "reports") main.innerHTML = reports(context,filters);
   else if(view==="requests") main.innerHTML=requestInbox(context);
@@ -434,6 +465,12 @@ function render() {
     page = renderRows(view, context, page);
   }
   main.dataset.view = view;
+  if(verify){
+    const [,id,event]=verify.split("/");verify="";
+    const r=find("records",id);
+    if(!preview && r?.prescription && event && event===r.eventId)open("Current prescription · Compare with printed copy",prescription(r,model()));
+    else open("Unable to verify","This version is unavailable, has changed or requires an authorized clinician.");
+  }
   if (linkedPatient) { const id = linkedPatient; linkedPatient=""; viewPatient(id); }
   icons();
 }
@@ -442,6 +479,7 @@ function render() {
 function open(title, body, onSave) {
   if (dialog.open) dialog.close();
   dialog.className = onSave ? "editor" : "details";
+  if(extra.identity.name)body=body.replaceAll(/<div class="print-brand" translate="no">.*?<\/div>/g,()=>`<div class="print-brand" translate="no"><b>${esc(extra.identity.name)}</b><small>${esc(extra.identity.address)} · ${esc(extra.identity.footer)}</small></div>`);
   dialog.innerHTML = `<form>
     <div class="dialog-head"><h2 id="dialog-title">${title}</h2>${button("close", "", "x", "Close")}</div>
     <div class="dialog-body"><div class="${onSave ? "form-grid" : "detail-content"}">${body}</div>
@@ -506,6 +544,12 @@ function edit(c, id, initial = {}, requestKey) {
     if (c==="appointments" && f.key==="time") return '<label>Start time · EAT<input type="time" name="time" step="60" required aria-describedby="slot-help"></label><div class="wide" id="slot-help" aria-live="polite"></div>';
     return `<label>${f.label}${input(f, old[f.key] ?? defaults[f.key] ?? "")}</label>`;
   }).join("");
+  const linked=old.appointmentId||initial.appointmentId;
+  if(c==="patients")body+=' <label>Home branch<select name="branchId">'+options(sites(),old.branchId||"main")+'</select></label>';
+  if(c==="records" && !linked && !id){
+    const visits=data.appointments.filter(a=>a.status!=="Cancelled").sort((a,b)=>b.date.localeCompare(a.date));
+    body+='<label class="wide">Appointment<select name="appointmentId" '+(me.role==="doctor"?"required":"")+'><option value="">Choose the correct visit</option>'+options(visits.map(a=>({id:a.id,name:nameOf("patients",a.patientId)+" · "+a.date+" "+a.time+" · "+nameOf("doctors",a.doctorId)})))+'</select></label>';
+  }
   if(c==="doctors") body += doctorFields(old,data.doctors.length);
   if(["doctors","patients"].includes(c)) body+=`<label class="wide clear-photo"><input type="checkbox" name="verifyPhone"
     ${old.approvedPhone && old.approvedPhone===dialNumber(old.phone)?"checked":""}>Verified for calls and WhatsApp</label>`;
@@ -541,10 +585,11 @@ function edit(c, id, initial = {}, requestKey) {
       if (values.total < (old.paid || 0)) throw new Error("Total cannot be less than the amount already paid.");
       if (!id) Object.assign(values, { paid: 0, payments: [] });
     }
-    if(c==="records" && me.role==="doctor" && !id) {
-      const assigned=data.appointments.find(a=>a.patientId===values.patientId && a.status!=="Cancelled" && a.doctorId===me.doctorId);
-      if (!assigned) throw Error("Select an assigned patient.");
-      values.appointmentId=assigned.id;
+    if(["records","bills"].includes(c) && (linked||values.appointmentId)){
+      const key=linked||values.appointmentId;
+      const a=find("appointments",key)||extra.visitIndex.find(x=>x.id===key);
+      if(!a || a.patientId!==values.patientId || a.status==="Cancelled" || (c==="records" && a.doctorId!==values.doctorId))throw Error("Check the patient, doctor and appointment match.");
+      values.appointmentId=key;
     }
     const registered=await saveEntity(c,id,values);
     if(c==="patients" && !id) return "Patient registered · "+registered;
@@ -565,6 +610,7 @@ function edit(c, id, initial = {}, requestKey) {
 }
 
 function pay(id) {
+  if(extra.shifts.some(s=>s.actor===auth.currentUser.uid && s.date===today() && s.closed))return toast("Your cash drawer is closed for today.",true);
   const bill = find("bills", id);
   const balance = (bill.total - bill.paid).toFixed(2);
   open("Record payment", `<p class="balance">${esc(nameOf("patients", bill.patientId))} · Balance due <b>${money(balance)}</b></p>
@@ -694,7 +740,7 @@ function changePage(step) {
 const archive=archiveActions({open,model,edit,restore,log:()=>logEvent("Backup exported",doc(db,"settings","backup"))});
 function requestInbox({requests,missing}) {
   const intro=heading("Booking requests","Verify the caller and patient ID before confirming. Agree on any time change with the patient.",
-    '<a class="primary" href="book.html" target="_blank" rel="noopener">Patient portal</a>'+
+    '<a class="primary" href="book.html" target="_blank" rel="noopener">Book online</a>'+
     (me.role==="admin"?action("publishDoctor","globe","Online directory",""):""));
   if(missing.has("onlineRequests")) return intro+empty("Booking service unavailable","cloud-off");
   if(!requests.length) return intro+empty("No pending requests","calendar-check");
@@ -719,6 +765,10 @@ function pendingRequest(id) {
   return row;
 }
 const actions = {
+  ...(preview?{}:teamActions({open,ask,model,find,edit})),
+  employee:id=>open("Employee identification",employee(model(),id)),
+  methodDetail:method=>open("Payments · "+esc(method),table(["Payment date","Amount"],data.bills.flatMap(b=>(b.payments||[]).filter(p=>p.method===method).map(p=>[esc(p.date),money(p.amount)])),empty("No payments"))),
+  dailyDetail:date=>open("Collections · "+esc(date),table(["Method","Amount"],data.bills.flatMap(b=>(b.payments||[]).filter(p=>p.date===date).map(p=>[esc(p.method),money(p.amount)])),empty("No collections"))),
   visitMessage:id=>{
     if(!canWrite("appointments"))return;
     const visit=find("appointments",id);
@@ -827,6 +877,7 @@ document.addEventListener("click", async e => {
   finally { delete el.dataset.busy; }
 });
 document.addEventListener("keydown", e => {
+  if(e.target.matches('[role="button"][data-act="dailyDetail"],[role="button"][data-act="methodDetail"]') && ["Enter"," "].includes(e.key)){e.preventDefault();e.target.click();return;}
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
     e.preventDefault();
     openFinder();
@@ -895,7 +946,7 @@ function togglePreview(name,id) {
   document.querySelectorAll(`[data-act="${name}"]`).forEach(b=>b.setAttribute("aria-pressed",b.dataset.id===id));
   updateRows();
 }
-const previewActions=new Set(["visitMessage","brief","alerts","inspectTask","sampleRx","sharePatient","scan","card","view","profile","doctor","prescription","invoice","receipt","layout","archiveTab","board","resetReport","close","print","logout","menu","find","dismiss","prev","next","clear"]);
+const previewActions=new Set(["employee","methodDetail","dailyDetail","visitMessage","brief","alerts","inspectTask","sampleRx","sharePatient","scan","card","view","profile","doctor","prescription","invoice","receipt","layout","archiveTab","board","resetReport","close","print","logout","menu","find","dismiss","prev","next","clear"]);
 if(preview) {
   const sample=previewData();
   Object.assign(data,sample.data);

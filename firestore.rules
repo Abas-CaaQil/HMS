@@ -5,7 +5,7 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
     function role(roles) {
-      return request.auth != null && profile().role in roles
+      return request.auth != null && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && profile().role in roles
         && (!profile().get('superAdmin',false) || request.auth.token.get('email','') == profile().email);
     }
     function admin() { return role(['admin']); }
@@ -20,11 +20,113 @@ service cloud.firestore {
       return event is string && log.actor == request.auth.uid && log.at == request.time
         && log.record == id && log.area == area && log.result == 'success';
     }
+    function portal(pid) {
+      let path=/databases/$(database)/documents/access/$(request.auth.uid);
+      return request.auth.token.get('email_verified',false) && exists(path)
+        && get(path).data.email==request.auth.token.email && get(path).data.patientId==pid
+        && !get(/databases/$(database)/documents/patients/$(pid)).data.get('archived',false);
+    }
+    match /access/{uid} {
+      allow get: if request.auth!=null && request.auth.uid==uid;
+      allow read,delete: if admin();
+      allow create: if admin() && request.resource.data.email is string && logged('access',uid)
+        && exists(/databases/$(database)/documents/patients/$(request.resource.data.patientId));
+    }
+    match /ratings/{id} {
+      function completed(r){
+        let a=get(/databases/$(database)/documents/appointments/$(id)).data;
+        return a.status=='Completed' && a.patientId==r.patientId && a.doctorId==r.doctorId;
+      }
+      allow read: if admin() || (request.auth!=null && portal(resource.data.patientId));
+      allow create: if request.auth!=null && portal(request.resource.data.patientId)
+        && request.resource.data.keys().hasOnly(['patientId','doctorId','stars','at'])
+        && request.resource.data.stars is int && request.resource.data.stars>=1 && request.resource.data.stars<=5
+        && request.resource.data.at==request.time && completed(request.resource.data);
+    }
+    match /visitIndex/{id} {
+      function mirrors(r){
+        let a=getAfter(/databases/$(database)/documents/appointments/$(id)).data;
+        return (front() || ownDoctor(a)) && r=={'patientId':a.patientId,'doctorId':a.doctorId,'date':a.date,
+          'time':a.time,'status':a.status,'stage':a.get('stage',''),'dayNumber':a.get('dayNumber',0)};
+      }
+      allow read: if role(['admin','cashier']) || (request.auth!=null && portal(resource.data.patientId));
+      allow create,update: if mirrors(request.resource.data);
+      allow delete: if admin() && !existsAfter(/databases/$(database)/documents/appointments/$(id));
+    }
+    match /rxIndex/{id} {
+      function mirrors(r){
+        let a=getAfter(/databases/$(database)/documents/records/$(id)).data;
+        return (admin() || ownDoctor(a)) && r=={'patientId':a.patientId,'doctorId':a.doctorId,'date':a.date,'prescription':a.get('prescription','')};
+      }
+      allow read: if admin() || (request.auth!=null && portal(resource.data.patientId));
+      allow create,update: if mirrors(request.resource.data);
+      allow delete: if admin() && !existsAfter(/databases/$(database)/documents/records/$(id));
+    }
+    match /vitals/{id} {
+      function valid(r){
+        let a=get(/databases/$(database)/documents/appointments/$(id)).data;
+        return a.patientId==r.patientId && a.doctorId==r.doctorId && a.status=='Scheduled'
+          && a.stage in ['Waiting','Called','In consultation'] && (front() || ownDoctor(a))
+          && r.keys().hasOnly(['patientId','doctorId','systolic','diastolic','pulse','temp','weight','at','actor','eventId'])
+          && r.actor==request.auth.uid && r.at==request.time && logged('vitals',id)
+          && r.systolic is int && r.diastolic is int && r.pulse is int && r.temp is number && r.weight is number
+          && r.systolic>r.diastolic && r.diastolic>0 && r.pulse>0 && r.temp>0 && r.weight>0;
+      }
+      allow read: if front() || ownDoctor(resource.data);
+      allow create,update: if valid(request.resource.data);
+    }
+    match /leaveRequests/{id} {
+      allow read: if admin() || ownDoctor(resource.data);
+      allow create: if ownDoctor(request.resource.data) && request.resource.data.status=='Pending'
+        && id==request.resource.data.doctorId+'_'+request.resource.data.date
+        && request.resource.data.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') && logged('leaveRequests',id);
+      allow update: if admin() && logged('leaveRequests',id);
+    }
+    match /closures/{id} {
+      allow read: if true;
+      allow create: if admin() && request.resource.data.keys().hasOnly(['doctorId','date'])
+        && id==request.resource.data.doctorId+'_'+request.resource.data.date
+        && getAfter(/databases/$(database)/documents/leaveRequests/$(id)).data.status=='Approved';
+      allow delete: if admin();
+    }
+    match /attendance/{id} {
+      allow read: if admin() || (member() && resource.data.actor==request.auth.uid);
+      allow create: if member() && request.resource.data.actor==request.auth.uid
+        && request.resource.data.start==request.time && !('end' in request.resource.data)
+        && id==request.auth.uid+'_'+request.resource.data.date && logged('attendance',id);
+      allow update: if member() && resource.data.actor==request.auth.uid && !('end' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['end','eventId'])
+        && request.resource.data.end==request.time && logged('attendance',id);
+    }
+    match /shifts/{id} {
+      allow get: if role(['admin','cashier']) && id==request.auth.uid+'_'+id.split('_')[id.split('_').size()-1];
+      allow read: if admin() || (role(['cashier']) && resource.data.actor==request.auth.uid);
+      allow create: if role(['admin','cashier']) && request.resource.data.actor==request.auth.uid
+        && request.resource.data.opened==request.time && !('closed' in request.resource.data)
+        && request.resource.data.opening is int && request.resource.data.opening>=0
+        && id==request.auth.uid+'_'+request.resource.data.date && logged('shifts',id);
+      allow update: if role(['admin','cashier']) && resource.data.actor==request.auth.uid
+        && !('closed' in resource.data) && request.resource.data.closed==request.time
+        && request.resource.data.counted is int && request.resource.data.counted>=0
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['closed','counted','eventId']) && logged('shifts',id);
+    }
+    match /expenses/{id} {
+      allow read: if admin();
+      allow create: if admin() && request.resource.data.cents is int && request.resource.data.cents>0 && logged('expenses',id);
+    }
+    match /branches/{id} {
+      allow read: if member();
+      allow create,update: if admin() && logged('branches',id);
+    }
+    match /settings/identity {
+      allow get: if member();
+      allow create,update: if admin() && logged('settings','identity');
+    }
     match /activity/{event} {
       allow read: if admin();
       allow create: if member() && request.resource.data.keys().hasOnly(['actor','area','record','action','at','result'])
         && request.resource.data.actor == request.auth.uid && request.resource.data.at == request.time
-        && request.resource.data.area in ['patients','doctors','departments','medicines','appointments','records','bills','users','settings','careOps']
+        && request.resource.data.area in ['patients','doctors','departments','medicines','appointments','records','bills','users','settings','careOps','vitals','access','leaveRequests','attendance','shifts','expenses','branches']
         && request.resource.data.record is string && request.resource.data.action is string
         && request.resource.data.action.size() <= 70 && request.resource.data.result in ['success','failed'];
       allow update, delete: if false;
@@ -150,6 +252,7 @@ service cloud.firestore {
           && r.phone.matches('[+][1-9][0-9]{7,14}') && r.reason in ['Consultation','Follow-up','Check-up']
           && r.created==request.time && r.status=='Pending'
           && r.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') && r.time.matches('([01][0-9]|2[0-3]):[0-5][0-9]')
+          && !exists(/databases/$(database)/documents/closures/$(r.doctorId+'_'+r.date))
           && r.start+duration.value(1,'m') > request.time && publicOpening(r) && r.start <= request.time + duration.value(32,'d')
           && r.doctorId.matches('[A-Za-z0-9_-]{1,100}')
           && get(/databases/$(database)/documents/onlineDoctors/$(r.doctorId)).data.onLeave==false
@@ -321,7 +424,7 @@ service cloud.firestore {
       let minute=clockMinutes(a.time);
       let first=clockMinutes(s.start);
       let dow=(int(day.toMillis() / 86400000)+4)%7;
-      return a.status=='Scheduled' && !d.get('onLeave',false) && dow in s.days
+      return a.status=='Scheduled' && !exists(/databases/$(database)/documents/closures/$(a.doctorId+'_'+a.date)) && !d.get('onLeave',false) && dow in s.days
         && s.interval is int && s.interval>=5 && s.interval<=120 && a.durationMinutes==s.interval
         && a.get('departmentId','')==d.get('departmentId','')
         && first<=minute && minute+s.interval<=clockMinutes(s.end)
@@ -409,8 +512,19 @@ service cloud.firestore {
         && request.resource.data.expiry.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}');
       allow delete: if admin();
     }
+    match /paymentState/{id} {
+      function matchesBill(r){
+        let b=getAfter(/databases/$(database)/documents/bills/$(id)).data;
+        let v=get(/databases/$(database)/documents/visitIndex/$(r.appointmentId)).data;
+        return v.patientId==b.patientId && v.status=='Completed' &&
+          r=={'appointmentId':b.appointmentId,'patientId':b.patientId,'settled':b.total==b.paid};
+      }
+      allow read: if front();
+      allow create,update: if role(['admin','cashier']) && matchesBill(request.resource.data);
+      allow delete: if admin() && !existsAfter(/databases/$(database)/documents/bills/$(id));
+    }
     match /bills/{id} {
-      allow read: if role(['admin','cashier']);
+      allow read: if role(['admin','cashier']) || (request.auth!=null && portal(resource.data.patientId));
       allow create, update: if role(['admin','cashier']) && logged('bills',id)
         && request.resource.data.total is number && request.resource.data.paid is number
         && request.resource.data.total > 0 && request.resource.data.paid >= 0

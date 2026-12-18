@@ -9,6 +9,7 @@ let so=document.documentElement.lang==="so" || navigator.language.startsWith("so
 const t=(en,som)=>so?som:en;
 const portal=$("#portal");
 const label=(id,en,som)=>$(id).textContent=t(en,som);
+let closures=[];
 let doctors=[],busy=[],selected="",day=today(),time="",department="",ready=false;
 let stop=[],sending=false,followClock=false;
 const close=()=>{stop.forEach(unsubscribe=>unsubscribe());stop=[];};
@@ -64,6 +65,9 @@ function render(){
     watchDay();
   };
   $("#request").onsubmit=submit;
+  stop.push(onSnapshot(collection(db,"closures"),snap=>{
+    closures=snap.docs.map(d=>d.data());slots();
+  },()=>{$("#hint").textContent=failure();}));
   stop.push(onSnapshot(collection(db,"onlineDoctors"),snap=>{
     doctors=snap.docs.map(d=>({...d.data(),id:d.id})).filter(d=>!d.onLeave).sort((a,b)=>a.name.localeCompare(b.name));
     const groups=[...new Set(doctors.map(d=>d.department))];
@@ -75,7 +79,7 @@ function render(){
   watchDay();
 }
 function watchDay(){
-  if(stop.length>1)stop.pop()();
+  if(stop.length>2)stop.pop()();
   busy=[];ready=false;slots();
   if(!day)return;
   stop.push(onSnapshot(query(collection(db,"onlineBusy"),where("date","==",day)),{includeMetadataChanges:true},snap=>{
@@ -99,7 +103,7 @@ function list(){
 function slots(){
   if(followClock && day===today())time=$("#pick").value=localTime();
   const d=doctors.find(d=>d.id===selected);
-  const choice=timeChoice(d,day,time,busy);
+  const choice=timeChoice(d && {...d,closedDays:closures.filter(c=>c.doctorId===d.id).map(c=>c.date)},day,time,busy);
   $("#sample").hidden=!d?.demo;
   const available=ready && d && day>=today() && day<=shiftDay(today(),31);
   $("#hint").innerHTML=available?timingHint(choice,time,schedule(d).interval,false,so):

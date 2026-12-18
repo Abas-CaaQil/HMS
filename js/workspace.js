@@ -1,6 +1,7 @@
 import { visitLabel, esc, icon, action, button, badge, brand, stat, table, empty, heading, today, dateLabel, person, roleName, zone, locale } from "./ui.js";
 import { queueStages, stockFlags, shortId, schedule } from "./domain.js";
 import { portrait, profileAvatar } from "./care.js";
+import {estimate} from "./hub.js";
 import { queueRows } from "./display.js";
 
 const ready = a => a.status === "Scheduled" && !a.stage && a.date === today();
@@ -23,9 +24,10 @@ export function queuePage(model) {
     ["clock","megaphone","stethoscope","circle-check","circle-x"][i],["amber","purple","blue","green","red"][i])).join("");
   const actions = row => {
     const buttons = [];
+    if(row.status==="Scheduled")buttons.push(action("measure","heart-pulse","Vitals","",row.id));
     if (row.stage==="Waiting" && front) buttons.push(action("urgent","siren",row.urgent?"Clear emergency":"Emergency","",row.id));
-    if (row.stage==="Called") buttons.push(action("consult","stethoscope","Start visit","primary",row.id));
-    if (row.stage==="In consultation") buttons.push(action("finish","check","Complete","primary",row.id));
+    if (model.canWrite("records") && row.stage==="Called") buttons.push(action("consult","stethoscope","Start visit","primary",row.id));
+    if (model.canWrite("records") && row.stage==="In consultation") buttons.push(action("finish","check","Complete","primary",row.id));
     if (front && row.status==="Scheduled") buttons.push(button("cancelVisit",row.id,"x","Cancel visit"));
     return `<div class="row-actions">${buttons.join("") || "—"}</div>`;
   };
@@ -59,8 +61,8 @@ export function queuePage(model) {
     </section>
     <section class="panel directory">
       <div class="split panel-head"><h3>Patient flow</h3><small>${orderLabel}</small></div>
-      ${table(["Position","Appointment No.","Patient","Doctor","Appointment time","Check-in","Status","Actions"],all.map(a=>[
-        policy && a.stage==="Waiting" ? (waiting.filter(v=>v.doctorId===a.doctorId).indexOf(a)+1) : "—",
+      ${table(["Estimated wait","Appointment No.","Patient","Doctor","Appointment time","Check-in","Status","Actions"],all.map(a=>[
+        policy && a.stage==="Waiting" ? estimate(a,live) : "—",
         visitLabel(a),`<div class="visit-detail">`+person(nameOf("patients",a.patientId))+`<small class="visit-reason">${esc(model.patientCode(a.patientId))}</small>`+(a.urgent?`<span class="badge red">Emergency</span>`:"")+"</div>",`<div class="visit-detail">${esc(nameOf("doctors",a.doctorId))}<small class="visit-reason">${esc(model.departmentName(a))}</small></div>`,esc(a.time),
         a.queuedAt? new Date(a.queuedAt).toLocaleString(locale(),{timeZone:zone,day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"—",
         badge(a.stage),actions(a)
