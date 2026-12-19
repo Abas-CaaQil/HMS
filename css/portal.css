@@ -1,0 +1,10 @@
+.portal-modes{display:grid;grid-template-columns:1fr 1fr;gap:4px;border-radius:14px;padding:4px;background:var(--canvas)}
+.portal-modes button{background:none;border:0;color:inherit;border-radius:11px;min-height:44px;white-space:normal;padding:9px 6px}
+.portal-modes button[aria-pressed=true]{color:white;background:var(--blue);box-shadow:0 2px 6px #0b253924}
+#entry input{width:100%;font-size:16px;min-width:0}
+#entry,#entry label{min-width:0;grid-template-columns:minmax(0,1fr)}
+#entry #continue{min-height:46px}
+#entry #instructions{margin:3px 0;color:var(--muted)}
+#entry #status:not(:empty),#access-status:not(:empty){border-inline-start:3px solid var(--blue);border-radius:5px;background:var(--canvas);padding:12px;color:inherit;font-size:14px;line-height:1.5}
+#status:empty,#access-status:empty{display:none}
+#entry #forgot{justify-self:center;min-height:36px}

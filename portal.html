@@ -4,20 +4,31 @@
 <style>html[data-loading-site] body{visibility:hidden}html[data-loading-site]{background:#eef3fb}</style>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer"><title>Patient portal | DaryeelHub</title>
-<link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/hub.css">
+<link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/hub.css"><link rel="stylesheet" href="css/portal.css?v=43">
 <script src="js/preferences.js"></script><link rel="stylesheet" href="css/films.css?v=42">
 <script type="module" src="js/films.js?v=42"></script>
+<link rel="stylesheet" href="css/footer.css?v=43">
 </head>
 <body class="portal"><script>const hospitalRoute=new URLSearchParams(location.search).get("hospital");if(hospitalRoute&&hospitalRoute!=="mhc")location.replace("index.html?hospital="+encodeURIComponent(hospitalRoute));</script><main>
 <img src="images/mogadishu-health-cluster-logo.webp" alt="Mogadishu Health Cluster" width="230">
 <h1>Patient portal</h1>
 <nav><a href="book.html">Book an appointment</a> · <a href="index.html">DaryeelHub</a> · <a href="staff.html">Staff login</a></nav>
-<form class="panel station" id="entry" method="post">
-<label>Email<input type="email" required autocomplete="email" id="email"></label>
-<label>Password<input type="password" required id="pass" autocomplete="current-password"></label>
-<div class="actions"><button class="primary" disabled>Sign in</button><button id="join" disabled>Create account</button></div>
-<small>New patients need a verified email and an identity check at the hospital. Use at least 10 characters for a new password.</small>
+<form class="panel station" id="entry" method="post" aria-describedby="status">
+<div class="portal-modes" role="group" aria-label="Patient account">
+<button type="button" id="signin" aria-pressed="true" disabled>Sign in</button>
+<button type="button" id="join" aria-pressed="false" disabled>Create account</button>
+</div>
+<p id="instructions">Use your patient account email and password.</p>
+<label>Email<input name="email" type="email" required autocomplete="username" id="email"></label>
+<label>Password<input name="password" type="password" required id="pass" autocomplete="current-password" aria-describedby="password-help"></label>
+<small id="password-help" hidden>Use at least 10 characters.</small>
+<label id="repeat" hidden>Confirm password<input type="password" id="confirm" autocomplete="new-password" disabled></label>
+<p id="status" role="status" aria-live="polite">Connecting…</p>
+<button type="submit" class="primary" id="continue" disabled>Sign in</button>
+<button type="button" class="link" id="forgot" disabled>Forgot password?</button>
+<small>New patients need a verified email and an identity check at the hospital before records can be linked.</small>
 </form>
 <button hidden id="exit">Sign out</button>
-<p id="status" role="status">Connecting…</p><div id="results"></div>
-</main><script type="module" src="js/portal.js"></script></body></html>
+<p id="access-status" role="status"></p><div id="results"></div>
+</main>
+<footer class="dh-footer noprint"><span class="dh-copyright" translate="no">© 2027 DaryeelHub. All rights reserved.</span></footer><script type="module" src="js/portal.js?v=43"></script></body></html>
