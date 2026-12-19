@@ -61,9 +61,9 @@ section .jump-link:hover,section .jump-link:focus-visible{background:#64e7c418;o
 <script>
 
 const names=['Abas CaaQil','Huria Adifitah','Ikram Omar','Kawther Dayib','Maryama Abdiaziz','Mohamed Ahmed','Mohamed Jaliil','Yasmin Mohamud']
-const plan=[['1. Agree on goals',1,1,'Scope and user list'],['2. Design screens and data',1,2,'Screens and data model'],['3. Build staff access',2,3,'Staff access and search'],['4. Connect visits and billing',3,4,'Visit and receipt'],['5. Test and fix problems',4,5,'Test log and fixes'],['6. Present and hand over',6,6,'Demo, slides and report']]
+const plan=[['1. Agree on goals',1,1,'Scope and user list'],['2. Plan the website',1,2,'Screens and data model'],['3. Set up staff accounts',2,3,'Staff access and search'],['4. Set up visits and bills',3,4,'Visit and receipt'],['5. Test and fix problems',4,5,'Test log and fixes'],['6. Show our work',6,6,'Demo, slides and report']]
 const costs=[['Equipment rental','2 laptops × $150','$300'],['Internet','Project allowance','$150'],['Hosting and storage','Project allowance','$150'],['Power backup','1 unit × $120','$120'],['Training and printing','4 sessions × $30','$120'],['Reserve for problems','Use only if needed','$160']]
-const titlesSO=["DaryeelHub","Kooxda E5","Afarta ujeeddo ee mashruuca","Xadka mashruuca","Sida shaqada loo qaybiyey","Qalabka iyo barnaamijyada","Jadwalka lixda maalmood","Khataraha iyo xalalkooda","Waxyaabaha la gudbinayo","Natiijada iyo tallaabada xigta"]
+const titlesSO=["DaryeelHub","Kooxda E5","Afarta ujeeddo ee mashruuca","Xadka mashruuca","Sida shaqada loo qaybiyey","Qalabka iyo barnaamijyada","Jadwalka lixda maalmood","Khataraha iyo xalalkooda","Waxyaabaha la gudbinayo","Natiijada iyo tallaabada xigta","Mahadsanidiin"]
 const somali=[
  "Assalaamu calaykum. Waxaan nahay kooxda E5 ee Jaamacadda Muqdisho. Waxaan soo bandhigaynaa mashruuca DaryeelHub, oo ah nidaam lagu maamulo hawlaha isbitaalka.\n\nWaxaan sharxaynaa sida loo qorsheeyey shaqada lixda maalmood, waxa aan dhisnay iyo habka aan u qiimeynayno natiijada. Waxaan adeegsanaynaa xog tusaale ah oo keliya.",
  "Kuwani waa magacyada siddeedda xubnood ee kooxda E5. Magacyadu waxay u kala horreeyaan sida xarfaha alifbeetada, annagoo ka bilownay magaca koowaad ee xubin kasta.\n\nWaxaan u doorannay mashruucan si aan ugu muujinno sida qorshaynta mashruuca iyo dhisidda nidaam shaqaynaya ay isugu xiran yihiin.",
@@ -74,7 +74,8 @@ const somali=[
  "Jaantuska Gantt waxaa laga akhriyaa bidix ilaa midig. Tiir kasta wuxuu u taagan yahay hal maalin. Xariiq kasta oo midab leh wuxuu muujinayaa waqtiga hawsha loo qorsheeyey, dhibicduna waxay tilmaamaysaa dhammaadkeeda.\n\nDhisiddu waxay bilaabanaysaa maalinta labaad. Tijaabadu waxay bilaabanaysaa maalinta afraad. Maalinta lixaad waxaa loo qoondeeyey bandhigga iyo gudbinta shaqada.",
  "Waxaan qiyaasnay laba arrimood oo khatar kasta ku saabsan. Intee ayay u badan tahay inay dhacdo, inteese ayuu le’eg yahay dhibka ka dhalan kara? Kuwani waa qiyaasaha mashruuca fasalka.\n\nTusaale ahaan, haddii akoon lagu xiro diiwaan qof kale leeyahay, saameyntu way weyn tahay. Haddii internetku go’o, bandhigga tooska ah ayaa dib u dhici kara.\n\nKhatar kasta waxaan u dejinnay hab looga hortago iyo cidda xilka ka saaran yahay. Maamulaha isbitaalku waa inuu xaqiijiyo aqoonsiga bukaanka ka hor inta uusan akoonka ku xirin diiwaanka.\n\nHaddii internetku go’o waxaan isticmaali karnaa bandhigga kaydsan, waxaana dib u samaynaynaa tijaabada tooska ah. Xogta tijaabada waxaan u samaynaynaa nuqul kayd ah oo dib loo soo celin karo.",
  "Waxaan gudbinaynaa saddex waxyaalood. Midda koowaad waa nidaamka shaqaynaya oo lagu tusayo booqasho tusaale ah. Midda labaad waa warbixin kooban oo ay ku jiraan qorshaha, miisaaniyadda, naqshadda xogta, khataraha iyo natiijooyinka tijaabada.\n\nMidda saddexaad waa bandhiggan iyo tusaalaha tooska ah. Waxaan natiijooyinka barbar dhigaynaa ujeeddooyinkii bilowga.",
- "Tusaalaheenna waxaa isku xiray lambarka A100, ballantii sagaalka iyo lacagta 10 doolar ee harsan marka 15 doolar laga bixiyo biil 25 doolar ah. Bandhigga tooska ah waa inuu soo saaraa isla natiijooyinkan. Waxaan weli u baahan nahay inaan dhammaystirno tijaabada gelitaanka bukaanka oo aan diiwaangelinno wixii sixid ah.\n\nKooxda E5 ee Jaamacadda Muqdisho waxay idiinka mahadcelinaysaa dhegeysigiinna. Waxaan diyaar u nahay su’aalihiinna."
+ "Tusaalaheenna waxaa isku xiray lambarka A100, ballantii sagaalka iyo lacagta 10 doolar ee harsan marka 15 doolar laga bixiyo biil 25 doolar ah. Bandhigga tooska ah waa inuu soo saaraa isla natiijooyinkan. Waxaan weli u baahan nahay inaan dhammaystirno tijaabada gelitaanka bukaanka oo aan diiwaangelinno wixii sixid ah.",
+ "Waxaan idiinka mahadcelinaynaa waqtigiinna iyo sida aad noo dhegeysateen. Waxaan nahay kooxda E5 ee Jaamacadda Muqdisho. Haddii aad su’aalo ka qabtaan DaryeelHub, waan ku faraxsanahay inaan ka jawaabno."
 ]
 const $=id=>document.getElementById(id)
 const frame=$('frame'),main=document.querySelector("main"),slides=[]
@@ -105,12 +106,12 @@ function tag(x,y,k,c=dark?cyan:sky){line(x,y+10,34,c,3);label(x+48,y,735,k,c)}
 const chapterNames=["Project Objectives","Project Scope","Work Breakdown Structure (WBS)","Hardware and Software Requirements","Six-Day Gantt Chart","Project Risks and Mitigation Plans","Final Project Deliverables and Evaluation"]
 const talkingPoints=[
  "Our four project objectives are",
- "Here is what DaryeelHub covers during a visit to one hospital.",
- "We split the work into six parts so we can check each part as we finish it.",
- "We need a way for staff to enter information and for the hospital to keep it in one place.",
- "This chart shows when each part of the work starts and ends.",
- "These are the main problems we might face and what we plan to do about them.",
- "We will hand in three things and show how they help us check our goals."
+ "Amal uses DaryeelHub when she visits the hospital.",
+ "We split the work into six steps.",
+ "Here is what we use to build and test DaryeelHub.",
+ "The bars show what we do each day.",
+ "Here is how we plan to deal with problems.",
+ "We will show our website, share our report and give a short talk."
 ]
 const chapterStart=[3,4,5,6,7,8,9]
 const chapter=()=>chapterStart.filter(n=>n<=slides.length).length
@@ -143,7 +144,7 @@ function foot(custom){
  if(ch){
  for(let j=1;j<=7;j++){box(482+(j-1)*45,678,37,5,j===ch?(dark?cyan:sea):dark?'#ffffff38':'#ced9d9',3)}
  }else{text(425,671,437,17,custom||'Mogadishu University',c,1,'center')}
- text(1098,667,121,21,pad(i)+'  /  10',dark?cyan:ink,1,'right')
+ text(1098,667,121,21,pad(i)+'  /  '+somali.length,dark?cyan:ink,1,'right')
 }
 function feature(x,y,w,header,details){
  text(x,y,w,26,header,undefined,1)
@@ -177,7 +178,7 @@ text(54,241,650,97,'DaryeelHub',white,1)
 serif(61,379,594,38,'Hospital Management\nInformation System',white)
 line(63,534,79,honey,4)
 text(62,582,594,25,'Mogadishu University   /   Group E5',white,1)
-text(62,634,640,20,'A six-day plan for managing hospital visits',frost)
+
 
 start('Group E5',false,false)
 box(0,0,429,720,ink)
@@ -195,7 +196,7 @@ names.forEach((n,i)=>{
 line(522,645,675,rule)
 
 start(chapterNames[0])
-;[['Keep one record for each patient.','Staff can find a returning patient by ID instead of opening a second file.'],['Make it easier to book a visit.','Patients can choose a free time without booking a slot someone else has taken.'],['Help staff follow each visit.','Reception can see who is waiting, and the doctor can open the right visit.'],['Show exactly what the patient owes.','The cashier can record a payment, print a receipt and see how much is left.']].forEach(([h,d],i)=>{
+;[['Keep one record for each patient.','When a patient comes back, staff use the patient’s ID to find the same file.'],['Make it easier to book a visit.','Patients can see when a doctor is free and pick a time.'],['Show who is waiting.','Staff can see who is next. The doctor can then open the patient’s file.'],['Make bills easy to understand.','The receipt shows what the patient paid and how much is left.']].forEach(([h,d],i)=>{
  const y=182+i*112
  line(59,y,1162)
  dot(93,y+52,26,ink)
@@ -207,9 +208,9 @@ foot()
 
 start(chapterNames[1])
 photo('mhc-entrance.webp',772,190,450,279,'center',12)
-list(60,191,683,[['calendar-days','Before the visit','Amal chooses a doctor and books a free time.\nReception finds her record when she arrives.'],['stethoscope','During the visit','Staff check Amal in and record her vital signs.\nThe doctor opens her file and saves a note.'],['receipt','After the visit','The cashier records what Amal pays. She gets\na receipt, and the payment appears in the report.']],145)
-label(776,498,423,'LIMITS OF THE CLASS DEMO')
-text(776,539,450,21,'We use made-up patient details. We do not\nmove real money or run a live hospital.',sub)
+list(60,191,683,[['calendar-days','Before the visit','Amal picks a doctor and a time. When she\narrives, staff find her file.'],['stethoscope','During the visit','Staff check Amal’s temperature and pulse.\nThe doctor writes a note in her file.'],['receipt','After the visit','Amal pays the cashier and gets a receipt.\nThe payment shows up in the daily report.']],145)
+label(776,498,423,'OUR CLASS EXAMPLE')
+text(776,539,450,21,'Amal is a made-up patient.\nNo real money changes hands.',sub)
 foot()
 
 start(chapterNames[2],true)
@@ -217,7 +218,7 @@ grid(0,166,1280,451)
 box(448,171,384,65,'#f6fbfb',10)
 text(450,187,380,25,'DaryeelHub project',ink,1,'center')
 path('M640 236V265H234V302 M640 265V302 M640 265H1046V302',cyan,2)
-;[['Define the project','1.1   List who will use it','1.2   Agree on our goals'],['Design the system','2.1   Sketch screens','2.2   Link the records'],['Set up staff accounts','3.1   Choose who can edit','3.2   Register patients'],['Connect the visit','4.1   Book and check in','4.2   Record payments'],['Test the system','5.1   Try a sample visit','5.2   Fix issues and try again'],['Present the work','6.1   Complete the report','6.2   Present the demo']].forEach(([title,d,e],i)=>{
+;[['Make a plan','1.1   List who needs it','1.2   Agree on our goals'],['Plan the website','2.1   Draw the pages','2.2   Link the records'],['Set up staff accounts','3.1   Choose who can edit','3.2   Register patients'],['Set up visits','4.1   Book a visit','4.2   Record payments'],['Test the system','5.1   Try a sample visit','5.2   Fix problems and try again'],['Show our work','6.1   Write the report','6.2   Show the website']].forEach(([title,d,e],i)=>{
  const x=58+i%3*406,y=303+Math.floor(i/3)*170
  if(i===0)path('M234 265H32V459H1046 M234 459V473 M640 459V473 M1046 459V473',cyan,2)
  box(x,y,352,145,'#123b51',11,'border:1px solid #376377')
@@ -228,17 +229,17 @@ foot()
 
 
 start(chapterNames[3])
-list(58,189,721,[['laptop','What we need','We use two laptops to test different staff accounts.\nWe use a phone to check the smaller screen.'],['code-xml','How we build the website','We use HTML, CSS and JavaScript to build the pages.\nGit keeps a copy of each change.'],['database','How we store records','Firebase checks who signs in. Firestore stores the\nrecords and limits what each person can open.']],146)
+list(58,189,721,[['laptop','What we need','We test staff accounts on two laptops.\nWe also check the site on a phone.'],['code-xml','How we build the website','We use HTML, CSS and JavaScript to build the pages.\nGit helps us track changes.'],['database','How we store records','Firebase checks who signs in. Firestore saves\nthe files and controls who can see them.']],146)
 box(817,183,399,427,ink,17)
 label(850,226,344,'SAMPLE BUDGET',cyan)
 serif(845,274,346,69,'$1,000',white)
 text(850,390,344,22,'We plan to spend $840 on\nequipment, internet, storage\nand training.',white)
 line(850,502,312,'#ffffff55')
-text(850,529,340,21,'We set aside $160 in case\nsomething costs more.',cyan,1)
+text(850,529,340,21,'We keep $160 for extra costs.',cyan,1)
 foot()
 
 start(chapterNames[4])
-label(57,166,316,'WORK PACKAGE')
+label(57,166,316,'TASK')
 for(let j=0;j<6;j++){
  const x=393+j*138;box(x,206,131,337,j%2?'#e9efef':'#e1eaea',4)
  text(x,165,131,20,'Day '+(j+1),sub,1,'center')
@@ -250,14 +251,14 @@ plan.forEach(([name,l,r],i)=>{
  dot(400+(r-1)*138+99,y+21,5,white)
 })
 dot(67,590,6,sea)
-text(88,575,1130,22,'We start testing on day four so we have time to fix problems before the final demo.',ink,1)
+text(88,575,1130,22,'We start testing on Day 4. This gives us time to fix problems before Day 6.',ink,1)
 foot()
 
 
 start(chapterNames[5],true)
 label(60,187,388,'WHAT COULD GO WRONG?')
 label(562,187,621,'WHAT WILL WE DO?')
-;[['A patient gets the wrong file.','The hospital checks the patient’s identity before linking the file.'],['A staff member sees private notes.','We test each account to make sure it opens only what it needs.'],['The internet stops working.','We keep a copy of the slides and repeat the live test later.'],['We lose our sample records.','We save a backup and check that we can restore it.'],['We run out of time or money.','We check progress and spending each day and delay extras.']].forEach(([h,d],i)=>{
+;[['A patient gets the wrong file.','Staff check the patient’s ID before sharing a file.'],['The wrong person sees a note.','We check which files each staff member can open.'],['The internet stops working.','We save the slides on the laptop and try again later.'],['We lose our sample records.','We save a spare copy and check that it works.'],['We run out of time or money.','We check our work and spending every day.']].forEach(([h,d],i)=>{
  let y=229+i*78
  line(58,y,1164,'#ffffff40')
  text(59,y+24,478,22,h,white,1)
@@ -265,7 +266,7 @@ label(562,187,621,'WHAT WILL WE DO?')
 })
 foot()
 start(chapterNames[6])
-list(60,182,661,[['monitor','The working website','We show how Amal books a visit, sees the doctor\nand gets a receipt.'],['file-text','Project report','Our report explains the plan, costs and risks.\nIt also shows what we tested.'],['presentation','The class presentation','We compare the results of our sample visit\nwith the four goals we set at the start.']],151)
+list(60,182,661,[['monitor','The working website','We show how Amal books a visit, sees the doctor\nand gets a receipt.'],['file-text','Project report','Our report explains the plan, costs and risks.\nIt also shows what we tested.'],['presentation','The class presentation','We show which goals we met and what\nwe still need to test.']],151)
 box(718,169,502,446,'linear-gradient(125deg,#d9e9e3,#c3d7df)',16)
 box(893,192,268,367,ink,6,shadow)
 box(864,210,268,367,white,6,shadow)
@@ -278,15 +279,23 @@ text(889,538,220,16,'GROUP E5',sea,1)
 foot()
 
 
-start('Project Evaluation and Next Steps')
+start('What Worked and What Comes Next')
 appShot('receipt',68,174,580,445,'Sample receipt showing a $25 bill, $15 paid and $10 left')
-label(709,179,489,'WHAT HAPPENED IN THE SAMPLE VISIT?')
-text(709,222,515,23,'Amal kept the same patient ID, A100.\nStaff could follow her 9 am visit from\nreception to the doctor.',ink)
+label(709,179,489,'AMAL’S VISIT')
+text(709,222,515,23,'Amal’s ID was A100. Staff used it to\nfind her file for her 9 am visit.',ink)
 serif(705,346,513,49,'$25 − $15 = $10')
-text(709,427,520,22,'The receipt shows she paid $15 and still\nowes $10. The numbers match.',sub)
+text(709,427,520,22,'Amal’s bill was $25. She paid $15.\nShe still owes $10.',sub)
 line(710,518,490)
-text(709,546,514,21,'Next, we need to check that Amal can see only\nher own records after the hospital confirms her ID.',sea,1)
+text(709,546,514,21,'Next, we will test whether Amal can see\nonly her own file after the ID check.',sea,1)
 foot()
+start('Thank you',true,false)
+photo('library-4.webp',0,0,1280,720,'40% center')
+box(0,0,1280,720,'linear-gradient(90deg,transparent 5%,#031b3044 29%,#031b30ef 52%,#031b30 79%)')
+tag(655,164,'DARYEELHUB',cyan)
+serif(649,239,612,91,'Thank you')
+text(658,395,555,34,'Any questions?',white)
+line(659,509,81,honey,4)
+text(657,551,575,23,'Mogadishu University   /   Group E5',frost,1)
 window.lucide?.createIcons({attrs:{'stroke-width':1.7,'aria-hidden':'true'}})
 let index=0,hold
 slides.forEach((slide,i)=>$('jump').add(new Option(pad(i+1)+'   '+slide.title,i)))
@@ -304,7 +313,7 @@ function show(i){
  $('count').textContent=pad(index+1)+' / '+slides.length
  $('prev').disabled=!index;$('next').disabled=index===slides.length-1
  $('speech').textContent=slides[index].note;$('topic').textContent=titlesSO[index]
- $('who').textContent='KOOXDA E5    /    QAYBTA '+(index+1)+' EE 10'
+ $('who').textContent='KOOXDA E5    /    QAYBTA '+(index+1)+' EE '+slides.length
  $('script').scrollTop=0;fit()
 }
 $('notes').onclick=()=>{
