@@ -36,6 +36,10 @@ async function select(site,user){
     const grant=(await getDocFromServer(seat)).data();
     if(!grant||grant.email!==user.email||grant.uid&&grant.uid!==user.uid)throw Error();
     const current=(await getDocFromServer(ref)).data();
+    if(current&&!grant.uid){
+      status.textContent="This email already has a staff profile at "+site.name+". Ask the platform administrator to link your invitation without replacing the profile.";
+      busy=false;return;
+    }
     if(!current&&!grant.uid){
       const batch=writeBatch(root);
       batch.update(seat,{uid:user.uid});
@@ -43,7 +47,12 @@ async function select(site,user){
       await batch.commit();
     }else if(!current?.hospitalSuper||current.superAdmin||current.role!=="admin"||grant.uid!==user.uid)throw Error();
     if(auth.currentUser?.uid===user.uid)location.replace("app.html"+(site.id==="mhc"?"":"?tenant="+encodeURIComponent(site.id)));
-  }catch{status.textContent="Unable to open this workspace. Check access and try again.";busy=false;}
+  }catch(e){
+    status.textContent=["unavailable","deadline-exceeded"].includes(e.code)
+      ?"Could not reach the hospital. Reconnect and try again."
+      :"Your hospital assignment could not be verified at "+site.name+". Sign in again or ask the platform administrator to review it.";
+    busy=false;
+  }
 }
 async function show(user){
   const version=++epoch;

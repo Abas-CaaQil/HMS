@@ -13,13 +13,16 @@ export function applyFacility(h,row,suffix){
     const hero=document.querySelector(".showcase h2");
     hero.textContent=h.name;
     hero.translate=false;
-    if(h.id==="erdogan"){
-      const links=document.createElement("div");
-      links.className="patient-links";
-      links.append(...document.querySelectorAll("#login .patient-entry:not([href='index.html'])"));
-      document.querySelector("#activate").after(links);
+    if(!row?.visible&&suffix){
+      const so=document.documentElement.lang==="so";
+      const portal=document.querySelector('#login a[href="portal.html"]');
+      const booking=document.querySelector('#login a[href^="book.html"]');
+      portal.href="index.html?hospital="+encodeURIComponent(h.id);
+      portal.querySelector("span").innerHTML=so?"Macluumaadka bukaanka<small>Goobta iyo xiriirka</small>":"Patient information<small>Directions and hospital contacts</small>";
+      booking.href="tel:"+h.phone;
+      booking.querySelector("span").innerHTML=so?"Wac si aad ballan u qabsato<small></small>":"Call for an appointment<small></small>";
+      booking.querySelector("small").textContent=h.phone;
     }
-    if(!row?.visible&&suffix)for(const a of document.querySelectorAll("#login .patient-entry:not([href='index.html'])"))a.remove();
   }
   document.documentElement.style.setProperty("--blue",accent);
   const url=k=>new URL(h.pictures[k],document.baseURI).href;
