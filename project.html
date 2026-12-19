@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DaryeelHub · Mogadishu University · Group E5</title>
+<title>DaryeelHub · Mogadishu University · Group E5 · ICT Project Management</title>
 <link rel="icon" href="images/dh-192.png">
 <script src="assets/lucide.min.js"></script>
 <style>
@@ -41,6 +41,9 @@ main:fullscreen #script{max-height:76dvh}
 @media(max-width:820px){main{padding:10px;gap:12px}body{font-size:13px}nav{flex-wrap:wrap}select{max-width:100%;width:100%;order:-1}a,button,select{padding:9px;gap:6px}#expand span,.project span,.extra{display:none}.controls,.actions{gap:5px}footer{font-size:11px;justify-content:center}.project img{height:30px;width:30px}header{gap:3px}}
 @media(max-width:390px){#prev span,#next span{display:none}#count{min-width:48px}header .actions{flex-wrap:wrap}a,button{padding:7px}}
 @media(prefers-reduced-motion:no-preference){@keyframes enter-slide{from{opacity:.35;translate:8px 0}to{opacity:1;translate:0 0}}@media screen{section:not([hidden]),#script:not([hidden]){animation:enter-slide .24s ease-out}}}@media print{body,main,#frame,section{display:block!important;position:static;padding:0;transform:none!important;width:1280px!important;height:auto!important}section{position:relative;height:720px!important;break-after:page}header,footer,nav,#script{display:none}*{print-color-adjust:exact}@page{size:1280px 720px;margin:0}}
+section .jump-link{position:absolute;cursor:pointer;border-radius:4px;border:0;background:none;min-height:0;padding:0}
+section .jump-link:hover,section .jump-link:focus-visible{background:#64e7c418;outline:2px solid #76dec5}
+@media print{section .jump-link{display:none}}
 </style></head>
 <body><main>
 <header><a class="project" href="index.html" aria-label="DaryeelHub home"><img src="images/dh-192.png" alt=""><span>DaryeelHub</span></a>
@@ -52,45 +55,45 @@ main:fullscreen #script{max-height:76dvh}
 <button id="next" aria-label="Next slide"><span>Next</span><i data-lucide="chevron-right"></i></button></div>
 <select id="jump" aria-label="Go to slide"></select>
 <div class="controls"><button id="notes" aria-pressed="false" aria-controls="script" title="Toggle Somali notes (N)"><i data-lucide="notebook-text"></i><span id="toggle">Speaker notes</span></button><button id="expand" aria-label="Toggle full screen"><i data-lucide="maximize"></i><span id="wide">Full screen</span></button></div></nav>
-<aside id="script" hidden lang="so" aria-live="polite"><img src="images/mu-logo.png" alt="Jaamacadda Muqdisho"><strong id="who"></strong><h2 id="speaker"></h2><p id="speech"></p></aside>
+<aside id="script" hidden lang="so" aria-live="polite"><img src="images/mu-logo.png" alt="Jaamacadda Muqdisho"><strong id="who"></strong><h2 id="topic"></h2><p id="speech"></p></aside>
 <footer><span>© 2027 DaryeelHub. All rights reserved.</span><span class="extra">Mogadishu University   /   Group E5</span></footer>
 </main>
 <script>
 
-const names=['Abas CaaQil','Maryama Abdiaziz','Mohamed Ahmed','Mohamed Jaliil','Ikram Omar','Kawther Dayib','Huria Adifitah','Yasmin Mohamud']
-const plan=[['1. Agree on goals',1,1,'Scope and user list'],['2. Design screens and data',1,2,'Screens and data model'],['3. Build login and registration',2,3,'Staff access and search'],['4. Connect visits and billing',3,4,'Visit and receipt'],['5. Test and fix problems',4,5,'Test log and fixes'],['6. Present and hand over',6,6,'Demo, slides and report']]
+const names=['Abas CaaQil','Huria Adifitah','Ikram Omar','Kawther Dayib','Maryama Abdiaziz','Mohamed Ahmed','Mohamed Jaliil','Yasmin Mohamud']
+const plan=[['1. Agree on goals',1,1,'Scope and user list'],['2. Design screens and data',1,2,'Screens and data model'],['3. Build staff access',2,3,'Staff access and search'],['4. Connect visits and billing',3,4,'Visit and receipt'],['5. Test and fix problems',4,5,'Test log and fixes'],['6. Present and hand over',6,6,'Demo, slides and report']]
 const costs=[['Equipment rental','2 laptops × $150','$300'],['Internet','6 months × $25','$150'],['Hosting and storage','6 months × $25','$150'],['Power backup','1 unit × $120','$120'],['Training and printing','4 sessions × $30','$120'],['Reserve for problems','Use only if needed','$160']]
-const speakers=[0,0,0,0,0,0,1,1,1,2,2,2,3,3,4,4,5,5,6,6,7,7,7,7]
+const titlesSO=["DaryeelHub","Kooxda E5","Toddobada qaybood","Dhibaatada jirta","Ujeeddooyinka mashruuca","Xadka mashruuca","Tallaabooyinka booqashada","Xiriirka xogta","Kala qaybinta shaqada","Natiijada hawl kasta","Qalabka loo baahan yahay","Barnaamijyada loo baahan yahay","Miisaaniyadda","Jadwalka lixda bilood","La socodka shaqada","Qiimeynta khataraha","Yaraynta khataraha","Waxyaabaha la gudbinayo","Diiwaanka bukaanka","Ballanta bukaanka","Qolka dhakhtarka","Hubinta lacagta","Natiijooyinka tijaabada","Qiimeynta ugu dambaysa"]
 const somali=[
- "Assalaamu calaykum. Waxaan ahay Abas CaaQil, waxaanan matalayaa kooxda E5 ee Jaamacadda Muqdisho. Maanta waxaan idiin soo bandhigaynaa DaryeelHub, oo ah nidaam lagu maamulo hawlaha isbitaalka.\n\nWaxaan idin tusayaa sida uu nidaamku u shaqeeyo, laga bilaabo marka bukaanku doorto isbitaal ilaa marka uu helo rasiidka lacagta uu bixiyey.",
- "Waxaan nahay siddeed arday. Aniga ayaa marka hore sharxaya nidaamka oo dhan, dhibaatada aan xallinayno, ujeeddooyinka iyo xadka mashruuca. Kadib xubnaha kale ayaa idiin kala sharxi doona qorshaha, kharashka, xogta iyo adeegyada bukaanka.\n\nQof kasta wuxuu sharxi doonaa hawshii uu qabtay, wuxuuna soo bandhigi doonaa hal tusaale.",
- "Bal qiyaasa in Amal ay isbitaalka ku soo noqotay bil kadib. Soo dhoweyntu way weyday galkeedii hore, waxaana laga yaabaa in loo furo gal labaad. Dhakhtarku markaas ma wada arki karo wixii hore loogu qoray.\n\nHaddii biilka iyo lacagta la bixiyey lagu kala qoray laba meelood, khasnajiguna wuxuu waqti ku luminayaa hubinta inta lagu leeyahay Amal.",
- "Waxaan rabnaa inaan gaarno saddex ujeeddo. Tan koowaad waa inaan si fudud u helno diiwaanka saxda ah ee bukaanka. Tan labaad waa inaan la soconno booqashadiisa laga bilaabo ballanta ilaa la kulanka dhakhtarka.\n\nTan saddexaad waa inaan si sax ah u xisaabinno lacagta la bixiyey iyo inta harsan. Ujeeddo kasta waxaan ku hubinaynaa tusaale la arki karo.",
- "DaryeelHub wuxuu u adeegaa isbitaallo kala duwan. Maamulaha guud wuxuu ku dari karaa isbitaal, wuxuuna maamulaa gelitaanka nidaamka. Isbitaal kasta ayaa mas’uul ka ah shaqaalihiisa iyo diiwaannada bukaannadiisa.\n\nTusaalaheenna, Amal waxay dooratay Mogadishu Health Cluster. Waxaan isticmaalaynaa xog tusaale ah oo keliya. Ma adeegsanayno diiwaan bukaan dhab ah, lacagna lama wareejinayo.",
- "Amal waxay marka hore dooranaysaa isbitaal iyo waqti ay dhakhtarka la kulanto. Markay timaaddo, shaqaaluhu waxay xaqiijinayaan imaanshaheeda, kadibna waxaa la gelinayaa safka. Kooxda daryeelku waxay diiwaangelinaysaa cabbirrada caafimaadkeeda.\n\nDhakhtarku wuxuu qorayaa natiijada booqashada. Khasnajigu wuxuu diiwaangelinayaa lacagta. Hadda Maryama ayaa sharxaysa qorshaha mashruuca.",
- "Waxaan ahay Maryama Abdiaziz. Waxaan shaqada u kala qaybinay lix qaybood oo la maamuli karo. Marka hore waxaan qeexaynaa baahida. Kadib waxaan naqshadaynaynaa bogagga iyo sida xogtu isugu xiran tahay.\n\nQayb kasta waxay leedahay natiijo la hubin karo. Tusaale ahaan, marka diiwaangelintu diyaar noqoto, waa inaan awoodnaa inaan bukaan ku darno, raadinno oo xogtiisa saxno.",
- "Jaantuskan waxaa laga akhriyaa bidix ilaa midig. Tiir kasta wuxuu u taagan yahay hal bil, midabkuna wuxuu muujinayaa goorta hawsha la qabanayo. Qorshaheenna wuxuu soconayaa lix bilood.\n\nDhisidda nidaamku waxay bilaabanaysaa bisha labaad. Tijaabadu waxay bilaabanaysaa bisha afraad, si khaladaadka loo saxo ka hor bandhigga bisha lixaad.",
- "Toddobaad kasta waxaan isku eegaynaa hawlihii la qorsheeyey iyo kuwii dhammaaday. Haddii dhibaato la helo, waxaan qoraynaa qofka xallinaya iyo waqtiga loo qabtay. Markii la saxo, mar kale ayaan tijaabinaynaa.\n\nTusaale ahaan, bogga booqashadu markii hore wuu ka ballaarnaa shaashadda taleefanka. Waxaa la hagaajiyey habka ay badhamadu u kala horreeyaan. Mohamed Ahmed ayaa hadda sharxaya khayraadka.",
- "Waxaan ahay Mohamed Ahmed. Waxaan u baahan nahay laba kombiyuutar, taleefan, internet iyo koronto kayd ah. Taleefanku wuxuu naga caawinayaa inaan hubinno in bogaggu si fiican uga muuqdaan shaashadaha yaryar.\n\nWaxaan isticmaalaynaa HTML, CSS iyo JavaScript. Firebase ayaa naga caawinaya gelitaanka iyo kaydinta xogta. Kahor inta aan qalab kiraysan, waxaan isbarbar dhigaynaa qiimaha.",
- "Miisaaniyadda tusaalaha ah ee lixda bilood waa kun doolar. Qalabka, internetka, kaydinta xogta, korontada iyo tababarka waxaan u qorshaynay 840 doolar. Waxaan reebnay 160 doolar oo loogu talagalay kharash lama filaan ah.\n\nTani waa qiyaas mashruuc oo waxbarasho. Lacagtan dhab ahaan lama bixin. Toddobaad kasta waxaan hubinaynaa in kharashku uusan dhaafin qorshaha.",
- "Khataraha waxaa ka mid ah in diiwaan lagu xiro qof khaldan, internetku go’o ama shaqadu dib u dhacdo. Khatar kasta waxaan u magacaabaynaa qof la socda iyo tallaabo looga hortago.\n\nTusaale ahaan, haddii internetku go’o, waxaan sii wadi karnaa sharaxaadda annagoo isticmaalayna bandhigga kaydsan. Tijaabada tooska ah dib ayaan u samaynaynaa. Mohamed Jaliil ayaa sharxaya xogta iyo rukhsadaha.",
- "Waxaan ahay Mohamed Jaliil. Jaantuskani wuxuu muujinayaa xiriirka xogta hal isbitaal. Bukaan kastaa wuxuu leeyahay lambar u gaar ah. Hal bukaan wuxuu yeelan karaa ballamo badan, dhakhtar kastana wuxuu qaabili karaa bukaanno badan.\n\nBallantu waxay isku xirtaa bukaanka, dhakhtarka iyo waqtiga. Marka booqashadu dhacdo waxaa lagu xiri karaa qoraalka dhakhtarka iyo biilka.",
- "Qof kasta wuxuu heli karaa oo keliya hawlaha loo oggol yahay. Maamulaha guud wuxuu maamulaa isbitaallada. Maamulaha isbitaalku wuxuu maamulaa shaqaalaha iyo rukhsadahooda. Dhakhtarku wuxuu qoraa xogta booqashada, khasnajiguna wuxuu maamulaa lacagaha.\n\nTusaale ahaan, waxaan ku geli karnaa akoon tijaabo ah oo khasnaji si aan u hubinno inuusan wax ka beddeli karin qoraalka dhakhtarka. Ikram ayaa hadda bilaabaysa diiwaangelinta.",
- "Waxaan ahay Ikram Omar. Kahor inta aanan Amal diiwaangelin, waxaan hubinayaa inaysan hore ugu jirin nidaamka. Haddii aan waayo, waxaan gelinayaa xogta tusaalaha ah, kadibna waan kaydinayaa.\n\nWaxaan dib ugu raadinayaa lambarka bukaanka ee A100. Waxaan beddelayaa lambarka taleefanka si aan u hubiyo in xogta la saxay ay weli ku jirto isla diiwaankii.",
- "Waxaan dooranayaa Amal iyo dhakhtarka ay rabto. Waxaan hubinayaa in sagaalka subaxnimo uu bannaan yahay, kadibna waxaan kaydinayaa ballanta. Haddii waqtigaas la qaatay, waxaan dooranayaa waqti kale oo bannaan.\n\nMarkay Amal timaaddo, waxaan xaqiijinayaa imaanshaheeda oo waxaan ka raadinayaa safka. Hadda Kawther ayaa muujinaysa sida kooxda daryeelku u sii waddo booqashada.",
- "Waxaan ahay Kawther Dayib. Shaashaddan taleefanka waxay muujinaysaa booqasho tusaale ah. Waxaan marka hore hubinayaa magaca bukaanka, lambarka safka iyo waqtiga ballanta si aan u furo booqashada saxda ah.\n\nAmal waxay safka kaga jirtaa kaalinta koowaad. Lambarkeeda bukaanku weli waa A100. Qaybta tallaabada xigta waxay sheegaysaa cidda hadda bukaanka qaabilaysa. Badhamada waxaa loo kala dhigay si qofka taleefanka isticmaalaya uu si fudud u akhriyi karo.",
- "Waxaan furayaa booqashada Amal. Waxaan muujinayaa halka lagu qoro cadaadiska dhiigga, heerkulka, miisaanka iyo garaaca wadnaha. Tusaalahan waxaan ku isticmaalaynaa xog aan qof dhab ah laga qaadin.\n\nDhakhtarku wuxuu dib u eegayaa xogta, kadibna wuxuu kaydinayaa qoraal tijaabo ah. Waxaan mar kale furaynaa isla booqashada si aan u hubinno qoraalka. Huria ayaa sharxaysa bixinta lacagta.",
- "Waxaan ahay Huria Adifitah. Biilka Amal waa 25 doolar. Waxay bixisay 15 doolar. Marka aan 25 ka jarno 15 waxaa haraya 10 doolar. Waxaan gelinayaa lacagta ay bixisay oo keliya.\n\nKahor inta aanan kaydin, waxaan hubinayaa magaca bukaanka, biilka iyo lacagta la geliyey. Waxaan filaynaa in nidaamku muujiyo in 10 doolar ay harsan yihiin.",
- "Tusaalahan lambarka rasiidku waa DEMO0001. Marka lacagta la diiwaangeliyo, waxaan furayaa rasiidka. Waxaan hubinayaa in lacagta lagu qoray ay tahay 15 doolar. Biilka waxaan ka eegayaa in 10 doolar ay harsan yihiin.\n\nKadib waxaan furayaa warbixinta maalinta si aan u hubiyo in lacagtaas hal mar la diiwaangeliyey. Lacag dhab ah lama wareejin. Yasmin ayaa hadda sharxaysa xaqiijinta bukaanka iyo natiijooyinka tijaabada.",
- "Waxaan ahay Yasmin Mohamud. Marka bukaanku akoon samaysto, wuxuu furayaa xiriirka xaqiijinta ee iimaylkiisa. Kadib wuxuu mar kale galayaa isla isbitaalka. Wuxuu maamulaha tusayaa iimaylkiisa iyo lambarka akoonka, isaga oo aan sheegin erayga sirta ah.\n\nMaamuluhu marka hore wuxuu hubinayaa aqoonsiga bukaanka. Markaas ayuu akoonka ku xirayaa diiwaanka saxda ah. Tani waxay ka hortagaysaa in qof loo muujiyo xog qof kale leeyahay.",
- "Waxaan tijaabinay qaybo ka mid ah nidaamka, sida rukhsadaha shaqaalaha, waqtiyada ballamaha, safka iyo xisaabinta lacagaha. Hubinnada ku qoran jadwalkan way gudbeen marka laga reebo tijaabada weli dhiman.\n\nWaxaa weli loo baahan yahay in akoon tijaabo ah lagu muujiyo waxa bukaanku arko ka hor iyo ka dib marka isbitaalku xaqiijiyo aqoonsigiisa.",
- "Sideen ku ogaan karnaa in hawshu si sax ah u dhammaatay? Marka hore waxaan hubinaynaa in lambarka Amal uu weli yahay A100 ka dib marka lambarka taleefanka la beddelo. Kadib waxaan furaynaa booqashadii sagaalka subaxnimo si aan u hubinno in qoraalkii dhakhtarku ku jiro.\n\nUgu dambayn waxaan isbarbar dhigaynaa rasiidka iyo warbixinta. Labaduba waa inay muujiyaan 15 doolar oo la bixiyey. Haddii aan khalad helno, waan diiwaangelinaynaa, qof ayaan u xilsaaraynaa, kadibna tijaabada ayaan ku celinaynaa.",
- "Gabagabadii, DaryeelHub wuxuu isku xiraa diiwaangelinta, ballamaha, booqashada dhakhtarka iyo lacag bixinta. Waxaan gudbinaynaa nidaamka shaqaynaya, warbixinta kooban iyo bandhiggan. Xubin kasta waxay sharxaysaa hawshii ay qabatay iyadoo tusaysa hal tusaale.\n\nAnnagoo ah kooxda E5 ee Jaamacadda Muqdisho, waxaan idiinka mahadcelinaynaa waqtigiinna iyo dhegeysigiinna. Waxaan diyaar u nahay su’aalihiinna."
+ "Assalaamu calaykum. Waxaan nahay kooxda E5 ee Jaamacadda Muqdisho. Waxaan soo bandhigaynaa mashruuca DaryeelHub, oo ah nidaam lagu maamulo hawlaha isbitaalka.\n\nWaxaan sharxaynaa sida loo qorsheeyey shaqada lixda bilood, waxa aan dhisnay iyo habka aan u qiimeynayno natiijada. Waxaan adeegsanaynaa xog tusaale ah oo keliya.",
+ "Kuwani waa magacyada siddeedda xubnood ee kooxda E5. Magacyadu waxay u kala horreeyaan sida xarfaha alifbeetada, annagoo ka bilownay magaca koowaad ee xubin kasta.\n\nWaxaan u doorannay mashruucan si aan ugu muujinno sida qorshaynta mashruuca iyo dhisidda nidaam shaqaynaya ay isugu xiran yihiin.",
+ "Bandhiggu wuxuu ka kooban yahay toddoba qaybood. Marka hore waxaan qeexaynaa ujeeddooyinka iyo xadka mashruuca. Kadib waxaan soo bandhigaynaa kala qaybinta shaqada, qalabka iyo barnaamijyada loo baahan yahay.\n\nWaxaan sharxaynaa jadwalka lixda bilood iyo sida loo yaraynayo khataraha. Ugu dambayn waxaan tusaynaa waxa la gudbinayo iyo sida loo qiimeynayo.",
+ "Bal qiyaasa in Amal ay isbitaalka ku soo noqotay. Shaqaalaha soo dhoweyntu way waayeen galkeedii hore. Haddii loo furo gal cusub, xogteedu waxay ku kala jiri kartaa laba meelood, dhakhtarkuna wuxuu seegi karaa qoraal muhiim ah.\n\nWaxaan rabnaa in diiwaangelinta, daryeelka iyo lacag bixinta lagu xiriiriyo hal lambar oo bukaanka u gaar ah.",
+ "Waxaan leenahay saddex ujeeddo oo la hubin karo. Marka koowaad, isbeddelka lambarka taleefanku waa inuusan beddelin lambarka bukaanka ee A100. Marka labaad, ballanta sagaalka subaxnimo waa inaan ka raaci karnaa safka ilaa qolka dhakhtarka.\n\nMarka saddexaad, haddii biilka 25 doolar ah laga bixiyo 15 doolar, nidaamku waa inuu muujiyo in 10 doolar ay harsan yihiin.",
+ "Mashruuca fasalka waxaan ku muujinaynaa hal isbitaal, inkastoo DaryeelHub uu qaadi karo dhowr isbitaal. Waxaan tijaabinaynaa gelitaanka shaqaalaha, diiwaanka bukaanka, ballamaha, lacagaha iyo warbixinnada.\n\nMa isticmaalayno xog bukaan dhab ah, akoonnada shaqaalaha dhabta ah ama lacag dhab ah. Hirgelinta guud ee isbitaalka iyo sheegashooyinka caymisku way ka baxsan yihiin mashruucan.",
+ "Amal waxay dooranaysaa waqti bannaan. Markay timaaddo, shaqaalaha soo dhoweyntu waxay xaqiijinayaan imaanshaheeda oo ku darayaan safka. Kooxda daryeelka ayaa diiwaangelinaysa cabbirrada caafimaadka, dhakhtarkuna wuxuu qorayaa wixii ka soo baxay booqashada.\n\nKhasnajigu wuxuu bixinayaa rasiid. Maamulaha isbitaalka ayaa xaddidaya waxa shaqaale kastaa samayn karo.",
+ "Jaantuskani wuxuu muujinayaa xiriirka xogta hal isbitaal. Bukaan kastaa wuxuu leeyahay lambar u gaar ah. Hal bukaan wuxuu yeelan karaa ballamo badan, dhakhtar kastana wuxuu qaabili karaa bukaanno badan.\n\nBallantu waxay isku xirtaa bukaanka, dhakhtarka iyo waqtiga. Lambarka bukaanka ayaa lagu helaa qoraallada booqashada iyo biilasha saxda ah.",
+ "Habka WBS wuxuu naga caawinayaa inaan mashruuca u kala jabinno hawlo yaryar oo si fudud loo maamuli karo. Waxaan u kala qaadnay lix qaybood. Qayb walba waxay ka kooban tahay laba hawlood oo muhiim ah.\n\nTusaale ahaan, qaybta afraad waxay ka kooban tahay isku xirka tallaabooyinka booqashada iyo diiwaangelinta lacagaha. Qaybaha waxaa jadwalka loogu qoondeeyey waqtiyo.",
+ "Hawl kasta waa inay keentaa natiijo la hubin karo. Naqshaddu waxay keenaysaa sawirka bogagga iyo xiriirka xogta. Waxaan hubinaynaa in lambarka bukaanka laga raaci karo qaybaha kala duwan.\n\nMarka biilka iyo rasiidku diyaar noqdaan, waxaan dib u xisaabinaynaa lacagta harsan. Khaladkii la saxo waxaa lagu celiyaa tijaabadii uu ku soo baxay.",
+ "Waxaan u qorshaynay laba kombiyuutar si laba shaqaale oo kala rukhsad ah ay u tijaabiyaan nidaamka. Waxaan amaahanaynaa taleefan lagu hubiyo shaashadda yar iyo qalab internetka qaybiya.\n\nWaxaan sidoo kale u baahan nahay il koronto oo kayd ah. Waan isbarbar dhigaynaa qiimaha ka hor inta aanan wax iibsan ama kiraysan.",
+ "Bogagga uu isticmaaluhu arko waxaa lagu dhisay HTML, CSS iyo JavaScript. Firebase Authentication ayaa xaqiijiya qofka soo gelaya. Rukhsadda qofka iyo isbitaalka uu ka tirsan yahay ayaa lagu xaddidaa xogta uu heli karo.\n\nCloud Firestore ayaa kaydisa diiwaannada. Waxaan adeegsanaynaa VS Code si aan wax uga beddelno barnaamijka, halka Git uu kaydinayo taariikhda isbeddellada.",
+ "Miisaaniyadda tusaalaha ah ee lixda bilood waa kun doolar. Waxaan qalabka, internetka, kaydinta xogta, korontada iyo tababarka u qorshaynay 840 doolar. Waxaan reebnay 160 doolar oo loogu talagalay kharash lama filaan ah.\n\nQiyaastani waa layli waxbarasho. Waxaan isbarbar dhigaynaa qiimaha ka hor wax iibsiga, waxaana kaydinaynaa rasiidyada si loo hubiyo kharashka.",
+ "Jaantuska Gantt waxaa laga akhriyaa bidix ilaa midig. Tiir kasta wuxuu u taagan yahay hal bil. Xariiq kasta oo midab leh wuxuu muujinayaa waqtiga hawsha loo qorsheeyey, dhibicduna waxay tilmaamaysaa dhammaadkeeda.\n\nDhisiddu waxay bilaabanaysaa bisha labaad. Tijaabadu waxay bilaabanaysaa bisha afraad. Bisha lixaad waxaa loo qoondeeyey bandhigga iyo gudbinta shaqada.",
+ "Toddobaad kasta waxaan isku eegaynaa shaqadii la qorsheeyey iyo wixii dhammaaday. Waxaan hubinaynaa kharashka, wixii dib u dhac ah iyo isbeddellada u baahan in la isku raaco.\n\nTusaale dhab ah waa bogga booqashada oo mar ka ballaarnaa shaashadda taleefanka. Waxaan beddelnay qaabka badhamada, kadibna ku hubinnay afar nooc oo isticmaale iyo kow iyo toban cabbir oo shaashadeed.",
+ "Waxaan qiyaasnay laba arrimood oo khatar kasta ku saabsan. Intee ayay u badan tahay inay dhacdo, inteese ayuu le’eg yahay dhibka ka dhalan kara? Kuwani waa qiyaasaha mashruuca fasalka.\n\nTusaale ahaan, haddii akoon lagu xiro diiwaan qof kale leeyahay, saameyntu way weyn tahay. Haddii internetku go’o, bandhigga tooska ah ayaa dib u dhici kara.",
+ "Khatar kasta waxaan u dejinnay hab looga hortago iyo cidda xilka ka saaran yahay. Maamulaha isbitaalku waa inuu xaqiijiyo aqoonsiga bukaanka ka hor inta uusan akoonka ku xirin diiwaanka.\n\nHaddii internetku go’o waxaan isticmaali karnaa bandhigga kaydsan, waxaana dib u samaynaynaa tijaabada tooska ah. Xogta tijaabada waxaan u samaynaynaa nuqul kayd ah oo dib loo soo celin karo.",
+ "Waxaan gudbinaynaa saddex waxyaalood. Midda koowaad waa nidaamka shaqaynaya oo lagu tusayo booqasho tusaale ah. Midda labaad waa warbixin kooban oo ay ku jiraan qorshaha, miisaaniyadda, naqshadda xogta, khataraha iyo natiijooyinka tijaabada.\n\nMidda saddexaad waa bandhiggan iyo tusaalaha tooska ah. Waxaan natiijooyinka barbar dhigaynaa ujeeddooyinkii bilowga.",
+ "Kahor inta aynaan Amal diiwaangelin waxaan hubinaynaa inay hore ugu jirto nidaamka iyo in kale. Haddii aan diiwaan jirin, waxaan samaynaynaa hal gal. Tusaalahan lambarka Amal waa A100.\n\nWaxaan beddelaynaa lambarka taleefanka oo waxaan dib u furaynaa galka. Tijaabadu way guulaysatay haddii xogta cusub ay ku jirto isla A100 oo aan gal kale la abuurin.",
+ "Ballanta Amal waa sagaalka subaxnimo. Waxaan marka hore hubinaynaa in dhakhtarku wakhtigaas bannaan yahay. Markay timaaddo, waxaan gelinaynaa safka, waxaana tusaalahan lambarkeeda safku yahay kow.\n\nLambarka safku wuxuu muujinayaa kaalinta maalintaas. A100 waa lambarka diiwaanka bukaanka, wuxuuna weli ahaanayaa isla lambarkii hore.",
+ "Shaashaddan waxaa ku wada jira waqtiga booqashada, lambarka bukaanka, cabbirrada caafimaadka iyo meesha dhakhtarku qoraalka ku geliyo. Xogtu waa tusaale, boggan tababarkana wax lagama beddeli karo.\n\nSi loo tijaabiyo kaydinta, waxaan isticmaalaynaa akoon shaqaale oo tijaabo ah. Waxaan kaydinaynaa qoraal kadibna dib u furaynaa booqashadii sagaalka si aan u hubinno inuu ku jiro.",
+ "Biilka Amal waa 25 doolar. Waxay bixisay 15 doolar, sidaas darteed waxaa harsan 10 doolar. Rasiidku wuxuu muujinayaa lacagta la bixiyey iyo inta lagu leeyahay.\n\nWarbixinta maalintaas waa inay ku korodhaa 15 doolar oo keliya. Waxaan hubinaynaa in lacagtaas hal mar la diiwaangeliyey. Lacag dhab ah laguma wareejin tusaalahan.",
+ "Tijaabooyinku waxay hubiyeen hawlaha shaqaalaha, waqtiyada ballamaha, isbeddelka safka, taariikhda iyo xisaabta lacagaha, iyo xogta tusaalaha ee shan isbitaal.\n\nWaxaa weli dhiman tijaabo uu maamuluhu kormeerayo. Amal waxay xaqiijinaysaa iimaylkeeda. Kahor hubinta aqoonsiga waa inaysan arkin diiwaan. Kadib marka akoonka la xaqiijiyo waa inay aragtaa galkeeda oo keliya.",
+ "Tusaalaheenna waxaa isku xiray lambarka A100, ballantii sagaalka iyo lacagta 10 doolar ee harsan. Bandhigga tooska ah waa inuu soo saaraa isla natiijooyinkan. Waxaan weli u baahan nahay inaan dhammaystirno tijaabada gelitaanka bukaanka oo aan diiwaangelinno wixii sixid ah.\n\nKooxda E5 ee Jaamacadda Muqdisho waxay idiinka mahadcelinaysaa dhegeysigiinna. Waxaan diyaar u nahay su’aalihiinna."
 ]
 
 const $=id=>document.getElementById(id)
 const frame=$('frame'),main=document.querySelector("main"),slides=[]
-const ink='#091f40',paper='#f5f8fc',sub='#415871',sky='#155ad4',sea='#00695e',cyan='#66e6dc',frost='#c4d4ea',honey='#efbe69',rule='#cfdae6',light='#e4efff',white='#ffffff'
+const ink='#08243b',paper='#faf9f4',sub='#395168',sky='#095b72',sea='#006954',cyan='#8ef1d1',frost='#d0e4ec',honey='#f4be6d',rule='#cad6d6',light='#dff2ef',white='#ffffff'
 const pad=n=>('0'+n).slice(-2)
 let a,dark
 function node(x,y,w,h,css='',tag='div'){
@@ -114,25 +117,47 @@ function ic(n,x,y,size,c=sky){const el=node(x,y,size,size,'color:'+c);el.innerHT
 function path(d,c,width=3,dash=''){node(0,0,1280,720).innerHTML='<svg viewBox="0 0 1280 720"><path d="'+d+'" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="'+dash+'" stroke="'+c+'" stroke-width="'+width+'"/></svg>'}
 function logo(x=1030,y=28,w=192){photo('mu-logo.png',x,y,w,w*317/1283,'center',0,'Mogadishu University')}
 function tag(x,y,k,c=dark?cyan:sky){line(x,y+10,34,c,3);label(x+48,y,735,k,c)}
-function start(title,category='',tone=false){
- dark=tone;a=document.createElement('section');a.style.background=dark?ink:paper
+const chapterNames=['Project objectives','Project scope','Work breakdown structure','Hardware and software','Six-month Gantt chart','Risks and mitigation','Deliverables and evaluation']
+const chapterStart=[4,6,9,11,14,16,18]
+const chapter=()=>chapterStart.filter(n=>n<=slides.length).length
+function serif(x,y,w,size,v,c=dark?white:ink,align='left'){
+ return text(x,y,w,size,v,c,0,align,'font-family:Georgia,serif')
+}
+function start(title,tone=false,standard=true){
+ dark=tone;a=document.createElement('section');a.style.background=dark?'radial-gradient(ellipse at 90% 0%,#094e58,transparent 63%),linear-gradient(145deg,#092943,#031c2f)':paper
  a.setAttribute('aria-label',title);frame.append(a)
- const i=slides.length
- slides.push({title,note:somali[i],speaker:names[speakers[i]]})
- if(!category)return
- if(dark){box(0,0,1280,720,'radial-gradient(ellipse at 92% 0%,#164b72,transparent 65%),linear-gradient(140deg,#092a50,#06192f)');label(989,43,235,'DARYEELHUB    /    E5',frost)}
- else logo()
- tag(58,40,category)
- text(56,87,1175,48,title,undefined,1)
+ slides.push({title,note:somali[slides.length]})
+ if(!standard)return
+ const ch=chapter()
+ box(58,34,38,30,dark?cyan:ink,4);text(59,38,36,16,pad(ch),dark?ink:white,1,'center')
+ label(110,38,840,chapterNames[ch-1].toUpperCase())
+ if(dark){text(899,38,317,17,'DARYEELHUB     /     GROUP E5',frost,1,'right')}
+ else logo(1022,23,196)
+ serif(54,86,1182,48,title)
+}
+function linkTo(x,y,w,h,target,label){
+ const b=node(x,y,w,h,'','button');b.className='jump-link';b.dataset.to=target
+ b.setAttribute('aria-label',label)
+ b.onclick=e=>{e.stopPropagation();show(target-1)}
 }
 function foot(custom){
- const i=slides.length,who=slides[i-1].speaker
- const c=dark?frost:sub
- line(58,651,1164,dark?'#ffffff42':rule)
- text(58,672,522,17,who+'    /    Group E5',c,1)
- text(575,672,511,17,custom||'Mogadishu University     •     ICT Project Management',c,0,'right')
- text(1110,669,112,20,pad(i)+'  /  24',dark?cyan:sky,1,'right')
+ const i=slides.length,ch=chapter(),c=dark?frost:sub
+ line(58,648,1164,dark?'#ffffff38':rule)
+ text(58,671,410,17,'DaryeelHub     /     Group E5',c,1)
+ if(ch){
+ for(let j=1;j<=7;j++){box(482+(j-1)*45,678,37,5,j===ch?(dark?cyan:sea):dark?'#ffffff38':'#ced9d9',3)}
+ }else{text(425,671,437,17,custom||'Mogadishu University',c,1,'center')}
+ ic('layout-grid',939,673,18,c)
+ text(968,670,123,17,'Contents',c,1)
+ linkTo(928,660,133,44,3,'Back to contents')
+ text(1098,667,121,21,pad(i)+'  /  24',dark?cyan:ink,1,'right')
 }
+function feature(x,y,w,header,details){
+ text(x,y,w,26,header,undefined,1)
+ text(x,y+42,w,22,details,dark?frost:sub)
+}
+function arc(cx,cy,r,c,th=1){box(cx-r,cy-r,2*r,2*r,'transparent',r,'border:'+th+'px solid '+c)}
+function grid(x,y,w,h){box(x,y,w,h,'radial-gradient(#a6e0d22b 1.4px,transparent 1.4px)',0,'background-size:20px 20px')}
 function list(x,y,w,rows,gap=110){
  rows.forEach(([icon,h,d],i)=>{let v=y+i*gap
  ic(icon,x,v+2,31,dark?cyan:sky);text(x+51,v-4,w-51,26,h,undefined,1)
@@ -147,136 +172,110 @@ function appShot(src,x,y,w,h,alt,pos='center'){
 function ring(x,y,size,bg,cut,out=white){box(x,y,size,size,bg,size);dot(x+size/2,y+size/2,cut,out)}
 function pulse(x,y,w,c){path('M'+x+' '+y+'h'+w*.32+'l15 -16 14 25 21 -61 21 90 19 -38h'+(w*.68-90),c,3)}
 
-// Opening and overview • Abas
-start('DaryeelHub','',true)
-photo('daryeel-coast.webp',0,0,1280,720,'88% center')
-box(0,0,1280,720,'linear-gradient(90deg,#041936fd 0%,#041936e8 31%,#04193669 56%,transparent 76%),linear-gradient(0deg,#031329bf,transparent 34%)')
-box(0,38,351,87,white,0);logo(48,48,272)
-tag(60,209,'ICT PROJECT MANAGEMENT',honey)
-text(53,252,775,105,'DaryeelHub',white,1)
-text(61,393,696,34,'One patient’s journey from\nbooking to payment',white)
-pulse(63,553,444,cyan)
-text(61,647,682,22,'Mogadishu University    /    Group E5',white,1)
-text(840,650,380,19,'Hospital Management Information System',white,0,'right')
+// Opening
+start('DaryeelHub',true,false)
+photo('daryeel-coast.webp',0,0,1280,720,'87% center')
+box(0,0,1280,720,'linear-gradient(90deg,#031c32 0%,#04233cf5 29%,#04233cb8 46%,transparent 68%),linear-gradient(0deg,#031a30d9,transparent 36%)')
+arc(1007,340,392,'#a5fae575',2);arc(1007,340,424,'#c1e1ef4a')
+dot(615,340,6,cyan)
+box(0,36,360,86,white);logo(52,47,266)
+tag(61,196,'ICT PROJECT MANAGEMENT',cyan)
+text(54,241,650,97,'DaryeelHub',white,1)
+serif(61,379,594,38,'Hospital Management\nInformation System',white)
+line(63,534,79,honey,4)
+text(62,582,594,25,'Mogadishu University   /   Group E5',white,1)
+text(62,634,640,20,'Six-month project plan and system demonstration',frost)
 
-start('The team behind DaryeelHub','GROUP E5     /     PRESENTATION ORDER')
-const topics=['System overview, problem and scope','Work plan and six-month schedule','Equipment, costs and risks','Database and staff permissions','Patient registration and booking','Queue, vital signs and doctor’s notes','Payment, receipt and daily report','Portal access, tests and next steps']
-names.forEach((name,i)=>{
- const x=58+(i>3?601:0),y=178+(i%4)*105
- line(x,y,555,rule)
- text(x,y+17,57,28,pad(i+1),sky,1)
- text(x+77,y+14,477,28,name,ink,1)
- text(x+77,y+53,474,21,topics[i],sub)
+start('Group E5',false,false)
+box(0,0,429,720,ink)
+photo('library-5.webp',0,0,429,720,'44% center')
+box(0,0,429,720,'linear-gradient(180deg,#032b43ea,#042c40a0 46%,#021d34ee)')
+box(0,48,347,79,white);logo(45,57,247)
+serif(46,286,369,71,'Group E5',white)
+line(52,410,70,honey,4)
+text(53,626,355,18,'MOGADISHU UNIVERSITY',white,1)
+names.forEach((n,i)=>{
+ const y=77+i*71
+ line(522,y,675,rule)
+ text(527,y+14,616,32,n,ink,0)
 })
-text(58,605,1150,20,'Each member will explain their own contribution and show one example.',sea,1)
+line(522,645,675,rule)
+
+start('Project contents',true,false)
+grid(0,0,468,640)
+line(58,68,29,cyan,3);label(100,59,335,'PROJECT CONTENTS')
+serif(55,149,439,60,'From project\ngoals to the\nfinal demo')
+text(59,428,416,23,'Select a section to open it.\nUse Contents to return here.',frost)
+pulse(62,569,335,cyan)
+;['Project objectives','Project scope','Work Breakdown Structure (WBS)','Hardware and software requirements','Six-month Gantt chart','Project risks and mitigation plans','Final deliverables and evaluation'].forEach((h,i)=>{
+ let y=48+i*82
+ line(495,y,718,'#ffffff40')
+ text(495,y+24,57,22,pad(i+1),cyan,1)
+ text(552,y+21,537,26,h,white,1)
+ text(1098,y+24,62,21,pad(chapterStart[i]),frost,0,'right')
+ ic('arrow-up-right',1180,y+24,24,honey)
+ linkTo(484,y+4,741,74,chapterStart[i],h)
+})
+line(495,622,718,'#ffffff40')
+text(59,675,746,17,'Mogadishu University     /     Group E5',frost,1)
+text(1040,668,175,22,'03  /  24',cyan,1,'right')
+
+// 01
+start('Why does Amal need one patient record?')
+photo('library-1.webp',705,180,510,418,'26% center',10)
+text(60,189,607,27,'Amal returns to the hospital. Reception\ncannot find her paper file.',ink,1)
+line(60,300,567,rule)
+text(60,330,627,23,'Opening a second file could split her history.\nThe doctor might miss an earlier note, and the\ncashier still has to check a separate spreadsheet.',sub)
+box(60,474,5,110,sea)
+label(85,474,515,'OUR OBJECTIVE',sea)
+text(85,508,587,26,'Keep registration, care and payment\nconnected under one patient ID.',ink,1)
 foot()
 
-start('What happens when Amal comes back?')
-photo('library-1.webp',714,0,566,720,'31% 50%')
-box(708,0,6,720,honey)
-tag(59,54,'THE PROBLEM     /     A SAMPLE VISIT')
-text(56,123,650,56,'What happens when\nAmal comes back?',ink,1)
-text(59,298,585,27,'Reception cannot find her paper file.\nOpening a second one could split her\nhistory across two records.',sub)
-line(59,450,565,rule)
-text(59,482,594,25,'The doctor could miss an earlier note.\nThe cashier has to match the bill to a\nseparate payment list.',ink)
-text(59,664,603,18,'Abas CaaQil     /     Group E5                                      03  /  24',sky,1)
-
-start('One patient ID connects the visit','PROJECT OBJECTIVES',true)
-box(60,192,444,365,'linear-gradient(130deg,#175cc9,#063377)',25,shadow)
-ic('contact',94,223,46,white)
-text(94,298,385,27,'Amal Yusuf',white,1)
-text(88,333,401,98,'A100',white,1)
-line(95,473,337,'#ffffff66')
-text(95,496,375,20,'Sample hospital patient ID',white)
-path('M504 376H575 M575 250V500 M575 250H638 M575 376H638 M575 500H638',cyan,2)
-;[['Find the right record','An updated phone number stays under A100.'],['Follow the same visit','Staff can see who takes over next.'],['Check the balance','A $15 payment on a $25 bill leaves $10 due.']].forEach(([h,v],i)=>{
- const y=250+125*i;dot(638,y,7,cyan);text(665,y-35,560,29,h,white,1);text(665,y+10,567,22,v,frost)
+start('How will we know it works?',true)
+grid(58,175,357,422)
+dot(240,371,154,'#11435a')
+arc(240,371,170,'#71e4ce88',2)
+arc(240,371,140,'#a5d5e553',1)
+text(91,308,296,69,'A100',white,1,'center')
+text(91,404,296,20,'Amal Yusuf',cyan,1,'center')
+;[['Find the right patient','Change Amal’s phone number. Check that she\nstill has one file under A100.'],['Follow one appointment','Book a 9 am visit and find it in the queue.\nCheck that the doctor’s note belongs to that visit.'],['Check the payment','On a $25 bill, enter $15 paid. The receipt should\nshow $15 and the unpaid balance should be $10.']].forEach(([h,d],i)=>{
+ let y=192+i*147
+ const k=[360,410,360][i]
+ line(k,y+34,526-k,'#63b3b1',2);dot(526,y+35,6,cyan)
+ text(561,y-2,634,26,h,white,1)
+ text(561,y+42,664,22,d,frost)
 })
-foot('All records and payments in this example are simulated.')
+foot()
 
-start('What each hospital controls','PROJECT SCOPE')
-photo('mhc-entrance.webp',58,185,515,290,'center',12)
-text(58,510,512,22,'Mogadishu Health Cluster',ink,1)
-text(58,550,520,19,'The example hospital for today’s visit',sub)
-list(610,195,602,[['building-2','Platform owner','Adds hospitals and manages access.\nPatient files stay with the hospital.'],['users','Hospital team','Manages staff, patient files, appointments,\nconsultations and payments.'],['user-round','Patient','Chooses a hospital, books a visit and\nopens records after an identity check.']],147)
-foot('Class project    /    No live payments or hospital rollout')
+// 02
+start('What the class project covers')
+label(60,185,490,'IN SCOPE',sea)
+label(690,185,484,'OUTSIDE THIS PROJECT',sub)
+;[['One hospital workspace','Public hospital launch'],['Staff sign-in and role permissions','Real staff accounts or credentials'],['Sample visits and patient records','Real patient information'],['Bills, receipts and daily reports','Real transfers or insurance claims']].forEach(([left,right],i)=>{
+ const y=233+78*i
+ line(60,y,531);line(689,y,525)
+ ic('circle-check',60,y+23,28,sea);text(105,y+20,494,23,left,ink,1)
+ ic('minus',690,y+24,25,sub);text(731,y+20,488,23,right,sub)
+})
+box(59,554,1155,66,'#dcefea',8)
+text(80,573,1110,22,'The platform can host several hospitals. We demonstrate one with invented data.',ink,1,'center')
+foot()
 
-start('Amal’s visit, step by step','HOW DARYEELHUB WORKS')
-const stops=[['calendar-days','Booking','Amal picks\na time.'],['clipboard-check','Check-in','Staff confirm\nher arrival.'],['heart-pulse','Vital signs','The team enters\nher readings.'],['stethoscope','Consultation','The doctor saves\na visit note.'],['receipt','Payment','The cashier\nissues a receipt.']]
-line(166,292,935,'#b8cde7',4)
+start('Who handles each step of a visit?')
+const stops=[['calendar-days','Booking','Amal picks\na free time.'],['clipboard-check','Check-in','Reception adds\nher to the queue.'],['heart-pulse','Vital signs','The care team\nenters readings.'],['stethoscope','Consultation','The doctor\nsaves a note.'],['receipt','Payment','The cashier\nissues a receipt.']]
+line(166,282,934,'#9bbebc',3)
 stops.forEach(([n,h,v],i)=>{
- const x=166+i*234;dot(x,294,60,i===4?sea:ink);ic(n,x-26,268,52,white)
- text(x-109,172,218,19,pad(i+1),sky,1,'center')
- text(x-113,386,226,26,h,ink,1,'center');text(x-112,433,224,22,v,sub,0,'center')
- if(i<4){dot(x+117,294,18,paper);ic('chevron-right',x+103,280,28,sky)}
+ const x=166+i*234
+ dot(x,283,61,i===4?sea:ink);ic(n,x-26,257,52,white)
+ text(x-110,171,220,18,pad(i+1),sky,1,'center')
+ text(x-113,380,226,26,h,ink,1,'center');text(x-109,426,218,22,v,sub,0,'center')
+ if(i<4){dot(x+117,283,17,paper);ic('chevron-right',x+103,269,28,sea)}
 })
-box(58,551,1164,65,'#deebfb',8)
-text(76,569,1125,22,'A100 identifies Amal. The appointment identifies this particular visit.',ink,1,'center')
+line(59,537,1161)
+text(58,565,1170,22,'Hospital admins manage staff permissions. Patients see records only after an identity check.',ink,1,'center')
 foot()
 
-// Planning • Maryama
-start('Six work packages, six results','WORK BREAKDOWN STRUCTURE')
-const work=[['Agree on the scope','A list of users and tasks'],['Design the system','Screen sketches and a data model'],['Build staff access','Sign-in and patient search'],['Connect the visit','A booking, a note and a bill'],['Test and fix','A log of results and corrections'],['Hand over the project','A demo, a report and this presentation']]
-box(58,185,347,421,'linear-gradient(135deg,#0b386f,#081f40)',18)
-ic('network',96,227,62,cyan)
-text(94,336,304,41,'DaryeelHub\nproject',white,1)
-text(95,491,291,21,'Each task ends with\nsomething we can check.',frost)
-path('M405 397H452 M452 208V582',sky,2)
-work.forEach(([h,d],i)=>{let y=208+i*74.8;line(452,y,33,sky,2);dot(485,y,5,sky);text(513,y-15,304,23,h,ink,1);text(823,y-13,405,20,d,sub);if(i<5)line(513,y+35,697,rule)})
-foot()
-
-start('The six-month plan','PROPOSED SCHEDULE     /     GANTT CHART')
-label(58,177,318,'WORK PACKAGE')
-for(let j=0;j<6;j++){
- const x=393+j*138;box(x,213,131,332,j%2?'#eaf0f8':'#e0eaf6',5)
- text(x,174,131,20,'Month '+(j+1),sub,1,'center')
-}
-plan.forEach(([name,l,r],i)=>{
- const y=219+i*55;text(59,y+8,332,21,name,ink,1)
- box(400+(l-1)*138,y+4,117+(r-l)*138,34,[ink,ink,sky,sky,sea,sea][i],6)
-})
-dot(67,593,7,sea)
-text(88,576,1130,23,'Testing starts in month four, while the team is still connecting visits to payments.',ink,1)
-foot()
-
-start('A phone screen exposed a layout problem','WEEKLY REVIEW     /     ISSUE LOG')
-list(62,194,626,[['search','What we found','The visit table was wider than a phone.\nStaff had to scroll sideways to see actions.'],['panels-top-left','What changed','Each visit now has its own card, with\nfull-width actions below the details.'],['check-check','How we checked','We checked four staff roles at eleven\nscreen widths, starting at 320 pixels.']],144)
-box(728,182,490,427,'linear-gradient(155deg,#d3e5f9,#c4d9f4)',18)
-box(813,199,320,410,ink,29,shadow)
-photo('class-visit.png',823,209,300,400,'center top',18,'Visit Flow on a phone using sample data')
-box(728,562,490,65,'linear-gradient(0deg,#f5f8fc 23%,transparent)')
-foot('Weekly checks    /    Tasks, issues, deadlines and spending')
-
-// Cost and risk • Mohamed Ahmed
-start('What the team needs','RESOURCES AND PURCHASING')
-photo('library-2.webp',57,178,503,425,'68% center',14)
-list(609,185,612,[['laptop','Equipment','Rent two laptops. Borrow a phone and\nrouter. Allow for backup power.'],['code-xml','Software','Use HTML, CSS and JavaScript for the site,\nFirebase for accounts and data, and Git\nto track changes.'],['clipboard-list','Purchasing','Compare prices, get approval before\nspending and keep each receipt.']],150)
-foot()
-
-start('How we would spend $1,000','SIX-MONTH BUDGET     /     SIMULATED',true)
-ring(85,187,378,'conic-gradient(#66e6dc 0% 30%,#83b5ff 30% 45%,#4f8af2 45% 60%,#b0a5ff 60% 72%,#e6eefa 72% 84%,#efbe69 84% 100%)',142,'#092442')
-text(87,308,375,71,'$840',white,1,'center')
-text(87,408,375,23,'planned costs',frost,0,'center')
-;['Equipment rental','Internet','Hosting and storage','Backup power','Training and printing','Reserve'].forEach((name,i)=>{
- const y=186+63*i;dot(575,y+17,8,[cyan,'#83b5ff','#4f8af2','#b0a5ff','#e6eefa',honey][i])
- text(604,y,413,24,name,i===5?honey:white,i===5);text(1032,y,159,25,costs[i][2],i===5?honey:white,1,'right')
- line(572,y+48,620,'#ffffff38')
-})
-text(59,590,1140,22,'The remaining $160 covers unexpected costs. Student time is unpaid.',white)
-foot('Budget estimates in US dollars')
-
-start('What could interrupt the visit?','RISK MANAGEMENT')
-const riskRows=[['user-round-check','Wrong record linked','The hospital admin checks identity and patient ID before linking.'],['shield-check','Wrong staff access','The access lead tests each role with a separate account.'],['wifi-off','Internet outage','The demo lead keeps offline slides and repeats missed tests.'],['database-backup','Lost sample records','The data lead backs up the test files and practises a restore.']]
-label(124,174,299,'RISK');label(488,174,642,'WHO RESPONDS AND HOW')
-riskRows.forEach(([n,h,d],i)=>{
- const y=217+80*i;line(58,y,1164);ic(n,66,y+24,30,sky);text(124,y+22,355,23,h,ink,1);text(488,y+23,740,21,d,sub)
-})
-line(58,536,1164)
-text(59,569,1165,22,'Each weekly review also checks late tasks and spending against the plan.',sea,1)
-foot()
-
-// Database and access • Mohamed Jaliil
-start('How the records fit together','DATABASE DESIGN     /     SIMPLIFIED ERD')
+start('How the records fit together')
 function entity(x,y,n,h,f,focus=false){
  box(x,y,302,142,focus?ink:white,14,shadow)
  ic(n,x+20,y+21,27,focus?cyan:sky);text(x+61,y+17,239,24,h,focus?white:ink,1)
@@ -290,119 +289,215 @@ entity(59,402,'stethoscope','Doctor','Doctor ID, name,\nspecialty')
 entity(490,298,'calendar-days','Appointment','Patient ID, doctor ID,\ndate and time',true)
 entity(918,194,'file-text','Visit note','Patient ID, appointment ID,\ndoctor’s notes')
 entity(918,402,'receipt','Bill','Patient ID, amount due,\npayments')
-text(373,209,124,18,'One',sky,1)
-text(373,480,124,18,'One',sky,1)
+text(373,212,102,18,'One',sky,1)
+text(373,480,102,18,'One',sky,1)
 text(425,330,105,18,'Many',sky,1)
-text(497,216,321,20,'One appointment per visit',sub,0,'center')
-text(58,590,1178,21,'A patient can have many visits. The patient ID lets staff find the correct notes and bills.',ink,1)
-foot('Conceptual view of one hospital’s data')
+label(500,214,332,'SIMPLIFIED DATA MODEL')
+text(58,584,1178,22,'One patient can have many visits. The patient ID connects the notes and bills to the right person.',ink)
+foot()
 
-start('Who can change what?','STAFF ACCESS     /     ROLE CHECKS')
-const access=[['Platform owner','Add hospitals or suspend access.'],['Hospital admin','Manage accounts and link patient records.'],['Staff','Register patients and check them in.'],['Doctor','Review the visit and write clinical notes.'],['Cashier','Record payments and issue receipts.']]
-access.forEach(([h,d],i)=>{let y=182+i*85;line(58,y,674);text(60,y+12,637,22,h,sky,1);text(60,y+43,675,21,d,ink)})
-box(785,179,437,420,ink,17)
-ic('lock-keyhole',824,220,49,cyan)
-text(824,307,366,31,'Can a cashier edit\na doctor’s note?',white,1)
-text(824,424,360,23,'Sign in with a test cashier\naccount. The system should\nblock that change.',frost)
-foot('Test each role with a separate account')
-
-// Registration • Ikram
-start('Amal gets one patient ID','RECEPTION     /     SAMPLE PATIENT')
-label(60,196,401,'PATIENT RECORD')
-text(55,224,375,82,'A100',ink,1)
-text(60,356,375,25,'Search for Amal Yusuf\nbefore creating a file.',ink,1)
-text(60,458,361,22,'If she has no file, register her.\nChange her phone number\nand check that A100 stays\nthe same.',sub)
-appShot('patient',451,187,759,410,'Patient record for Amal Yusuf, A100')
-foot('DaryeelHub    /    Sample patient record')
-
-start('Amal books the 9 am appointment','APPOINTMENTS     /     SAMPLE SCHEDULE')
-ic('clock',61,191,37,sky)
-text(115,192,1080,25,'Choose an open time. If the slot is taken, choose another available time.',ink)
-appShot('appt',70,295,1140,178,'The first scheduled visit is Amal Yusuf, A100, at 09:00','center top')
-box(68,532,1145,75,'#e1eeff',8)
-ic('check-circle',91,555,29,sky)
-text(139,553,1046,24,'When Amal arrives, staff confirm her ID and add her to the queue.',ink,1)
-foot('DaryeelHub    /    Sample appointments')
-
-// Care team • Kawther
-start('Who sees Amal next?','',true)
-photo('library-5.webp',0,0,1280,720)
-box(0,0,1280,720,'linear-gradient(90deg,#041936 2%,#041936f7 39%,#04193666 96%)')
-tag(59,57,'QUEUE     /     MOBILE VISIT FLOW')
-text(57,147,739,57,'Who sees Amal next?',white,1)
-text(61,264,682,27,'Her place in the queue is No. 1.\nHer hospital ID is still A100.',frost)
-line(61,385,507,'#ffffff50')
-ic('stethoscope',61,439,40,cyan)
-text(124,434,535,29,'Next step    /    Consultation',white,1)
-text(124,497,541,23,'The handover names the doctor and\nshows the readings already entered.',frost)
-box(824,63,309,558,'#091424',35,'box-shadow:0 26px 60px #0007;border:3px solid #7b94a8')
-photo('class-visit.png',835,75,287,535,'center top',24,'Amal is next for consultation in the mobile queue')
-text(60,660,711,18,'Kawther Dayib    /    Group E5                              17   /   24',white,1)
-
-start('The doctor opens the same visit','CONSULTATION ROOM     /     SAMPLE DATA')
-appShot('room',64,183,728,428,'DaryeelHub consultation room with vital signs and a note form','center top')
-text(850,193,363,28,'Before writing a note',ink,1)
-text(850,248,370,22,'Check Amal’s ID, the visit time\nand the recorded vital signs.',sub)
-line(850,351,353)
-text(850,385,376,28,'After saving',ink,1)
-text(850,439,368,22,'Reopen the visit under A100.\nCheck that the sample note\nappears on that visit.',sub)
-foot('The sample screen is read-only. Saving needs a staff test account.')
-
-// Payment • Huria
-start('Amal pays part of her bill','PAYMENT     /     SAMPLE CONSULTATION',true)
-text(59,178,1119,26,'The visit costs $25. How much does Amal still owe after paying $15?',frost)
-;[['$25','Consultation bill'],['$15','Cash received'],['$10','Balance due']].forEach(([v,h],i)=>{
- let x=69+418*i;text(x,276,287,98,v,[white,cyan,honey][i],1)
- text(x+7,412,351,25,h,white,1)
+// 03
+start('Work Breakdown Structure (WBS)',true)
+grid(0,166,1280,451)
+box(448,171,384,65,'#f6fbfb',10)
+text(450,187,380,25,'DaryeelHub project',ink,1,'center')
+path('M640 236V265H234V302 M640 265V302 M640 265H1046V302',cyan,2)
+;[['Define the project','1.1   Identify users','1.2   Set objectives'],['Design the system','2.1   Sketch screens','2.2   Map the data'],['Build staff access','3.1   Set up roles','3.2   Register patients'],['Connect the visit','4.1   Link care steps','4.2   Record payments'],['Test the system','5.1   Check features','5.2   Fix and retest'],['Hand over the work','6.1   Complete the report','6.2   Present the demo']].forEach(([title,d,e],i)=>{
+ const x=58+i%3*406,y=303+Math.floor(i/3)*170
+ if(i===0)path('M234 265H32V459H1046 M234 459V473 M640 459V473 M1046 459V473',cyan,2)
+ box(x,y,352,145,'#123b51',11,'border:1px solid #376377')
+ text(x+22,y+17,311,22,(i+1)+'. '+title,cyan,1)
+ text(x+22,y+59,312,20,d+'\n'+e,white)
 })
-text(374,297,90,70,'−',frost)
-text(780,297,85,70,'=',frost)
-box(68,523,1143,26,honey,13)
-box(68,523,686,26,cyan,13);box(732,523,22,26,cyan)
-text(69,567,476,21,'60% paid',cyan,1);text(810,567,395,21,'40% still due',honey,1,'right')
-foot('Simulated payment in US dollars')
+foot()
 
-start('Only $15 goes into today’s collections','PAYMENT RECEIPT     /     DAILY REPORT')
-appShot('receipt',67,175,582,446,'Sample DaryeelHub receipt showing $25 total, $15 paid and $10 balance')
-list(707,195,500,[['receipt','Check the receipt','Amal’s receipt shows one cash\npayment of $15.'],['chart-column','Check the daily report','The payment should increase\ntoday’s total by exactly $15.'],['wallet','Keep the balance open','The other $10 is still outstanding.\nIt is not cash received.']],145)
-foot('DaryeelHub    /    Sample receipt DEMO0001')
-
-// Portal and closing • Yasmin
-start('How Amal gets access to her records','PATIENT PORTAL     /     IDENTITY CHECK')
-box(58,182,485,405,ink,19)
-ic('shield-check',99,224,65,cyan)
-text(99,327,426,37,'An email confirms\nthe account.',white,1)
-text(99,458,399,25,'The hospital checks which\npatient file belongs to Amal.',frost)
-list(594,189,639,[['mail-check','Verify the email','Amal opens the link in her email and\nsigns back in at the same hospital.'],['contact','Check identity in person','She shows her email and portal account ID\nto the hospital admin, keeping her password private.'],['link','Link the correct file','The admin confirms her identity and links\nher account to A100. Amal signs in again.']],143)
-foot('Access to records stays closed until the hospital approves the link.')
-
-start('What the tests tell us','QUALITY CHECKS     /     RESULTS')
-text(58,174,650,22,'Selected automated checks',sub,1)
-;['Staff duties and shortcuts','Available times and cancellations','Queue status changes','Payment dates and amounts in cents','Sample records for five hospitals'].forEach((v,i)=>{let y=227+i*73;line(58,y,650);ic('circle-check',59,y+21,29,sea);text(105,y+20,493,21,v,ink);text(600,y+21,104,20,'Passed',sea,1,'right')})
-box(765,187,450,415,'#fff1d9',18)
-ic('hourglass',806,229,49,'#83540e')
-text(806,311,387,34,'Still to test',ink,1)
-text(806,375,390,23,'Use a supervised test account.\nCheck that records stay hidden\nbefore approval and that only\nAmal’s file opens afterwards.',ink)
-foot('These checks cover selected features of the system.')
-
-start('Does the visit tell one consistent story?','EVALUATION     /     LIVE DEMONSTRATION')
-const proof=[['A100','Patient record','Find the same ID after\nupdating Amal’s phone.'],['09:00','Appointment','Open the visit and check\nthat the note belongs to it.'],['$15','Payment','Match the receipt to the\nreport. Confirm $10 is due.']]
-proof.forEach(([v,h,d],i)=>{let x=59+i*398
- line(x,213,354,[sky,sea,ink][i],4);text(x,246,355,76,v,[sky,sea,ink][i],1)
- text(x,370,346,28,h,ink,1);text(x,428,369,23,d,sub)
+start('What each work package produces')
+label(58,174,405,'WORK PACKAGE');label(445,174,398,'OUTPUT');label(843,174,379,'HOW WE CHECK IT')
+const checks=[['Agree on goals','Scope and user list','Confirm who needs access.'],['Design screens and data','Screens and data model','Trace one patient ID.'],['Build staff access','Login and registration','Try two different staff roles.'],['Connect visits and billing','Visit and receipt','Recalculate the balance.'],['Test and fix','Issue and test log','Repeat a failed test.'],['Present and hand over','Demo, report and slides','Compare results with goals.']]
+checks.forEach(([w,o,c],i)=>{
+ const y=214+68*i
+ line(58,y,1160,rule);text(59,y+19,49,20,pad(i+1),sea,1)
+ text(111,y+17,339,22,w,ink,1);text(446,y+17,371,22,o,sub);text(842,y+17,387,22,c,sub)
 })
-text(59,556,1160,24,'If a check fails, record the issue, assign it to a team member and repeat the test.',ink,1)
-foot('Demonstration targets    /    Use invented records only')
+foot()
 
-start('From one visit to a complete record','',true)
+// 04
+start('Equipment for the demonstration')
+photo('library-2.webp',59,174,491,436,'65% center',11)
+;[['02','Laptops','Rent two so staff can test separate roles.'],['01','Phone','Borrow a phone to check small screens.'],['01','Wi-Fi router','Borrow a router for internet access.'],['01','Backup power unit','Keep the devices running during outages.']].forEach(([num,h,d],i)=>{
+ const y=182+i*107
+ serif(598,y,86,48,num,sea)
+ text(690,y+1,522,25,h,ink,1)
+ text(690,y+40,528,21,d,sub)
+ if(i<3)line(598,y+87,612)
+})
+foot()
+
+start('How the software works',true)
+const stack=[['monitor','Browser','HTML, CSS and JavaScript','Staff use the screens to search,\nbook visits and collect payments.'],['key-round','Sign-in','Firebase Authentication','The user signs in. The app\nchecks the hospital and role.'],['database','Data','Cloud Firestore','Access rules control who can\nread or change each record.']]
+stack.forEach(([sym,title,tool,d],i)=>{
+ const x=57+403*i
+ if(i<2){line(x+112,251,285,'#699caa',2);ic('chevron-right',x+354,236,31,cyan)}
+ dot(x+56,251,55,'#134b5f');arc(x+56,251,55,'#5cacae');ic(sym,x+33,228,46,cyan)
+ text(x,346,363,30,title,white,1)
+ text(x,405,385,22,tool,cyan,1)
+ text(x,451,389,21,d,frost)
+})
+line(59,548,1160,'#ffffff3d')
+text(60,577,1154,22,'The team uses VS Code to edit the website and Git to keep a history of changes.',white)
+foot()
+
+start('Where the $1,000 budget goes')
+ring(88,182,390,'conic-gradient(#07566c 0% 30%,#309989 30% 45%,#4a86cf 45% 60%,#8299bf 60% 72%,#adcfc4 72% 84%,#edb15c 84% 100%)',145,paper)
+serif(88,306,390,70,'$840',ink,'center')
+text(88,403,390,21,'planned costs',sub,0,'center')
+costs.forEach(([name,calc,value],i)=>{
+ const y=176+64*i
+ dot(545,y+17,8,['#07566c','#309989','#4a86cf','#8299bf','#adcfc4','#edb15c'][i])
+ text(570,y+2,275,21,name,ink,1)
+ text(847,y+3,246,20,calc,sub)
+ text(1105,y,106,23,value,ink,1,'right')
+ line(540,y+50,668)
+})
+text(58,593,1160,21,'Simulated costs in USD. Compare prices before buying and keep $160 for unexpected costs.',ink,1)
+foot()
+
+// 05
+start('Six-month Gantt chart')
+label(57,166,316,'WORK PACKAGE')
+for(let j=0;j<6;j++){
+ const x=393+j*138;box(x,206,131,337,j%2?'#e9efef':'#e1eaea',4)
+ text(x,165,131,20,'Month '+(j+1),sub,1,'center')
+}
+plan.forEach(([name,l,r],i)=>{
+ const y=212+i*55;text(59,y+8,332,21,name,ink,1)
+ const col=[ink,ink,sky,sky,sea,sea][i]
+ box(400+(l-1)*138,y+4,117+(r-l)*138,34,col,5)
+ dot(400+(r-1)*138+99,y+21,5,white)
+})
+dot(67,590,6,sea)
+text(88,575,1130,22,'Each bar shows planned work. The dot marks its end. Testing begins in month four.',ink,1)
+foot()
+
+start('How the team checks progress')
+list(62,184,642,[['calendar-check','Every week','Compare finished work with the Gantt chart.\nReview spending and agree on any changes.'],['smartphone','An issue we found','The visit table was wider than a phone. Staff\nhad to scroll sideways to find the controls.'],['list-checks','The fix and the retest','We stacked the actions on each visit card\nand checked four roles at eleven widths.']],146)
+box(768,163,414,452,'linear-gradient(145deg,#b4e4d6,#91b4c6)',20)
+box(817,188,314,427,ink,29,shadow)
+photo('class-visit.png',826,198,296,416,'center top',18,'Mobile visit queue with sample data')
+box(760,561,436,62,'linear-gradient(0deg,#faf9f4 15%,transparent)')
+foot()
+
+// 06
+start('Which risks need attention first?')
+label(62,169,520,'CLASS ESTIMATES     /     RISK MATRIX')
+const risks=['Wrong patient linked','Staff access too broad','Internet outage','Lost test data','Late delivery','Extra costs']
+const positions=[[1,0],[0,0],[2,1],[0,1],[1,1],[1,2]]
+text(62,212,180,17,'IMPACT',sub,1)
+;['High','Medium','Low'].forEach((h,r)=>{
+ text(61,278+105*r,113,20,h,sub,1)
+ for(let col=0;col<3;col++){
+ let x=174+150*col,y=245+r*105
+ box(x,y,142,97,[['#f5d8a0','#edb09d','#eda58b'],['#e6e7d9','#f5d8a0','#edb09d'],['#d2eadd','#d2eadd','#f5d8a0']][r][col],6)
+ }
+ text(174+150*r,567,142,19,['Low','Medium','High'][r],sub,1,'center')
+})
+label(61,570,107,'CHANCE',sub)
+positions.forEach(([c,r],i)=>{
+ const x=245+c*150,y=294+r*105
+ dot(x,y,23,ink);text(x-22,y-14,44,21,'R'+(i+1),white,1,'center')
+})
+risks.forEach((r,i)=>{let y=193+63*i;line(715,y,493);text(716,y+16,68,21,'R'+(i+1),sky,1);text(786,y+14,435,23,r,ink,1)})
+text(715,580,520,19,'Priority depends on both chance and impact.',sub)
+foot()
+
+start('How we will reduce each risk',true)
+label(58,169,237,'RISK');label(350,169,239,'RESPONSIBILITY');label(616,169,511,'MITIGATION PLAN')
+;[['Wrong record','Hospital admin','Verify identity before linking the patient ID.'],['Staff permissions','Access lead','Test what each role can view and edit.'],['Internet outage','Demo lead','Keep offline slides and repeat missed tests.'],['Data loss','Data lead','Back up test records and practise restoring them.'],['Delay','Project lead','Review dates weekly and defer optional work.'],['Cost increase','Budget lead','Compare quotes and approve changes first.']].forEach(([r,owner,d],i)=>{
+ const y=211+68*i
+ line(58,y,1163,'#ffffff42')
+ text(58,y+20,54,20,'R'+(i+1),honey,1)
+ text(111,y+19,235,21,r,white,1)
+ text(349,y+19,250,21,owner,frost)
+ text(615,y+19,616,21,d,white)
+})
+foot()
+
+// 07
+start('What Group E5 will submit')
+list(60,182,661,[['monitor','Working system','Demonstrate one visit using invented data,\nfrom registration to a payment receipt.'],['file-text','Project report','Include the scope, WBS, schedule, budget,\ndata model, risk plan and test results.'],['presentation','Presentation and demonstration','Show how the system works. Compare the\nresults with our original objectives.']],151)
+box(718,169,502,446,'linear-gradient(125deg,#d9e9e3,#c3d7df)',16)
+box(893,192,268,367,ink,6,shadow)
+box(864,210,268,367,white,6,shadow)
+logo(887,224,145)
+line(889,279,218,sea,2)
+text(888,300,228,30,'DaryeelHub',ink,1)
+text(889,355,229,19,'ICT project report',sub)
+photo('mhc-entrance.webp',864,404,268,118,'center',0)
+text(889,538,220,16,'GROUP E5',sea,1)
+foot()
+
+start('Can we find the right patient?')
+appShot('patient',65,192,607,328,'Record for fictional patient Amal Yusuf, A100')
+label(746,198,440,'DEMO 01     /     REGISTRATION')
+serif(741,245,440,84,'A100',sea)
+text(746,377,473,24,'Search for Amal Yusuf before\nregistering her. Update her phone\nnumber and reopen the file.',sub)
+line(59,551,1162)
+ic('circle-check',60,582,28,sea)
+text(104,579,1104,23,'Success means the updated number appears under A100 with no duplicate file.',ink,1)
+foot()
+
+start('Can we follow the same appointment?')
+appShot('appt',66,184,1144,178,'Amal Yusuf has a 9 am appointment under A100','center top')
+;[['09:00','Book the visit','Choose a free time for A100.'],['No. 1','Check in','Confirm Amal’s queue number.'],['A100','Open the consultation','Check the visit time before writing.']].forEach(([v,h,d],i)=>{
+ const x=60+i*398
+ serif(x,410,340,52,v,sea)
+ text(x,498,371,24,h,ink,1)
+ text(x,544,390,20,d,sub)
+})
+foot()
+
+start('What does the doctor see?')
+appShot('room',67,184,736,421,'Consultation room for A100 with the 9 am appointment and sample readings','center top')
+label(845,193,379,'DEMO 02     /     CONSULTATION')
+text(845,251,376,24,'The doctor checks A100,\nthe appointment and the\nrecorded vital signs.',ink)
+line(847,387,353)
+text(845,422,375,23,'In a staff test account, save\na sample note and reopen the\nsame visit to check it.',sub)
+text(846,557,380,18,'This training view is read-only.',sea,1)
+foot()
+
+start('Does the payment match the receipt?')
+appShot('receipt',67,175,582,446,'Sample receipt showing $25 billed, $15 paid and $10 due')
+label(709,197,470,'DEMO 03     /     PAYMENT')
+serif(704,245,516,53,'$25 − $15 = $10')
+box(710,350,466,23,'#f0c88b',10)
+box(710,350,280,23,sea,10);box(976,350,14,23,sea)
+text(710,391,234,20,'$15 paid',sea,1)
+text(950,391,226,20,'$10 due',ink,1,'right')
+text(710,460,506,23,'Only $15 belongs in today’s collections.\nCheck the daily report to make sure the\npayment appears exactly once.',sub)
+foot()
+
+start('What passed and what still needs a test?')
+text(58,177,653,22,'Automated checks that passed',sub,1)
+;['Staff duties and shortcuts','Available times and cancellations','Queue status changes','Payment dates and amounts in cents','Sample records for five hospitals'].forEach((v,i)=>{
+ const y=229+i*73;line(58,y,620);ic('circle-check',62,y+21,29,sea);text(111,y+20,565,22,v,ink)
+})
+box(722,177,493,423,'#f6e8ce',17)
+ic('shield-check',762,217,49,'#875714')
+text(761,293,434,29,'Portal identity check',ink,1)
+text(761,359,423,22,'In a supervised test, verify the email.\nConfirm that no file is visible before\nthe hospital checks identity. After\nlinking, only Amal’s file should open.',ink)
+text(761,541,415,19,'STATUS     /     PENDING', '#754810',1)
+foot()
+
+start('Final evaluation',true,false)
 photo('library-4.webp',0,0,1280,720,'40% center')
-box(0,0,1280,720,'linear-gradient(90deg,transparent 8%,#071b3a22 29%,#071b3ae8 51%,#071b3aff 74%)')
-tag(637,92,'HANDOVER     /     GROUP E5',honey)
-text(635,167,633,55,'One visit.\nOne patient record.',white,1)
-text(638,342,608,24,'We’ll submit the working system, the project\nreport and this presentation. Our next step is\nto complete the supervised portal check.',frost)
-line(639,487,546,'#ffffff66')
-text(638,528,564,34,'What would you like to see?',cyan,1)
-text(638,658,622,18,'Yasmin Mohamud    /    Mogadishu University                 24  /  24',white,1)
+box(0,0,1280,720,'linear-gradient(90deg,transparent 4%,#031b3044 28%,#031b30f2 51%,#031b30 78%)')
+tag(621,64,'07     /     FINAL EVALUATION',cyan)
+serif(619,135,648,54,'One visit, from A100\nto the final receipt.')
+text(624,323,616,23,'The sample screens show the same patient,\na 9 am visit and a $10 balance. The live demo\nshould reproduce all three results.',white)
+line(624,462,547,'#ffffff55')
+text(624,497,585,22,'Next, complete the portal test and record\nany corrections before handover.',frost)
+text(622,608,586,29,'Thank you. Questions?',cyan,1)
+text(622,675,604,16,'MOGADISHU UNIVERSITY     /     GROUP E5                           24  /  24',white,1)
 
 
 window.lucide?.createIcons({attrs:{'stroke-width':1.7,'aria-hidden':'true'}})
@@ -421,7 +516,7 @@ function show(i){
  $('jump').selectedIndex=index
  $('count').textContent=pad(index+1)+' / '+slides.length
  $('prev').disabled=!index;$('next').disabled=index===slides.length-1
- $('speech').textContent=slides[index].note;$('speaker').textContent=slides[index].speaker
+ $('speech').textContent=slides[index].note;$('topic').textContent=titlesSO[index]
  $('who').textContent='KOOXDA E5    /    QAYBTA '+(index+1)+' EE 24'
  $('script').scrollTop=0;fit()
 }
