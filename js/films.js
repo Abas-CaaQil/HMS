@@ -5,6 +5,54 @@ const key=branded.includes(path)?new URLSearchParams(location.search).get("tenan
 const titles=new Map([["hub","DaryeelHub"],["mhc","Mogadishu Health Cluster"],["erdogan","Erdoğan Hospital"],["shaafi","Shaafi Hospital"],["madina","Madina Hospital"],["banadir","Banadir Hospital"]]);
 const id=titles.has(key)?key:"hub",name=titles.get(id);
 const somali=document.documentElement.lang==="so";
+const source="images/intro-"+id+".mp4?v=40";
+const stage=document.querySelector(".showcase,.hub-cover,.gate-art,.portal main");
+if(stage){
+  const frame=document.createElement("div");
+  frame.className="care-film";
+  const video=document.createElement("video");
+  video.muted=true;
+  video.defaultMuted=true;
+  video.playsInline=true;
+  video.loop=true;
+  video.disablePictureInPicture=true;
+  video.setAttribute("aria-hidden","true");
+  video.preload="metadata";
+  const motion=matchMedia("(prefers-reduced-motion: reduce)");
+  let requested=!motion.matches,visible=true;
+  const toggle=document.createElement("button");
+  toggle.type="button";
+  toggle.className="care-toggle";
+  const mark=document.createElement("span");
+  mark.className="care-credit";
+  mark.textContent=somali?"Muuqaal tusaale ah":"Stock footage";
+  frame.append(video,mark,toggle);
+  stage.prepend(frame);
+  const label=()=>{
+    const paused=video.paused;
+    toggle.setAttribute("aria-label",paused?(somali?"Daar muuqaalka":"Play video"):(somali?"Jooji muuqaalka":"Pause video"));
+    toggle.title=toggle.getAttribute("aria-label");
+    toggle.innerHTML=paused?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg>';
+  };
+  const sync=()=>{
+    if(!requested||document.hidden||!visible)video.pause();
+    else video.play().catch(label);
+  };
+  toggle.onclick=()=>{requested=video.paused;sync()};
+  video.onplay=video.onpause=label;
+  video.onloadeddata=()=>stage.classList.add("film-ready");
+  video.onerror=()=>{stage.classList.remove("film-ready");frame.hidden=true};
+  video.onplaying=()=>{if(!visible||document.hidden||!requested)video.pause()};
+  motion.addEventListener("change",()=>{requested=!motion.matches;sync()});
+  document.addEventListener("visibilitychange",sync);
+  addEventListener("pagehide",()=>video.pause());
+  addEventListener("pageshow",sync);
+  if("IntersectionObserver" in window)new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()}).observe(stage);
+  label();
+  video.autoplay=requested;
+  video.src=source+"#t=0.25";
+  sync();
+}else{
 const anchor=document.querySelector(".showcase,.hub-cover,#sidebar .side-foot");
 const box=document.createElement("div");
 box.className="film-slot noprint";
@@ -24,13 +72,13 @@ const dialog=document.createElement("dialog");
 dialog.className="film-window noprint";
 dialog.setAttribute("aria-label",name);
 dialog.innerHTML='<div class="film-title"><strong translate="no"></strong><button type="button">×</button></div><video playsinline controls muted preload="none"></video><p hidden></p>';
-dialog.querySelector("strong").textContent=name;
+dialog.querySelector("strong").textContent=name+(somali?" · Muuqaal tusaale ah":" · Stock footage");
 const close=dialog.querySelector("button"),video=dialog.querySelector("video"),error=dialog.querySelector("p");
 close.setAttribute("aria-label",somali?"Xir":"Close video");
 document.body.append(dialog);
 play.onclick=()=>{
   error.hidden=true;
-  video.src="images/intro-"+id+".mp4";
+  video.src=source;
   dialog.showModal();
   video.play().catch(()=>{ /* Native playback controls remain available. */ });
 };
@@ -40,3 +88,5 @@ dialog.onclick=e=>{if(e.target===dialog)dialog.close();};
 dialog.onclose=()=>{video.pause();video.removeAttribute("src");video.load();};
 for(const event of ["pagehide","hashchange"])addEventListener(event,()=>{if(dialog.open)dialog.close()});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)video.pause()});
+
+}
