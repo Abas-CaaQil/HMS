@@ -31,7 +31,7 @@ dialog.film-window:not([open]){display:none}
 .care-film button.care-toggle:is(:hover,:focus,:active){background:#062f4d;color:white}
 .care-toggle:focus-visible{outline:3px solid #8cfbea;outline-offset:2px}
 .care-film .care-credit{bottom:15px;right:18px;font:500 11px/1.2 Inter,system-ui,sans-serif;padding:5px 10px}
-.hub-cover:has(.care-film:not([hidden]))>img,.portal main:has(.care-film:not([hidden]))::before{display:none!important}
+.hub-cover.film-ready>img,.portal main.film-ready::before{display:none!important}
 .portal main>.care-film{aspect-ratio:2.8;border-radius:20px;margin-bottom:20px}
 .login .showcase .care-film{position:absolute;inset:0 0 auto;height:65%;aspect-ratio:auto}
 .login .showcase .portal-label{z-index:1}
@@ -57,3 +57,8 @@ dialog.film-window:not([open]){display:none}
 .care-film a.care-credit{color:white;text-decoration:none;left:18px;right:auto;bottom:14px}
 .care-film a.care-credit:hover{text-decoration:underline}
 @media(max-width:760px){.gate-art .care-film a.care-credit{left:auto;right:65px;top:16px;bottom:auto}.care-film a.care-credit{left:12px;right:auto}}
+
+:not(.film-ready)>.care-film{opacity:0}
+:is(.hub-cover,.portal main):not(.film-ready)>.care-film{position:absolute;inset:0;pointer-events:none}
+.care-film{transition:opacity .24s ease}
+@media(prefers-reduced-motion:reduce){.care-film{transition:none}}
