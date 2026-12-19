@@ -1,47 +1,22 @@
-# DaryeelHub video credits
+# Mogadishu archive footage
 
-These edited loops use illustrative stock footage under the [Pexels license](https://www.pexels.com/license/). The people and locations shown do not represent the named hospitals. No endorsement is implied.
+These silent edits show community healthcare, first-aid training, ambulance teams and street life in Mogadishu, Somalia. The recordings are illustrative and do not identify anyone as a patient or employee of a DaryeelHub hospital. No affiliation or endorsement is implied.
 
-Each silent film contains four three-second shots. The start times below refer to the source videos.
+## Sources
 
-## hub
+- [First aid and ambulance services, 2018](https://www.voanews.com/a/4230825.html), Voice of America, Faith Lapidus.
+- [Community outreach and clinic care, 2020](https://www.voanews.com/a/episode_somalia-covid-fears-prevent-maternal-healthcare-child-vaccines-4412411/6112169.html), Voice of America, Mohamed Sheikh Nor.
+- [Mogadishu traffic, 2023](https://www.voanews.com/a/mogadishu-authorities-regulate-rickshaws-to-ease-traffic-congestion-/7107424.html), Voice of America, Abdiaziz Barrow, camera by Abdulkadir Zubeir.
 
-- [Pexels 6130028](https://www.pexels.com/video/nurse-checking-the-patient-6130028/) from 2.6s
-- [Pexels 6520286](https://www.pexels.com/video/paramedics-pulling-out-a-stretcher-6520286/) from 4s
-- [Pexels 4120950](https://www.pexels.com/video/a-man-in-the-laboratory-looking-through-a-microscope-4120950/) from 3s
-- [Pexels 6130116](https://www.pexels.com/video/doctor-talking-with-a-patient-and-her-companion-6130116/) from 1s
+See the [source copyright statement](https://learningenglish.voanews.com/p/6021.html). Only original VOA material falls under its public domain statement. Third-party material is excluded.
 
-## mhc
+## Edit list
 
-- [Pexels 6130120](https://www.pexels.com/video/nurse-measuring-patient-s-blood-pressure-6130120/) from 3s
-- [Pexels 3940427](https://www.pexels.com/video/emergency-medicine-paramedic-emergency-lights-3940427/) from 1s
-- [Pexels 4121320](https://www.pexels.com/video/lab-laboratory-medical-medicine-4121320/) from 5s
-- [Pexels 6130037](https://www.pexels.com/video/nurse-talking-the-patient-6130037/) from 8s
+Four three-second excerpts per film. Times are in seconds from the original report. Audio was removed. Clips were trimmed, retimed, color adjusted, faded and compressed for web playback.
 
-## erdogan
-
-- [Pexels 6130110](https://www.pexels.com/video/doctor-updating-the-patient-s-condition-6130110/) from 6s
-- [Pexels 6520288](https://www.pexels.com/video/paramedics-pulling-out-a-stretcher-6520288/) from 3s
-- [Pexels 4121129](https://www.pexels.com/video/lab-laboratory-medical-medicine-4121129/) from 4s
-- [Pexels 6130028](https://www.pexels.com/video/nurse-checking-the-patient-6130028/) from 8s
-
-## banadir
-
-- [Pexels 6130037](https://www.pexels.com/video/nurse-talking-the-patient-6130037/) from 2s
-- [Pexels 6130116](https://www.pexels.com/video/doctor-talking-with-a-patient-and-her-companion-6130116/) from 4.6s
-- [Pexels 6520286](https://www.pexels.com/video/paramedics-pulling-out-a-stretcher-6520286/) from 8s
-- [Pexels 6130120](https://www.pexels.com/video/nurse-measuring-patient-s-blood-pressure-6130120/) from 11s
-
-## madina
-
-- [Pexels 6520288](https://www.pexels.com/video/paramedics-pulling-out-a-stretcher-6520288/) from 1s
-- [Pexels 8944324](https://www.pexels.com/video/paramedics-helping-a-person-on-a-stretcher-8944324/) from 3s
-- [Pexels 3940427](https://www.pexels.com/video/emergency-medicine-paramedic-emergency-lights-3940427/) from 5s
-- [Pexels 6130028](https://www.pexels.com/video/nurse-checking-the-patient-6130028/) from 11s
-
-## shaafi
-
-- [Pexels 4121320](https://www.pexels.com/video/lab-laboratory-medical-medicine-4121320/) from 2s
-- [Pexels 6130110](https://www.pexels.com/video/doctor-updating-the-patient-s-condition-6130110/) from 11s
-- [Pexels 6520286](https://www.pexels.com/video/paramedics-pulling-out-a-stretcher-6520286/) from 2s
-- [Pexels 6130120](https://www.pexels.com/video/nurse-measuring-patient-s-blood-pressure-6130120/) from 6s
+- **hub** — city (2023, 1.1s), clinic (2020, 110.3s), rescue (2018, 45.6s), drive (2018, 117.7s)
+- **mhc** — clinic (2020, 110.3s), care (2018, 73.55s), street (2023, 10.1s), vans (2018, 63.4s)
+- **erdogan** — training (2018, 5.6s), crew (2018, 49.5s), drive (2018, 117.7s), staff (2020, 113.4s)
+- **banadir** — nurse (2020, 102.5s), clinic (2020, 110.3s), vans (2018, 63.4s), city (2023, 1.1s)
+- **madina** — drive (2018, 117.7s), rescue (2018, 45.6s), care (2018, 73.55s), road (2018, 122.25s)
+- **shaafi** — outreach (2020, 66.6s), street (2023, 10.1s), crew (2018, 49.5s), clinic (2020, 110.3s)

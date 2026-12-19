@@ -53,3 +53,7 @@ dialog.film-window:not([open]){display:none}
   .gate-art .care-film .care-credit{top:18px;bottom:auto;right:65px}
 }
 @media print{.care-film{display:none!important}}
+
+.care-film a.care-credit{color:white;text-decoration:none;left:18px;right:auto;bottom:14px}
+.care-film a.care-credit:hover{text-decoration:underline}
+@media(max-width:760px){.gate-art .care-film a.care-credit{left:auto;right:65px;top:16px;bottom:auto}.care-film a.care-credit{left:12px;right:auto}}

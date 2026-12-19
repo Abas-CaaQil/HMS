@@ -5,7 +5,7 @@ const key=branded.includes(path)?new URLSearchParams(location.search).get("tenan
 const titles=new Map([["hub","DaryeelHub"],["mhc","Mogadishu Health Cluster"],["erdogan","Erdoğan Hospital"],["shaafi","Shaafi Hospital"],["madina","Madina Hospital"],["banadir","Banadir Hospital"]]);
 const id=titles.has(key)?key:"hub",name=titles.get(id);
 const somali=document.documentElement.lang==="so";
-const source="images/intro-"+id+".mp4?v=40";
+const source="images/intro-"+id+".mp4?v=41";
 const stage=document.querySelector(".showcase,.hub-cover,.gate-art,.portal main");
 if(stage){
   const frame=document.createElement("div");
@@ -23,9 +23,12 @@ if(stage){
   const toggle=document.createElement("button");
   toggle.type="button";
   toggle.className="care-toggle";
-  const mark=document.createElement("span");
+  const mark=document.createElement("a");
+  mark.href="https://github.com/Abas-CaaQil/HMS/blob/main/docs/footage.md";
+  mark.target="_blank";
+  mark.rel="noreferrer noopener";
   mark.className="care-credit";
-  mark.textContent=somali?"Muuqaal tusaale ah":"Stock footage";
+  mark.textContent=somali?"Muqdisho · Muuqaal hore · VOA":"Mogadishu · Archive · VOA";
   frame.append(video,mark,toggle);
   stage.prepend(frame);
   const label=()=>{
@@ -72,7 +75,7 @@ const dialog=document.createElement("dialog");
 dialog.className="film-window noprint";
 dialog.setAttribute("aria-label",name);
 dialog.innerHTML='<div class="film-title"><strong translate="no"></strong><button type="button">×</button></div><video playsinline controls muted preload="none"></video><p hidden></p>';
-dialog.querySelector("strong").textContent=name+(somali?" · Muuqaal tusaale ah":" · Stock footage");
+dialog.querySelector("strong").textContent=name+(somali?" · Muqdisho · Muuqaal hore · VOA":" · Mogadishu · Archive · VOA");
 const close=dialog.querySelector("button"),video=dialog.querySelector("video"),error=dialog.querySelector("p");
 close.setAttribute("aria-label",somali?"Xir":"Close video");
 document.body.append(dialog);
