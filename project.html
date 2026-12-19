@@ -63,7 +63,7 @@ section .jump-link:hover,section .jump-link:focus-visible{background:#64e7c418;o
 const names=['Abas CaaQil','Huria Adifitah','Ikram Omar','Kawther Dayib','Maryama Abdiaziz','Mohamed Ahmed','Mohamed Jaliil','Yasmin Mohamud']
 const plan=[['1. Agree on goals',1,1,'Scope and user list'],['2. Design screens and data',1,2,'Screens and data model'],['3. Build staff access',2,3,'Staff access and search'],['4. Connect visits and billing',3,4,'Visit and receipt'],['5. Test and fix problems',4,5,'Test log and fixes'],['6. Present and hand over',6,6,'Demo, slides and report']]
 const costs=[['Equipment rental','2 laptops × $150','$300'],['Internet','6 months × $25','$150'],['Hosting and storage','6 months × $25','$150'],['Power backup','1 unit × $120','$120'],['Training and printing','4 sessions × $30','$120'],['Reserve for problems','Use only if needed','$160']]
-const titlesSO=["DaryeelHub","Kooxda E5","Toddobada qaybood","Dhibaatada jirta","Ujeeddooyinka mashruuca","Xadka mashruuca","Tallaabooyinka booqashada","Xiriirka xogta","Kala qaybinta shaqada","Natiijada hawl kasta","Qalabka loo baahan yahay","Barnaamijyada loo baahan yahay","Miisaaniyadda","Jadwalka lixda bilood","La socodka shaqada","Qiimeynta khataraha","Yaraynta khataraha","Waxyaabaha la gudbinayo","Diiwaanka bukaanka","Ballanta bukaanka","Qolka dhakhtarka","Hubinta lacagta","Natiijooyinka tijaabada","Qiimeynta ugu dambaysa"]
+const titlesSO=["DaryeelHub","Kooxda E5","Toddobada qaybood","Ujeeddooyinka mashruuca","Sida loo cabbiro guusha","Xadka mashruuca","Tallaabooyinka booqashada","Xiriirka xogta","Kala qaybinta shaqada","Natiijada hawl kasta","Qalabka iyo barnaamijyada loo baahan yahay","Barnaamijyada loo baahan yahay","Miisaaniyadda","Jadwalka lixda bilood","La socodka shaqada","Khataraha mashruuca iyo yarayntooda","Yaraynta khataraha","Waxyaabaha la gudbinayo iyo qiimeynta","Diiwaanka bukaanka","Ballanta bukaanka","Qolka dhakhtarka","Hubinta lacagta","Natiijooyinka tijaabada","Qiimeynta ugu dambaysa"]
 const somali=[
  "Assalaamu calaykum. Waxaan nahay kooxda E5 ee Jaamacadda Muqdisho. Waxaan soo bandhigaynaa mashruuca DaryeelHub, oo ah nidaam lagu maamulo hawlaha isbitaalka.\n\nWaxaan sharxaynaa sida loo qorsheeyey shaqada lixda bilood, waxa aan dhisnay iyo habka aan u qiimeynayno natiijada. Waxaan adeegsanaynaa xog tusaale ah oo keliya.",
  "Kuwani waa magacyada siddeedda xubnood ee kooxda E5. Magacyadu waxay u kala horreeyaan sida xarfaha alifbeetada, annagoo ka bilownay magaca koowaad ee xubin kasta.\n\nWaxaan u doorannay mashruucan si aan ugu muujinno sida qorshaynta mashruuca iyo dhisidda nidaam shaqaynaya ay isugu xiran yihiin.",
@@ -117,7 +117,16 @@ function ic(n,x,y,size,c=sky){const el=node(x,y,size,size,'color:'+c);el.innerHT
 function path(d,c,width=3,dash=''){node(0,0,1280,720).innerHTML='<svg viewBox="0 0 1280 720"><path d="'+d+'" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="'+dash+'" stroke="'+c+'" stroke-width="'+width+'"/></svg>'}
 function logo(x=1030,y=28,w=192){photo('mu-logo.png',x,y,w,w*317/1283,'center',0,'Mogadishu University')}
 function tag(x,y,k,c=dark?cyan:sky){line(x,y+10,34,c,3);label(x+48,y,735,k,c)}
-const chapterNames=['Project objectives','Project scope','Work breakdown structure','Hardware and software','Six-month Gantt chart','Risks and mitigation','Deliverables and evaluation']
+const chapterNames=["Project Objectives","Project Scope","Work Breakdown Structure (WBS)","Hardware and Software Requirements","Six-Month Gantt Chart","Project Risks and Mitigation Plans","Final Project Deliverables and Evaluation"]
+const talkingPoints=[
+ 'Reduce duplicate records, track each appointment and calculate patient balances correctly.',
+ 'The class demonstration covers one hospital, from booking an appointment to issuing a receipt.',
+ 'We divided DaryeelHub into six work packages, each with a result the team can check.',
+ 'We use two laptops and a phone to test DaryeelHub with a shared Firebase database.',
+ 'We plan to start building in month two, test from month four and present in month six.',
+ 'We ranked six risks by how likely they are and how much harm they could cause.',
+ 'We will show the working system, submit the report and check one visit against our objectives.'
+]
 const chapterStart=[4,6,9,11,14,16,18]
 const chapter=()=>chapterStart.filter(n=>n<=slides.length).length
 function serif(x,y,w,size,v,c=dark?white:ink,align='left'){
@@ -130,10 +139,12 @@ function start(title,tone=false,standard=true){
  if(!standard)return
  const ch=chapter()
  box(58,34,38,30,dark?cyan:ink,4);text(59,38,36,16,pad(ch),dark?ink:white,1,'center')
- label(110,38,840,chapterNames[ch-1].toUpperCase())
- if(dark){text(899,38,317,17,'DARYEELHUB     /     GROUP E5',frost,1,'right')}
+ const opening=slides.length===chapterStart[ch-1]
+ label(110,38,785,opening?'DARYEELHUB     /     ICT PROJECT MANAGEMENT':chapterNames[ch-1].toUpperCase())
+ if(dark){text(899,38,317,17,'MOGADISHU UNIVERSITY    /    E5',frost,1,'right')}
  else logo(1022,23,196)
- serif(54,86,1182,48,title)
+ serif(54,opening?71:86,1167,opening?43:46,title)
+ if(opening)text(58,128,1164,21,talkingPoints[ch-1],dark?frost:sub)
 }
 function linkTo(x,y,w,h,target,label){
  const b=node(x,y,w,h,'','button');b.className='jump-link';b.dataset.to=target
@@ -201,17 +212,17 @@ names.forEach((n,i)=>{
 })
 line(522,645,675,rule)
 
-start('Project contents',true,false)
+start('Project Contents',true,false)
 grid(0,0,468,640)
 line(58,68,29,cyan,3);label(100,59,335,'PROJECT CONTENTS')
 serif(55,149,439,60,'From project\ngoals to the\nfinal demo')
 text(59,428,416,23,'Select a section to open it.\nUse Contents to return here.',frost)
 pulse(62,569,335,cyan)
-;['Project objectives','Project scope','Work Breakdown Structure (WBS)','Hardware and software requirements','Six-month Gantt chart','Project risks and mitigation plans','Final deliverables and evaluation'].forEach((h,i)=>{
+;chapterNames.forEach((h,i)=>{
  let y=48+i*82
  line(495,y,718,'#ffffff40')
  text(495,y+24,57,22,pad(i+1),cyan,1)
- text(552,y+21,537,26,h,white,1)
+ text(552,y+23,537,23,h,white,1)
  text(1098,y+24,62,21,pad(chapterStart[i]),frost,0,'right')
  ic('arrow-up-right',1180,y+24,24,honey)
  linkTo(484,y+4,741,74,chapterStart[i],h)
@@ -221,7 +232,7 @@ text(59,675,746,17,'Mogadishu University     /     Group E5',frost,1)
 text(1040,668,175,22,'03  /  24',cyan,1,'right')
 
 // 01
-start('Why does Amal need one patient record?')
+start(chapterNames[0])
 photo('library-1.webp',705,180,510,418,'26% center',10)
 text(60,189,607,27,'Amal returns to the hospital. Reception\ncannot find her paper file.',ink,1)
 line(60,300,567,rule)
@@ -231,7 +242,7 @@ label(85,474,515,'OUR OBJECTIVE',sea)
 text(85,508,587,26,'Keep registration, care and payment\nconnected under one patient ID.',ink,1)
 foot()
 
-start('How will we know it works?',true)
+start('Success Measures for Registration, Visits and Billing',true)
 grid(58,175,357,422)
 dot(240,371,154,'#11435a')
 arc(240,371,170,'#71e4ce88',2)
@@ -248,7 +259,7 @@ text(91,404,296,20,'Amal Yusuf',cyan,1,'center')
 foot()
 
 // 02
-start('What the class project covers')
+start(chapterNames[1])
 label(60,185,490,'IN SCOPE',sea)
 label(690,185,484,'OUTSIDE THIS PROJECT',sub)
 ;[['One hospital workspace','Public hospital launch'],['Staff sign-in and role permissions','Real staff accounts or credentials'],['Sample visits and patient records','Real patient information'],['Bills, receipts and daily reports','Real transfers or insurance claims']].forEach(([left,right],i)=>{
@@ -261,7 +272,7 @@ box(59,554,1155,66,'#dcefea',8)
 text(80,573,1110,22,'The platform can host several hospitals. We demonstrate one with invented data.',ink,1,'center')
 foot()
 
-start('Who handles each step of a visit?')
+start('Patient Visit Workflow and Staff Roles')
 const stops=[['calendar-days','Booking','Amal picks\na free time.'],['clipboard-check','Check-in','Reception adds\nher to the queue.'],['heart-pulse','Vital signs','The care team\nenters readings.'],['stethoscope','Consultation','The doctor\nsaves a note.'],['receipt','Payment','The cashier\nissues a receipt.']]
 line(166,282,934,'#9bbebc',3)
 stops.forEach(([n,h,v],i)=>{
@@ -275,7 +286,7 @@ line(59,537,1161)
 text(58,565,1170,22,'Hospital admins manage staff permissions. Patients see records only after an identity check.',ink,1,'center')
 foot()
 
-start('How the records fit together')
+start('Hospital Database Design (ERD)')
 function entity(x,y,n,h,f,focus=false){
  box(x,y,302,142,focus?ink:white,14,shadow)
  ic(n,x+20,y+21,27,focus?cyan:sky);text(x+61,y+17,239,24,h,focus?white:ink,1)
@@ -297,7 +308,7 @@ text(58,584,1178,22,'One patient can have many visits. The patient ID connects t
 foot()
 
 // 03
-start('Work Breakdown Structure (WBS)',true)
+start(chapterNames[2],true)
 grid(0,166,1280,451)
 box(448,171,384,65,'#f6fbfb',10)
 text(450,187,380,25,'DaryeelHub project',ink,1,'center')
@@ -311,7 +322,7 @@ path('M640 236V265H234V302 M640 265V302 M640 265H1046V302',cyan,2)
 })
 foot()
 
-start('What each work package produces')
+start('Work Packages and Expected Results')
 label(58,174,405,'WORK PACKAGE');label(445,174,398,'OUTPUT');label(843,174,379,'HOW WE CHECK IT')
 const checks=[['Agree on goals','Scope and user list','Confirm who needs access.'],['Design screens and data','Screens and data model','Trace one patient ID.'],['Build staff access','Login and registration','Try two different staff roles.'],['Connect visits and billing','Visit and receipt','Recalculate the balance.'],['Test and fix','Issue and test log','Repeat a failed test.'],['Present and hand over','Demo, report and slides','Compare results with goals.']]
 checks.forEach(([w,o,c],i)=>{
@@ -322,7 +333,7 @@ checks.forEach(([w,o,c],i)=>{
 foot()
 
 // 04
-start('Equipment for the demonstration')
+start(chapterNames[3])
 photo('library-2.webp',59,174,491,436,'65% center',11)
 ;[['02','Laptops','Rent two so staff can test separate roles.'],['01','Phone','Borrow a phone to check small screens.'],['01','Wi-Fi router','Borrow a router for internet access.'],['01','Backup power unit','Keep the devices running during outages.']].forEach(([num,h,d],i)=>{
  const y=182+i*107
@@ -333,7 +344,7 @@ photo('library-2.webp',59,174,491,436,'65% center',11)
 })
 foot()
 
-start('How the software works',true)
+start('Software Architecture and Data Access',true)
 const stack=[['monitor','Browser','HTML, CSS and JavaScript','Staff use the screens to search,\nbook visits and collect payments.'],['key-round','Sign-in','Firebase Authentication','The user signs in. The app\nchecks the hospital and role.'],['database','Data','Cloud Firestore','Access rules control who can\nread or change each record.']]
 stack.forEach(([sym,title,tool,d],i)=>{
  const x=57+403*i
@@ -347,7 +358,7 @@ line(59,548,1160,'#ffffff3d')
 text(60,577,1154,22,'The team uses VS Code to edit the website and Git to keep a history of changes.',white)
 foot()
 
-start('Where the $1,000 budget goes')
+start('Project Budget and Cost Estimates')
 ring(88,182,390,'conic-gradient(#07566c 0% 30%,#309989 30% 45%,#4a86cf 45% 60%,#8299bf 60% 72%,#adcfc4 72% 84%,#edb15c 84% 100%)',145,paper)
 serif(88,306,390,70,'$840',ink,'center')
 text(88,403,390,21,'planned costs',sub,0,'center')
@@ -363,7 +374,7 @@ text(58,593,1160,21,'Simulated costs in USD. Compare prices before buying and ke
 foot()
 
 // 05
-start('Six-month Gantt chart')
+start(chapterNames[4])
 label(57,166,316,'WORK PACKAGE')
 for(let j=0;j<6;j++){
  const x=393+j*138;box(x,206,131,337,j%2?'#e9efef':'#e1eaea',4)
@@ -379,7 +390,7 @@ dot(67,590,6,sea)
 text(88,575,1130,22,'Each bar shows planned work. The dot marks its end. Testing begins in month four.',ink,1)
 foot()
 
-start('How the team checks progress')
+start('Weekly Progress and Quality Control')
 list(62,184,642,[['calendar-check','Every week','Compare finished work with the Gantt chart.\nReview spending and agree on any changes.'],['smartphone','An issue we found','The visit table was wider than a phone. Staff\nhad to scroll sideways to find the controls.'],['list-checks','The fix and the retest','We stacked the actions on each visit card\nand checked four roles at eleven widths.']],146)
 box(768,163,414,452,'linear-gradient(145deg,#b4e4d6,#91b4c6)',20)
 box(817,188,314,427,ink,29,shadow)
@@ -388,7 +399,7 @@ box(760,561,436,62,'linear-gradient(0deg,#faf9f4 15%,transparent)')
 foot()
 
 // 06
-start('Which risks need attention first?')
+start(chapterNames[5])
 label(62,169,520,'CLASS ESTIMATES     /     RISK MATRIX')
 const risks=['Wrong patient linked','Staff access too broad','Internet outage','Lost test data','Late delivery','Extra costs']
 const positions=[[1,0],[0,0],[2,1],[0,1],[1,1],[1,2]]
@@ -410,7 +421,7 @@ risks.forEach((r,i)=>{let y=193+63*i;line(715,y,493);text(716,y+16,68,21,'R'+(i+
 text(715,580,520,19,'Priority depends on both chance and impact.',sub)
 foot()
 
-start('How we will reduce each risk',true)
+start('Risk Prevention and Response Plan',true)
 label(58,169,237,'RISK');label(350,169,239,'RESPONSIBILITY');label(616,169,511,'MITIGATION PLAN')
 ;[['Wrong record','Hospital admin','Verify identity before linking the patient ID.'],['Staff permissions','Access lead','Test what each role can view and edit.'],['Internet outage','Demo lead','Keep offline slides and repeat missed tests.'],['Data loss','Data lead','Back up test records and practise restoring them.'],['Delay','Project lead','Review dates weekly and defer optional work.'],['Cost increase','Budget lead','Compare quotes and approve changes first.']].forEach(([r,owner,d],i)=>{
  const y=211+68*i
@@ -423,7 +434,7 @@ label(58,169,237,'RISK');label(350,169,239,'RESPONSIBILITY');label(616,169,511,'
 foot()
 
 // 07
-start('What Group E5 will submit')
+start(chapterNames[6])
 list(60,182,661,[['monitor','Working system','Demonstrate one visit using invented data,\nfrom registration to a payment receipt.'],['file-text','Project report','Include the scope, WBS, schedule, budget,\ndata model, risk plan and test results.'],['presentation','Presentation and demonstration','Show how the system works. Compare the\nresults with our original objectives.']],151)
 box(718,169,502,446,'linear-gradient(125deg,#d9e9e3,#c3d7df)',16)
 box(893,192,268,367,ink,6,shadow)
@@ -436,7 +447,7 @@ photo('mhc-entrance.webp',864,404,268,118,'center',0)
 text(889,538,220,16,'GROUP E5',sea,1)
 foot()
 
-start('Can we find the right patient?')
+start('Patient Registration and Record Updates')
 appShot('patient',65,192,607,328,'Record for fictional patient Amal Yusuf, A100')
 label(746,198,440,'DEMO 01     /     REGISTRATION')
 serif(741,245,440,84,'A100',sea)
@@ -446,7 +457,7 @@ ic('circle-check',60,582,28,sea)
 text(104,579,1104,23,'Success means the updated number appears under A100 with no duplicate file.',ink,1)
 foot()
 
-start('Can we follow the same appointment?')
+start('Appointment Booking and Check-In')
 appShot('appt',66,184,1144,178,'Amal Yusuf has a 9 am appointment under A100','center top')
 ;[['09:00','Book the visit','Choose a free time for A100.'],['No. 1','Check in','Confirm Amal’s queue number.'],['A100','Open the consultation','Check the visit time before writing.']].forEach(([v,h,d],i)=>{
  const x=60+i*398
@@ -456,7 +467,7 @@ appShot('appt',66,184,1144,178,'Amal Yusuf has a 9 am appointment under A100','c
 })
 foot()
 
-start('What does the doctor see?')
+start('Consultation and Clinical Notes')
 appShot('room',67,184,736,421,'Consultation room for A100 with the 9 am appointment and sample readings','center top')
 label(845,193,379,'DEMO 02     /     CONSULTATION')
 text(845,251,376,24,'The doctor checks A100,\nthe appointment and the\nrecorded vital signs.',ink)
@@ -465,7 +476,7 @@ text(845,422,375,23,'In a staff test account, save\na sample note and reopen the
 text(846,557,380,18,'This training view is read-only.',sea,1)
 foot()
 
-start('Does the payment match the receipt?')
+start('Payments, Receipts and Outstanding Balances')
 appShot('receipt',67,175,582,446,'Sample receipt showing $25 billed, $15 paid and $10 due')
 label(709,197,470,'DEMO 03     /     PAYMENT')
 serif(704,245,516,53,'$25 − $15 = $10')
@@ -476,7 +487,7 @@ text(950,391,226,20,'$10 due',ink,1,'right')
 text(710,460,506,23,'Only $15 belongs in today’s collections.\nCheck the daily report to make sure the\npayment appears exactly once.',sub)
 foot()
 
-start('What passed and what still needs a test?')
+start('System Test Results and Pending Checks')
 text(58,177,653,22,'Automated checks that passed',sub,1)
 ;['Staff duties and shortcuts','Available times and cancellations','Queue status changes','Payment dates and amounts in cents','Sample records for five hospitals'].forEach((v,i)=>{
  const y=229+i*73;line(58,y,620);ic('circle-check',62,y+21,29,sea);text(111,y+20,565,22,v,ink)
@@ -488,11 +499,11 @@ text(761,359,423,22,'In a supervised test, verify the email.\nConfirm that no fi
 text(761,541,415,19,'STATUS     /     PENDING', '#754810',1)
 foot()
 
-start('Final evaluation',true,false)
+start('Final Evaluation and Next Steps',true,false)
 photo('library-4.webp',0,0,1280,720,'40% center')
 box(0,0,1280,720,'linear-gradient(90deg,transparent 4%,#031b3044 28%,#031b30f2 51%,#031b30 78%)')
-tag(621,64,'07     /     FINAL EVALUATION',cyan)
-serif(619,135,648,54,'One visit, from A100\nto the final receipt.')
+tag(621,64,'07     /     DARYEELHUB',cyan)
+serif(619,135,648,54,'Final Evaluation\nand Next Steps')
 text(624,323,616,23,'The sample screens show the same patient,\na 9 am visit and a $10 balance. The live demo\nshould reproduce all three results.',white)
 line(624,462,547,'#ffffff55')
 text(624,497,585,22,'Next, complete the portal test and record\nany corrections before handover.',frost)
