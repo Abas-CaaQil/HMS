@@ -1,0 +1,149 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DaryeelHub | Group 5 project presentation</title>
+<style>*{box-sizing:border-box}body{margin:0;font:16px Arial,sans-serif;background:#081a30;color:white}main{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:15px;padding:14px}header,nav,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;width:min(100%,1280px)}header a:first-child{margin-right:auto;font-weight:bold;color:#8ff1d4}a,button{font:inherit;color:white;text-decoration:none;padding:10px;border:none;border-radius:8px;background:#193653;cursor:pointer}button:disabled{opacity:.5}a:hover,button:hover{background:#1556ad}#next{background:#006c69}#frame{position:relative;overflow:hidden}section{width:1280px;height:720px;transform-origin:top left;position:absolute;overflow:hidden}section>*{position:absolute;white-space:pre-line;line-height:1.2}footer{font-size:13px;color:#bed4e5}main:fullscreen{background:#081a30;padding:0;gap:0}main:fullscreen header,main:fullscreen footer{display:none}main:fullscreen nav{position:absolute;bottom:0;opacity:0;z-index:1}main:fullscreen nav:hover,main:fullscreen nav:focus-within{opacity:1}@media(max-width:600px){header a:first-child{width:100%;text-align:center}a,button{font-size:14px}main{padding:6px}}@media print{body,main,#frame,section{display:block!important;position:static;padding:0;transform:none!important;width:1280px!important;height:auto!important}section{position:relative;height:720px!important;break-after:page}header,footer,nav{display:none}*{print-color-adjust:exact}@page{size:1280px 720px;margin:0}}</style>
+<main><header><a href="index.html">← DaryeelHub</a><a href="docs/DaryeelHub.pptx" download>Download PowerPoint</a><a href="docs/Project-report.pdf">Project report (PDF)</a></header><div id="frame"></div><nav><button id="prev">Previous</button><span aria-live="polite" id="count"></span><button id="next">Next</button><button id="expand">Full screen</button></nav><footer>© 2027 DaryeelHub. All rights reserved.</footer></main>
+<script id="source">
+const navy='#102745',teal='#006c69',blue='#1556ad',white='#ffffff',mint='#8ff1d4',ink='#344e67',light='#edf4fa',pale='#d9f6ed',gold='#ffda84'
+const slides=[]
+let a
+function box(x,y,w,h,c){a.push({x,y,w,h,c})}
+function txt(v,x,y,w,size,b=false,c=navy){a.push({v,x,y,w,size,b,c})}
+function pic(src,x,y,w,h){a.push({src:'images/'+src,x,y,w,h})}
+function start(tag,title,note){
+ a=[];slides.push({a,title,note})
+ box(0,0,1280,720,'#f5f9fc')
+ txt(tag.toUpperCase(),60,44,900,18,true,teal)
+ txt(title,58,82,1180,46,true)
+ box(60,652,1160,2,'#d9e4ed')
+ txt('DaryeelHub    /    Group 5',60,674,600,17,true,ink)
+ txt(String(slides.length).padStart(2,'0'),1185,672,60,20,true,teal)
+}
+function band(v){box(60,550,1160,78,navy);txt(v,84,574,1110,23,true,white)}
+function cards(rows){
+ rows.forEach(([h,d],i)=>{
+ let x=60+i*394
+ box(x,178,372,338,white);box(x,178,372,6,[teal,blue,'#db9d30'][i])
+ txt('0'+(i+1),x+24,209,300,21,true,teal)
+ txt(h,x+24,261,335,28,true)
+ txt(d,x+24,321,322,24,false,ink)
+ })
+}
+function table(headers,rows,widths,y=166,r=60,size=22){
+ ;[headers,...rows].forEach((row,i)=>{
+ let x=60;box(x,y,1160,r-2,i?i%2?white:light:navy)
+ row.forEach((v,j)=>{txt(v,x+15,y+(r-size*1.2)/2-1,widths[j]-20,size,!i||!j,i?j?ink:teal:white);x+=widths[j]})
+ y+=r
+ })
+}
+const names=['Abas CaaQil','Maryama Abdiaziz','Mohamed Ahmed','Mohamed Jaliil','Ikram Omar','Kawther Dayib','Huria Adifitah','Yasmin Mohamud']
+const duties=['Explain the problem, goals and project scope.','Show the work plan and six-month chart.','Explain the budget, equipment and risks.','Show the database and staff access rules.','Register a patient and book a visit.','Show the queue, vital signs and doctor’s notes.','Record a payment and show the receipt.','Explain the portal check, test results and next steps.']
+const team=names.map((n,i)=>[String(i+1).padStart(2,'0'),n,duties[i]])
+const plan=[['1. Agree on goals',1,1,'Scope and user list'],['2. Design screens and data',1,2,'Screens and data model'],['3. Build login and registration',2,3,'Staff access and search'],['4. Connect visits and billing',3,4,'Visit and receipt'],['5. Test and fix problems',4,5,'Test log and fixes'],['6. Present and hand over',6,6,'Demo, slides and report']]
+const costs=[['Equipment rental','2 laptops × $150','$300'],['Internet','6 months × $25','$150'],['Hosting and storage','6 months × $25','$150'],['Power backup','1 unit × $120','$120'],['Training and printing','4 sessions × $30','$120'],['Reserve for problems','Use only if needed','$160']]
+const risks=[['Wrong patient linked','Hospital admin','Check identity and the patient ID before linking.'],['Account misuse','Access lead','Limit each role and test what it can open.'],['Internet failure','Demo lead','Keep an offline slide deck and test Wi-Fi early.'],['Lost test data','Data lead','Back up sample data and practise a restore.'],['Late delivery','Project lead','Review tasks weekly and delay extra features.'],['Extra costs','Budget lead','Check prices before buying and log spending.']]
+const tests=[['Staff permissions','Check duties and dashboard shortcuts.','Passed'],['Visit booking','Check available times and cancellations.','Passed'],['Patient queue','Check the allowed changes in visit status.','Passed'],['Money','Check payment dates and whole cents.','Passed'],['Hospital examples','Check sample records for five hospitals.','Passed'],['Patient portal','Verify a new email and link a test patient in person.','Live check due']]
+start('','DaryeelHub','Introduce Group 5. Ask how a cashier can find the correct bill when a patient leaves the doctor’s room.')
+a.length=0;box(0,0,1280,720,navy)
+pic('dashboard-team.webp',0,0,1280,427)
+box(60,463,64,6,mint)
+txt('DaryeelHub',55,484,640,76,true,white)
+txt('Hospital Management Information System',60,586,1010,37,true,white)
+txt('ICT PROJECT MANAGEMENT     /     GROUP 5     /     MOGADISHU, SOMALIA',62,663,1130,19,true,mint)
+start('01   /   Initiation','Why does a hospital need one system?','This is a class scenario. Explain what could happen if two workers use different copies of the same patient file.')
+cards([['At reception','A patient returns for a visit. Staff search paper files and may create a second record.'],['In the clinic','The doctor needs earlier notes. A missing file can slow down the visit.'],['At the cashier','The bill and the payment are in separate sheets. It is hard to check what the patient still owes.']])
+band('Our goal is to keep each hospital’s records together from booking to payment.')
+start('02   /   Objectives','What will a successful demo show?','Use one invented patient for all three goals. Show the same patient ID throughout the visit.')
+cards([['Find one record','Register one sample patient. Search by ID, update the phone number and find the same record again.'],['Follow one visit','Book a time, check the patient in and follow the queue through the doctor’s consultation.'],['Check one bill','Enter a $25 bill and a $15 payment. Look for a $10 balance and check the receipt and report.']])
+band('Access goal   /   A patient account must show no records until the hospital links it.')
+start('03   /   Scope and stakeholders','Who uses DaryeelHub?','Explain that a platform owner manages hospitals. Hospital teams handle patient care within their own hospital.')
+table(['User','Work in the project'],[['Platform owner','Set up hospitals and control access to the platform.'],['Hospital admin','Manage the hospital team and confirm patient identity.'],['Patient','Choose a hospital, book a visit and open linked records.'],['Staff','Register patients, check arrivals and manage the queue.'],['Doctor','Review patient history and record the consultation and prescription.'],['Cashier','Record payments and check balances and receipts.']],[290,870],156,54)
+band('Outside the class demo   /   Real patient data, real money transfers and a live hospital launch.')
+start('04   /   Execution','How a patient moves through the hospital','Follow the numbered steps. Explain who takes over at each step and where a delay can happen.')
+;[['Booking','Patient'],['Check-in','Staff'],['Vital signs','Care team'],['Consultation','Doctor'],['Prescription','Doctor'],['Payment','Cashier'],['Completed','Visit closed']].forEach(([h,d],i)=>{
+ let x=60+i*167
+ box(x,196,155,190,i%2?navy:teal);txt('0'+(i+1),x+12,219,130,22,true,mint);txt(h,x+10,274,142,20,true,white);txt(d,x+10,322,141,19,false,white)
+})
+txt('One patient ID connects the visit.',60,434,1140,32,true)
+txt('The queue shows who is waiting. The bill shows what has been paid.',60,484,1150,25,false,ink)
+band('At the end, staff can review visits and collections in the reports.')
+start('05   /   Patient portal','Why are my records still hidden?','Email verification confirms control of the mailbox. The identity check confirms which person owns the hospital record. Never ask for a password.')
+cards([['Verify the email','Create an account at the right hospital. Open the link in the verification email. Then sign in again.'],['Visit the hospital','Show your verified email and Portal account ID to the hospital admin. Register at reception if you have no record yet.'],['Link the record','The admin checks your identity, opens Hospital network → Link patient and selects your record. Sign in again.']])
+band('The Portal account ID identifies the login. The patient ID identifies the hospital record.')
+start('06   /   Planning','Work breakdown structure (WBS)','Each work package ends with a result the group can check. Keep these six packages in one plan.')
+table(['Work package','Main tasks','Result'],plan.map(([p,,,r],i)=>[p,['Ask users what they need.','Draw pages and data links.','Add roles and input checks.','Join queue, notes and bills.','Run sample cases and retest.','Practise and submit the work.'][i],r]),[395,395,370],166,64,22)
+start('07   /   Time management','Six-month Gantt chart','The coloured bars show planned work. Start testing as features become ready. Month six is for the final demonstration and submission.')
+txt('Proposed schedule   /   Each coloured block shows one month of work.',60,153,1160,23,false,ink)
+;['Work package','M1','M2','M3','M4','M5','M6'].forEach((v,i)=>txt(v,i?477+(i-1)*128:60,217,300,21,true,teal))
+plan.forEach(([v,l,r],i)=>{
+ let y=261+i*55;txt(v,60,y+9,382,22,true)
+ for(let j=1;j<=6;j++)box(455+(j-1)*128,y,122,43,j>=l&&j<=r?i%2?blue:teal:'#dfe9f2')
+})
+txt('Weekly check   /   Review finished work, open problems and the next deadline.',60,608,1160,21,true,ink)
+start('08   /   Resources and purchasing','What tools do we need?','Use existing devices first. Compare prices before renting laptops. Only use invented records on the test system.')
+cards([['Hardware','Two laptops for building and testing, a phone for small screens, a Wi-Fi router and backup power.'],['Software','A browser, VS Code and Git. HTML, CSS and JavaScript build the pages. Firebase handles sign-in and data.'],['Purchasing','Borrow the phone and router. Compare laptop rental prices. Ask the project lead before spending and keep receipts.']])
+band('Quality check   /   Try simple forms, missing details, wrong roles and a small phone screen.')
+start('09   /   Cost management','Simulated project budget','No money was spent for this estimate. The group provides its time. The reserve is for unexpected costs.')
+table(['Item','Calculation','Cost in USD'],costs.concat([['Total','Six months','$1,000']]),[460,460,240],155,54,22)
+txt('Student time is unpaid. The project lead checks spending against this plan each week.',60,610,1160,21,false,ink)
+start('10   /   People and communication','Group 5 presentation plan','These are suggested speaking parts. Each member should explain the work they actually did and show one result.')
+table(['No.','Member','Suggested speaking part'],team,[95,314,751],155,50,21)
+txt('Each member should also describe their own work and show one example.',60,620,1160,21,true,teal)
+start('11   /   Design','Data relationships inside one hospital','This simplified entity relationship diagram shows logical links, not physical table names. A visit links the patient and doctor. The login link is created only after an identity check.')
+txt('ERD   /   Read each line from left to right. One patient or doctor can have many visits.',60,155,1170,22,false,ink)
+function entity(x,y,h,d){box(x,y,290,119,navy);txt(h,x+18,y+17,261,25,true,white);txt(d,x+18,y+64,261,18,false,mint)}
+function link(x,y,w,v){box(x,y,w,4,teal);txt(v,x+9,y-31,w-9,17,true,teal)}
+entity(60,232,'Patient','Patient ID, name, phone')
+entity(60,406,'Doctor','Doctor ID, specialty')
+entity(495,319,'Appointment','Visit ID, patient ID, doctor ID')
+entity(930,232,'Medical record','Patient ID, visit notes')
+entity(930,406,'Bill','Patient ID, total, payments')
+box(421,290,4,176,teal);link(350,290,73,'1');link(350,464,73,'1');link(422,377,73,'Many')
+box(856,290,4,176,teal);link(785,377,73,'Visit');link(858,290,72,'Notes');link(858,464,72,'Bill')
+band('Portal link   /   A hospital admin connects a verified account ID to the correct patient ID.')
+start('12   /   Risk management','What could go wrong?','The owner of each risk watches for warning signs and brings problems to the weekly meeting.')
+table(['Risk','Owner','How to reduce the risk'],risks,[290,218,652],170,64,21)
+start('13   /   Monitoring and control','How do we keep the project on track?','Use one shared work list. Record changes and tell the teacher about delays. Ask the group to approve changes to the plan.')
+cards([['Every week','Compare finished tasks with the Gantt chart. Review spending and agree on the next deadline.'],['When a test fails','Write down the problem, its owner and a due date. Fix it, repeat the test and record the result.'],['When plans change','Explain how a change affects time and cost. Agree on the change and share the new plan with the teacher.']])
+band('Example issue   /   Visit Flow was too wide on phones. The layout was fixed and checked again.')
+start('14   /   Quality checks','What did we test?','Passed means the listed code checks ran successfully. A complete patient sign-up and an in-person check with the hospital still need a separate demonstration.')
+table(['Area','Test','Result'],tests,[254,695,211],163,60,21)
+band('These checks cover parts of the system. A real hospital would need a full review before use.')
+start('15   /   Live demonstration','Follow one sample patient','Use an isolated test workspace. Use invented records only. Show the receipt and the remaining balance. Avoid opening a real patient list in class.')
+table(['Step','Action','Expected result'],[['1   Register','Create Amal Yusuf, a made-up patient.','A patient ID appears.'],['2   Book','Choose a doctor and a free time.','The appointment appears.'],['3   Check in','Add Amal to the queue.','Staff see a waiting visit.'],['4   Consult','Open the visit and add a test note.','The note stays with Amal.'],['5   Pay','Record $15 against a $25 bill.','The balance is $10.'],['6   Review','Show the receipt and report.','The payment is $15.']],[220,525,415],153,55,22)
+band('Use a test workspace only. Keep all real patient information off the projector.')
+start('16   /   Closing','What will Group 5 hand in?','Close by comparing the demonstration with the three goals. Ask for questions and record any changes requested by the teacher.')
+cards([['Working system','Show the hospital website using sample data. Each member explains one part of the work.'],['Project documents','Submit the slides, short report, work plan, budget, data diagram and test results.'],['Evaluation','Check that the same patient ID follows the visit, the balance is correct and access stays private. Log any gaps.']])
+band('Next step   /   Complete the portal check with a test account and review feedback from staff.')
+
+</script>
+<script>
+const $=id=>document.getElementById(id),main=document.querySelector("main"),frame=$("frame")
+for(const slide of slides){
+ const el=document.createElement("section");el.ariaLabel=slide.title;frame.append(el)
+ for(const item of slide.a){
+  const {src,x,y,w,h,c,size,b,v}=item,n=document.createElement(src?'img':'div')
+  Object.assign(n.style,{left:x+'px',top:y+'px',width:w+'px',height:h?h+'px':'auto'})
+  if(src){n.src=src;n.alt=''}else if(v){n.textContent=v;Object.assign(n.style,{fontSize:size+'px',fontWeight:b?'bold':'normal',color:c})}else n.style.background=c
+  el.append(n)
+ }
+}
+let index=0
+function fit(){
+ const full=!!document.fullscreenElement
+ const scale=Math.min((innerWidth-(full?0:innerWidth<=600?12:28))/1280,(full?innerHeight:Math.max(180,innerHeight-(innerWidth<=600?250:195)))/720)
+ frame.style.width=1280*scale+'px';frame.style.height=720*scale+'px'
+ frame.children[index].style.transform='scale('+scale+')'
+}
+function show(i){
+ index=Math.min(slides.length-1,Math.max(0,i))
+ Array.from(frame.children).forEach((s,j)=>s.hidden=j!==index)
+ $('count').textContent=(index+1)+' / '+slides.length;$('prev').disabled=!index;$('next').disabled=index===slides.length-1
+ fit()
+}
+$('next').onclick=()=>show(index+1);$('prev').onclick=()=>show(index-1)
+$('expand').hidden=!document.fullscreenEnabled
+$('expand').onclick=()=>document.fullscreenElement?document.exitFullscreen():main.requestFullscreen()
+document.onfullscreenchange=()=>{$('expand').textContent=document.fullscreenElement?'Exit':'Full screen';fit()}
+window.onresize=fit;document.onkeydown=e=>{if(e.key==='ArrowRight')show(index+1);if(e.key==='ArrowLeft')show(index-1);if(e.key==='Home')show(0);if(e.key==='End')show(slides.length-1)}
+let sx;frame.ontouchstart=e=>sx=e.touches[0].clientX;frame.ontouchend=e=>{const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>50)show(index-Math.sign(dx))}
+show(0)
+</script></html>

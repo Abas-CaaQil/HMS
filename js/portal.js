@@ -107,8 +107,8 @@ entry.onsubmit=async ev=>{
       if(uid!==user.uid || snap.metadata.fromCache)return;
       results.replaceChildren();
       if(!snap.exists() || snap.data().email!==user.email){
-        status.textContent="Show these details to the hospital administrator in person to link your patient ID.";
-        results.innerHTML='<article class="panel station"><b>'+e(user.email)+'</b><p>Portal account ID</p><code>'+e(user.uid)+'</code></article>';
+        status.textContent="Your email is verified. Your hospital record is not linked yet.";
+        results.innerHTML='<article class="panel station"><b>'+e(user.email)+'</b><p>Portal account ID</p><code>'+e(user.uid)+'</code><h2>How to link your record</h2><ol><li>Show the email and Portal account ID above to this hospital’s administrator in person. Never share your password.</li><li>Ask the administrator to check your identity and link your patient record. If this is your first visit, register at reception first.</li><li>After the hospital confirms the link, sign out and sign back in here.</li></ol></article>';
         return;
       }
       try{await show(user,snap.data().patientId);}
