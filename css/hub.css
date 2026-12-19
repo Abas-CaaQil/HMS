@@ -22,3 +22,33 @@
 @keyframes softReveal{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 }
 @media print{.staff-card{print-color-adjust:exact;break-inside:avoid}}
+
+/* Stack the existing visit rows so role-specific controls stay in reading order. */
+@media screen and (max-width:1100px){
+  #main[data-view="journey"] :is(.route-line,.station){margin:0;min-width:0}
+  #main[data-view="journey"] .route-line{font-size:13px;line-height:1.65;padding:12px 14px}
+  #main[data-view="journey"] .station:has(table){background:none;border:none;box-shadow:none;overflow:visible;padding:0}
+  #main[data-view="journey"] .station h3{margin:6px 0 12px}
+  #main[data-view="journey"] :is(.station,tr,button,a){scroll-margin-top:calc(var(--top) + 12px)}
+  #main[data-view="journey"] .scroll{overflow:visible}
+  #main[data-view="journey"] table{display:block;font-size:14px}
+  #main[data-view="journey"] thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #main[data-view="journey"] tbody{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;align-items:start}
+  #main[data-view="journey"] tr{display:block;min-width:0;border:1px solid var(--line);border-radius:16px;background:var(--white);box-shadow:var(--shadow)}
+  #main[data-view="journey"] td{display:block;padding:7px 16px;border:0;min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:left;line-height:1.5;background:transparent}
+  #main[data-view="journey"] td:first-child{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;border-radius:15px 15px 0 0;padding:11px 16px;background:var(--tint);font-weight:700;color:var(--blue)}
+  #main[data-view="journey"] td small{font-size:13px;font-weight:500}
+  #main[data-view="journey"] td .link{min-height:44px;padding:4px 0;height:auto;justify-content:flex-start;text-align:left;white-space:normal;overflow-wrap:anywhere;font-size:16px;font-weight:700;max-width:100%}
+  #main[data-view="journey"] td .link span{min-width:0;white-space:normal;overflow-wrap:anywhere}
+  #main[data-view="journey"] td:nth-child(3){font-weight:650}
+  #main[data-view="journey"] td:is(:nth-child(3),:nth-child(4))::before{content:attr(data-label);display:block;font-size:12px;color:var(--muted);font-weight:500;margin-bottom:2px}
+  #main[data-view="journey"] td:last-child{margin-top:8px;border-top:1px solid var(--line);padding:14px}
+  #main[data-view="journey"] td:last-child:has(.actions:empty){border:none;padding:0 0 8px}
+  #main[data-view="journey"] td .actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,154px),1fr));gap:8px}
+  #main[data-view="journey"] td .actions>:is(button,a){display:flex;align-items:center;justify-content:center;min-width:0;width:100%;min-height:44px;height:auto;white-space:normal;overflow-wrap:anywhere;text-align:center;padding:9px;line-height:1.35}
+  #main[data-view="journey"] td .actions a{border:1px solid var(--line);border-radius:9px}
+  #main[data-view="journey"] td .actions>:last-child:nth-child(odd){grid-column:1/-1}
+  [data-theme=dark] #main[data-view="journey"] tr{background:#122339}
+  [data-theme=dark] #main[data-view="journey"] td:first-child{background:#183653;color:#cbe6ff}
+  [data-theme=dark] #main[data-view="journey"] td::before{color:#b4c6d9}
+}
