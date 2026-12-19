@@ -44,10 +44,10 @@ main:fullscreen #script{max-height:76dvh}
 section .jump-link{position:absolute;cursor:pointer;border-radius:4px;border:0;background:none;min-height:0;padding:0}
 section .jump-link:hover,section .jump-link:focus-visible{background:#64e7c418;outline:2px solid #76dec5}
 @media print{section .jump-link{display:none}}
-@media(max-width:560px){header .actions a{padding:7px;font-size:12px}header .actions svg{display:none}}</style></head>
+</style></head>
 <body><main>
 <header><a class="project" href="index.html" aria-label="DaryeelHub home"><img src="images/dh-192.png" alt=""><span>DaryeelHub</span></a>
-<div class="actions"><a id="other-deck" href="project.html?view=story">4 slides</a><a href="docs/Project-report.pdf"><i data-lucide="file-text"></i>Report<span class="extra">PDF</span></a>
+<div class="actions"><a href="docs/Project-report.pdf"><i data-lucide="file-text"></i>Report<span class="extra">PDF</span></a>
 <a href="docs/DaryeelHub.pptx" download><i data-lucide="download"></i><span class="extra">Download</span>PowerPoint</a></div></header>
 <div id="frame" aria-label="Presentation"></div>
 <nav aria-label="Presentation controls"><div class="controls"><button id="prev" aria-label="Previous slide"><i data-lucide="chevron-left"></i><span>Back</span></button>
@@ -167,64 +167,6 @@ function ring(x,y,size,bg,cut,out=white){box(x,y,size,size,bg,size);dot(x+size/2
 function pulse(x,y,w,c){path('M'+x+' '+y+'h'+w*.32+'l15 -16 14 25 21 -61 21 90 19 -38h'+(w*.68-90),c,3)}
 
 // Opening
-const shortView=new URLSearchParams(location.search).get('view')==='story'
-if(shortView){
- document.title='DaryeelHub | One Patient, One Connected Visit'
- const switcher=$('other-deck')
- switcher.href='project.html';switcher.textContent='Full slides'
- document.querySelector('a[download]').href='docs/DaryeelHub-Story.pptx'
- titlesSO.splice(0,titlesSO.length,'Hal bukaan, hal booqasho','Ballan guriga laga qabsado','Safka iyo qolka dhakhtarka','Biilka iyo rasiidka')
- somali.splice(0,somali.length,
- 'Assalaamu calaykum. Bal qiyaasa inaad xanuunsan tihiin oo aad magaalada oo dhan uga soo gudubteen isbitaalka. Markaad timaaddaan ayaa la idin leeyahay dhakhtarku maanta waqti ma hayo. Immisa qof ayaa arrintan la kulmay?\n\nWax yar sug si ay dadku uga jawaabaan. Kadib dheh, maanta waxaan raacaynaa booqashada Amal, oo ah bukaan aan tusaale u soo qaadannay. Waxaan arki doonnaa sida DaryeelHub u caawiyo iyada iyo shaqaalaha isbitaalka.',
- 'Amal intaysan guriga ka soo bixin ayay taleefankeeda ka dooran kartaa isbitaalka iyo dhakhtarka. DaryeelHub wuxuu hubiyaa waqtiga ay rabto. Haddii qof kale qaatay, waxay dooran kartaa waqti kale oo bannaan.\n\nTilmaan ballanta sagaalka subaxnimo. Amal waxay fursad u helaysaa inay safarkeeda sii qorshayso. Uma baahna inay isbitaalka u tagto oo keliya si ay u weydiiso goorta dhakhtarku bannaan yahay.',
- 'Markay Amal timaaddo, shaqaaluhu waxay ku helayaan galkeeda lambarka A100. Maanta waxay safka kaga jirtaa kaalinta koowaad. Haddii ay berri soo noqoto, lambarka safku wuu is beddeli karaa, laakiin A100 waa isla lambarkeedii.\n\nTilmaan shaashadda taleefanka. Shaqaaluhu waxay arkaan tallaabada xigta. Dhakhtarku wuxuu ka heli karaa booqashada cabbirrada caafimaadka iyo qoraalladii hore ee loo oggol yahay inuu arko. Sidaas ayay shaqaaluhu isku dhaafsan karaan xogta booqashada.',
- 'Weydii dhagaystayaasha su’aashan. Haddii biilka Amal yahay 25 doolar oo ay bixisay 15 doolar, meeqa ayaa ku haray? Sug jawaabta, kadibna tus rasiidka. Waxaa ku haray 10 doolar. Warbixinta maanta waxaa lagu darayaa 15 doolar oo keliya.\n\nAmal guriga ayay ballanta ka qabsatay. Shaqaaluhu waxay heleen galkeeda, waxayna hadda haysataa rasiid cad. Taasi waa sida DaryeelHub u fududeeyo booqashada bukaanka. Mahadsanidiin. Ma jiraan wax su’aalo ah?')
- const stamp=()=>{line(59,650,1161,dark?'#ffffff55':rule);text(59,671,884,18,'DaryeelHub     /     Mogadishu University     /     Group E5',dark?frost:sub,1);text(1032,669,184,20,pad(slides.length)+'  /  04',dark?cyan:sea,1,'right')}
-
- start('One Patient, One Connected Visit',true,false)
- photo('daryeel-coast.webp',0,0,1280,720,'87% center')
- box(0,0,1280,720,'linear-gradient(90deg,#031c32 0%,#04233cf2 34%,#04233c8c 52%,transparent 72%),linear-gradient(0deg,#031a30cc,transparent 30%)')
- box(0,40,352,84,white);logo(51,50,264)
- text(54,190,710,95,'DaryeelHub',white,1)
- serif(60,323,705,50,'One Patient,\nOne Connected Visit',white)
- line(61,483,79,cyan,4)
- text(61,520,675,26,'What if you crossed the city only to find\nthat the doctor was fully booked?',white)
- text(61,655,745,20,'Mogadishu University     /     Group E5',frost,1)
-
- start('Book from home',false,false)
- tag(59,48,'BEFORE THE VISIT');logo()
- serif(55,101,1150,55,'Amal can book before she leaves home.')
- text(60,201,1145,25,'She picks a hospital and a doctor on her phone. If her first choice is taken,\nshe can choose another time.',sub)
- appShot('appt',69,319,1140,178,'Sample booking for Amal Yusuf at 9 am','center top')
- ic('clock',61,561,35,sea)
- text(118,559,1084,26,'With a 9 am appointment, Amal can plan her trip.',ink,1)
- stamp()
-
- start('One patient ID connects the team',true,false)
- grid(0,0,1280,640)
- tag(58,58,'AT THE HOSPITAL')
- serif(54,123,770,52,'Who sees Amal next?',white)
- text(56,231,320,67,'A100',cyan,1)
- text(387,231,366,67,'No. 1',honey,1)
- text(60,334,298,23,'Her hospital ID',white,1)
- text(391,334,409,23,'Her place in today’s queue',white,1)
- line(60,407,679,'#ffffff55')
- text(60,451,725,26,'Reception finds Amal’s file using A100.\nThe doctor can see her readings and add a note\nto the same visit.',white)
- box(837,28,309,597,'#061420',31,'border:3px solid #8aa3b5')
- photo('class-visit.png',848,40,287,573,'center top',22,'Sample Visit Flow showing Amal and the next step')
- stamp()
-
- start('A clear bill at the end of the visit',false,false)
- tag(59,42,'AFTER THE VISIT');logo()
- serif(55,95,1163,50,'How much does Amal still owe?')
- appShot('receipt',70,182,559,426,'Sample receipt for Amal with a ten dollar balance')
- label(696,213,519,'AMAL’S BILL')
- serif(691,267,533,57,'$25 − $15 = $10',sea)
- text(696,378,520,24,'Amal paid $15. Her receipt shows she\nstill owes $10. The cashier counts only\nthe $15 received today.',ink)
- line(696,519,490,rule)
- text(696,553,531,23,'One booking. One file. One clear receipt.',sky,1)
- stamp()
-}else{
 start('DaryeelHub',true,false)
 photo('daryeel-coast.webp',0,0,1280,720,'87% center')
 box(0,0,1280,720,'linear-gradient(90deg,#031c32 0%,#04233cf5 29%,#04233cb8 46%,transparent 68%),linear-gradient(0deg,#031a30d9,transparent 36%)')
@@ -354,7 +296,6 @@ serif(649,239,612,91,'Thank you')
 text(658,395,555,34,'Any questions?',white)
 line(659,509,81,honey,4)
 text(657,551,575,23,'Mogadishu University   /   Group E5',frost,1)
-}
 window.lucide?.createIcons({attrs:{'stroke-width':1.7,'aria-hidden':'true'}})
 let index=0,hold
 slides.forEach((slide,i)=>$('jump').add(new Option(pad(i+1)+'   '+slide.title,i)))
