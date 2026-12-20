@@ -26,16 +26,17 @@ service cloud.firestore {
       return event is string && log.actor == request.auth.uid && log.at == request.time
         && log.record == id && log.area == area && log.result == 'success';
     }
+    function portalOpen() { return false; }
     function portal(pid) {
       let path=/databases/$(database)/documents/access/$(request.auth.uid);
-      return request.auth.token.get('email_verified',false) && exists(path)
+      return portalOpen() && request.auth.token.get('email_verified',false) && exists(path)
         && get(path).data.email==request.auth.token.email && get(path).data.patientId==pid
         && !get(/databases/$(database)/documents/patients/$(pid)).data.get('archived',false);
     }
     match /access/{uid} {
-      allow get: if enabled() && (request.auth!=null && request.auth.uid==uid);
+      allow get: if enabled() && (portalOpen() && request.auth!=null && request.auth.uid==uid);
       allow read,delete: if enabled() && (admin());
-      allow create: if enabled() && (admin() && request.resource.data.email is string && logged('access',uid)
+      allow create: if enabled() && (portalOpen() && admin() && request.resource.data.email is string && logged('access',uid)
         && exists(/databases/$(database)/documents/patients/$(request.resource.data.patientId)));
     }
     match /ratings/{id} {
@@ -666,16 +667,17 @@ service cloud.firestore {
       return event is string && log.actor == request.auth.uid && log.at == request.time
         && log.record == id && log.area == area && log.result == 'success';
     }
+    function portalOpen() { return false; }
     function portal(pid) {
       let path=/databases/$(database)/documents/hospitals/$(tenant)/access/$(request.auth.uid);
-      return request.auth.token.get('email_verified',false) && exists(path)
+      return portalOpen() && request.auth.token.get('email_verified',false) && exists(path)
         && get(path).data.email==request.auth.token.email && get(path).data.patientId==pid
         && !get(/databases/$(database)/documents/hospitals/$(tenant)/patients/$(pid)).data.get('archived',false);
     }
     match /access/{uid} {
-      allow get: if enabled() && (request.auth!=null && request.auth.uid==uid);
+      allow get: if enabled() && (portalOpen() && request.auth!=null && request.auth.uid==uid);
       allow read,delete: if enabled() && (admin());
-      allow create: if enabled() && (admin() && request.resource.data.email is string && logged('access',uid)
+      allow create: if enabled() && (portalOpen() && admin() && request.resource.data.email is string && logged('access',uid)
         && exists(/databases/$(database)/documents/hospitals/$(tenant)/patients/$(request.resource.data.patientId)));
     }
     match /ratings/{id} {
