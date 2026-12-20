@@ -5,11 +5,11 @@ import {dialNumber,localTime,schedule,timeChoice} from "./domain.js";
 import {timingHint} from "./care.js";
 import {qrcode} from "../assets/qrcode.js";
 
-let so=document.documentElement.lang==="so" || navigator.language.startsWith("so");
+let so=document.documentElement.lang==="so";
 const t=(en,som)=>so?som:en;
 const portal=$("#portal");
 const label=(id,en,som)=>$(id).textContent=t(en,som);
-let closures=[];
+let closures=[],availabilityError=false;
 let doctors=[],busy=[],selected="",day=today(),time="",department="",ready=false;
 let stop=[],sending=false,followClock=false;
 const close=()=>{stop.forEach(unsubscribe=>unsubscribe());stop=[];};
@@ -27,7 +27,8 @@ function render(){
   $("#track").classList.toggle("active",trackMode());
   $("#book").classList.toggle("active",!trackMode());
   if(trackMode())return track(location.hash.split("/")[1]);
-  ready=false;
+  ready=false;availabilityError=false;
+  doctors=[];closures=[];
   portal.innerHTML=`<form id="request" class="split" method="post">
     <section class="panel"><h2><b>1</b>${t("Request a visit","Codso booqasho")}</h2>
       <label>${t("Department","Waaxda")}<select id="dep"></select></label>
@@ -42,12 +43,18 @@ function render(){
       <div class="summary" id="summary" aria-live="polite"></div>
       <label>${t("Full name","Magaca oo buuxa")}<input name="patient" autocomplete="name" minlength="2" maxlength="80" required></label>
       <label>${t("Phone number","Telefoonka")}<input type="tel" name="phone" autocomplete="tel" placeholder="+252 61 000 0000" maxlength="22" required></label>
+      <div class="demographics">
+        <label>${t("Age in years","Da’da sannado ahaan")}<input name="age" type="number" inputmode="numeric" min="0" max="130" step="1" required placeholder="${t("0 if under 1","0 haddii uu ka yar yahay 1")}"></label>
+        <label>${t("Gender","Jinsiga")}<select name="gender" required><option value="">${t("Choose…","Dooro…")}</option><option value="Female">${t("Female","Dheddig")}</option><option value="Male">${t("Male","Lab")}</option></select></label>
+      </div>
+      <label>${t("Address or district","Cinwaanka ama degmada")}<input name="address" autocomplete="address-level2" maxlength="160" required></label>
+      <label>${t("Blood group (if known)","Nooca dhiigga (haddii aad taqaan)")}<select name="blood"><option value="Unknown">${t("Unknown","Ma aqaan")}</option>${["A+","A-","B+","B-","AB+","AB-","O+","O-"].map(v=>"<option>"+v+"</option>").join("")}</select></label>
       <label>${t("Visit type","Nooca booqashada")}<select name="reason">
         <option value="Consultation">${t("Consultation","La-talin")}</option>
         <option value="Follow-up">${t("Follow-up","Dabagal")}</option>
         <option value="Check-up">${t("Check-up","Baaritaan")}</option>
       </select></label>
-      <p class="muted">${t("Staff will review your request and may call you. Your time is reserved only after confirmation. Please leave medical details out of this form.","Shaqaalaha ayaa eegaya codsigaaga wayna ku soo wici karaan. Waqtigaaga waxaa la xafidayaa marka la xaqiijiyo. Ha gelin faahfaahin caafimaad.")}</p>
+      <p class="muted">${t("Staff will review your request and may call you. Your time is reserved only after confirmation. Only enter the patient's details. For children, use a parent’s or guardian’s phone number.","Shaqaalaha ayaa eegaya codsigaaga wayna ku soo wici karaan. Waqtigaaga waxaa la xafidayaa marka la xaqiijiyo. Geli xogta bukaanka. Carruurta u isticmaal telefoonka waalidka ama masuulka.")}</p>
       <button class="primary" id="submit" disabled>${t("Send request","Dir codsiga")} →</button>
       <output role="alert"></output>
     </section></form>`;
@@ -66,9 +73,9 @@ function render(){
   $("#request").onsubmit=submit;
   stop.push(onSnapshot(collection(db,"closures"),snap=>{
     closures=snap.docs.map(d=>d.data());slots();
-  },()=>{$("#hint").textContent=failure();}));
+  },()=>{availabilityError=true;slots();}));
   stop.push(onSnapshot(collection(db,"onlineDoctors"),snap=>{
-    doctors=snap.docs.map(d=>({...d.data(),id:d.id})).filter(d=>!d.onLeave && !d.demo && d.id!=="reception").sort((a,b)=>a.name.localeCompare(b.name));
+    doctors=snap.docs.map(d=>({...d.data(),id:d.id})).filter(d=>d.schedule && !d.onLeave && !d.demo && d.id!=="reception").sort((a,b)=>a.name.localeCompare(b.name));
     $("#dep").closest("label").hidden=!doctors.length;
     if(!doctors.length)doctors.push({id:"reception",name:t("Hospital reception","Soo dhaweynta"),specialty:t("A doctor will be assigned after review","Dhakhtar ayaa laguu dooran doonaa marka codsiga la eego"),department:""});
     const groups=[...new Set(doctors.map(d=>d.department))];
@@ -76,7 +83,7 @@ function render(){
     $("#dep").replaceChildren(new Option(t("All departments","Dhammaan waaxyaha"),""),...groups.map(g=>new Option(g,g)));
     $("#dep").value=department;
     list();
-  },()=>{$("#list").textContent=failure();$("#submit").disabled=true;}));
+  },()=>{availabilityError=true;$("#list").textContent=failure();slots();}));
   watchDay();
 }
 function watchDay(){
@@ -86,7 +93,7 @@ function watchDay(){
   stop.push(onSnapshot(query(collection(db,"onlineBusy"),where("date","==",day)),{includeMetadataChanges:true},snap=>{
     ready=!snap.metadata.fromCache;
     busy=snap.docs.map(d=>d.data());slots();
-  },()=>{$("#hint").textContent=failure();}));
+  },()=>{availabilityError=true;slots();}));
 }
 function list(){
   const rows=doctors.filter(d=>!department||department===d.department);
@@ -102,6 +109,7 @@ function list(){
   slots();
 }
 function slots(){
+  if(availabilityError){$("#hint").textContent=failure();$("#submit").disabled=true;return;}
   if(followClock && day===today())time=$("#pick").value=localTime();
   const d=doctors.find(d=>d.id===selected);
   const choice=timeChoice(d && {...d,closedDays:closures.filter(c=>c.doctorId===d.id).map(c=>c.date)},day,time,busy);
@@ -116,7 +124,7 @@ function slots(){
 function summary(){
   const d=doctors.find(d=>d.id===selected);
   $("#summary").textContent=[d?.name,day,time?time+" EAT":t("Choose a time","Dooro waqti")].filter(Boolean).join(" · ");
-  $("#submit").disabled=sending||!time||!ready||!d||!$("#pick").validity.valid;
+  $("#submit").disabled=sending||availabilityError||!time||!ready||!d||!$("#pick").validity.valid;
 }
 async function submit(e){
   e.preventDefault();
@@ -125,10 +133,14 @@ async function submit(e){
   const data=new FormData(e.target),phone=dialNumber(data.get("phone")),name=data.get("patient").trim();
   const output=$("output");
   if(!phone||name.length<2){output.textContent=t("Enter your full name and valid phone number.","Geli magaca oo buuxa iyo telefoon sax ah.");return;}
+  const age=Number(data.get("age")),address=data.get("address").trim(),gender=data.get("gender"),blood=data.get("blood");
+  if(!address||!data.get("age")||!Number.isInteger(age)||age<0||age>130||!gender){
+    output.textContent=t("Check the age, gender and address.","Hubi da’da, jinsiga iyo cinwaanka.");return;
+  }
   if(!navigator.onLine){output.textContent=failure();return;}
   const key=Array.from(crypto.getRandomValues(new Uint8Array(20)),x=>x.toString(16).padStart(2,"0")).join("");
   const b=writeBatch(db.firestore||db);
-  b.set(doc(db,"onlineRequests",key),{name,phone,doctorId:selected,date:day,time,reason:data.get("reason"),status:"Pending",created:serverTimestamp(),start:Timestamp.fromDate(new Date(day+"T"+time+":00+03:00"))});
+  b.set(doc(db,"onlineRequests",key),{name,phone,age,address,gender,blood,doctorId:selected,date:day,time,reason:data.get("reason"),status:"Pending",created:serverTimestamp(),start:Timestamp.fromDate(new Date(day+"T"+time+":00+03:00"))});
   b.set(doc(db,"onlineTickets",key),{status:"Pending",created:serverTimestamp()});
   b.set(doc(db,"onlineThrottle",selected),{key,at:serverTimestamp()});
   sending=true;$("#language").disabled=true;summary();output.textContent=t("Sending…","Waa la dirayaa…");
@@ -136,14 +148,14 @@ async function submit(e){
     await b.commit();
     location.hash="track/"+key;
   }catch{
-    output.textContent=t("Request unavailable. Wait 30 seconds or select another time.","Codsigu ma suurtagelin. Sug 30 ilbiriqsi ama dooro waqti kale.");
+    output.textContent=t("Could not send your request. Check the time, wait 30 seconds and try again.","Codsigu ma suurtagelin. Sug 30 ilbiriqsi ama dooro waqti kale.");
   }finally{sending=false;$("#language").disabled=false;if($("#submit"))summary();}
 }
 function track(key){
   portal.innerHTML=`<section class="panel ticket"><h2>${t("Track your request","Raac codsigaaga")}</h2>
     <form id="lookup"><label>${t("Private reference","Lambarka gaarka ah")}<input required autocomplete="off" pattern="[a-fA-F0-9]{40}" maxlength="40" id="ref"></label>
     <button class="primary">${t("Check status","Hubi xaaladda")}</button><small>${t("Training bookings are for practice only.","Ballamaha tababarku waa tijaabo keliya.")}</small></form><div id="result" aria-live="polite"></div></section>`;
-  $("#lookup").onsubmit=e=>{e.preventDefault();location.hash="track/"+$("#ref").value.trim().toLowerCase();};
+  $("#lookup").onsubmit=e=>{e.preventDefault();const hash="#track/"+$("#ref").value.trim().toLowerCase();if(location.hash===hash)render();else location.hash=hash;};
   if(!/^[0-9a-f]{40}$/.test(key||""))return;
   $("#ref").value=key;
   $("#result").textContent=t("Checking…","Hubin…");
@@ -163,7 +175,7 @@ function track(key){
 }
 $("#language").onclick=()=>{
   const data=$("#request")&&new FormData($("#request"));
-  so=!so;render();
+  so=!so;try{localStorage.setItem("mhc-lang",so?"so":"en")}catch{}render();
   if(data)for(const [k,v] of data)$("#request").elements.namedItem(k).value=v;
 };
 setInterval(()=>{if($("#pick") && !sending)slots();},15000);

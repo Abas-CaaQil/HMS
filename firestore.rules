@@ -322,7 +322,10 @@ service cloud.firestore {
       function valid(r) {
         let slot=r.doctorId+'_'+r.date+'_'+r.time;
         let guard=getAfter(/databases/$(database)/documents/onlineThrottle/$(r.doctorId)).data;
-        return key.matches('[a-f0-9]{40}') && r.keys().hasOnly(['name','phone','reason','doctorId','date','time','created','status','start'])
+        return key.matches('[a-f0-9]{40}') && r.keys().hasOnly(['name','phone','reason','doctorId','date','time','created','status','start','age','gender','address','blood'])
+          && r.age is int && r.age>=0 && r.age<=130 && r.gender in ['Female','Male']
+          && r.address is string && r.address.size()<=160 && r.address.matches('.*[^ ].*')
+          && r.blood in ['Unknown','A+','A-','B+','B-','AB+','AB-','O+','O-']
           && r.name is string && r.name.size()>=2 && r.name.size()<=80
           && r.phone.matches('[+][1-9][0-9]{7,14}') && r.reason in ['Consultation','Follow-up','Check-up']
           && r.created==request.time && r.status=='Pending'
@@ -906,7 +909,10 @@ service cloud.firestore {
       function valid(r) {
         let slot=r.doctorId+'_'+r.date+'_'+r.time;
         let guard=getAfter(/databases/$(database)/documents/hospitals/$(tenant)/onlineThrottle/$(r.doctorId)).data;
-        return key.matches('[a-f0-9]{40}') && r.keys().hasOnly(['name','phone','reason','doctorId','date','time','created','status','start'])
+        return key.matches('[a-f0-9]{40}') && r.keys().hasOnly(['name','phone','reason','doctorId','date','time','created','status','start','age','gender','address','blood'])
+          && r.age is int && r.age>=0 && r.age<=130 && r.gender in ['Female','Male']
+          && r.address is string && r.address.size()<=160 && r.address.matches('.*[^ ].*')
+          && r.blood in ['Unknown','A+','A-','B+','B-','AB+','AB-','O+','O-']
           && r.name is string && r.name.size()>=2 && r.name.size()<=80
           && r.phone.matches('[+][1-9][0-9]{7,14}') && r.reason in ['Consultation','Follow-up','Check-up']
           && r.created==request.time && r.status=='Pending'

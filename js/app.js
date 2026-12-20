@@ -580,6 +580,12 @@ function input(field, value) {
   return `<input ${attrs} type="${field.type}" ${limits} value="${esc(value)}">`;
 }
 
+function completeRequest(r){
+  return Number.isInteger(r.age) && r.gender && r.address && r.blood;
+}
+function patientMatches(r){
+  return data.patients.filter(p=>!p.demo && dialNumber(p.phone)===r.phone);
+}
 function edit(c, id, initial = {}, requestKey) {
   if (isPaused(c) || !canWrite(c)) return;
   const old = id ? find(c, id) : {};
@@ -599,6 +605,9 @@ function edit(c, id, initial = {}, requestKey) {
     return `<label>${f.label}${input(f, old[f.key] ?? defaults[f.key] ?? "")}</label>`;
   }).join("");
   const linked=old.appointmentId||initial.appointmentId;
+  if(c==="patients" && old.reportedBlood && old.reportedBlood!=="Unknown"){
+    body+='<p class="wide">Patient-reported blood group · '+esc(old.reportedBlood)+' (unverified)</p>';
+  }
   if(c==="patients")body+=' <label>Home branch<select name="branchId">'+options(sites(),old.branchId||"main")+'</select></label>';
   if(c==="records" && !linked && !id){
     const visits=data.appointments.filter(a=>a.status!=="Cancelled").sort((a,b)=>b.date.localeCompare(a.date));
@@ -609,7 +618,7 @@ function edit(c, id, initial = {}, requestKey) {
     ${old.approvedPhone && old.approvedPhone===dialNumber(old.phone)?"checked":""}>Verified for calls and WhatsApp</label>`;
   if(c==="appointments") body=`<div class="booking-summary wide"><strong id="visit-code"></strong><span id="patient-code"></span></div>`+body;
   if(c==="patients") body=`<div class="booking-summary wide"><strong>Patient ID</strong><span>${esc(old.hospitalId || (id?"Pending ID":"Assigned on save"))}</span></div>`+body;
-  open(`${id ? "Edit" : "Add"} ${SCHEMA[c].one}`, body, async values => {
+  open(requestKey?"Review booking":`${id ? "Edit" : "Add"} ${SCHEMA[c].one}`, body, async values => {
     for (const f of SCHEMA[c].fields) {
       values[f.key] = values[f.key].trim();
       if (!values[f.key] && !f.optional) throw new Error(`Enter ${f.label.toLowerCase()}.`);
@@ -617,8 +626,13 @@ function edit(c, id, initial = {}, requestKey) {
     }
     if (c === "appointments") {
       const request=requestKey && pendingRequest(requestKey);
-      if(request && !await ask("Have you verified the patient and agreed on "+values.date+" at "+values.time+" EAT?")) throw Error("Booking not confirmed.");
-      const no=await saveVisit(model(),id,values,"save",old,requestKey);
+      const registering=!!request && values.patientId==="__new__";
+      if(registering){
+        if(patientMatches(request).length && !await ask("This number is already on file. Register a different patient?"))throw Error("Choose the matching patient or cancel.");
+        values.patientId="";
+      }
+      if(request && (request.date!==values.date || request.time!==values.time || !registering) && !await ask("Have you verified the patient and agreed on "+values.date+" at "+values.time+" EAT?")) throw Error("Booking not confirmed.");
+      const no=await saveVisit(model(),id,values,"save",old,requestKey,registering);
       if(request && dialog.querySelector("[name=patientId]")){
         compose(open,{...values,status:"Scheduled"},request);
       }
@@ -655,6 +669,27 @@ function edit(c, id, initial = {}, requestKey) {
         const row=find(option.parentElement.name==="doctorId"?"doctors":"patients",option.value);
         if(row?.demo||row?.directorySetup)option.remove();
       }
+    }
+    if(requestKey){
+      const r=pendingRequest(requestKey),matches=patientMatches(r);
+      const patient=dialog.querySelector("[name=patientId]");
+      for(const option of patient.options){
+        const p=matches.find(x=>x.id===option.value);
+        if(p)option.textContent="Matching phone · "+option.textContent+" · "+p.age+" · "+p.gender;
+      }
+      if(completeRequest(r)){
+        patient.add(new Option("New patient · "+r.name,"__new__"),1);
+        if(!matches.length)patient.value="__new__";
+        else patient.options[0].textContent="Shared number · verify patient or choose new";
+      }
+      const review=document.createElement("section");
+      review.className="wide booking-summary";
+      review.setAttribute("translate","no");
+      const details=[r.name,r.phone];
+      if(completeRequest(r))details.push("Age "+r.age,r.gender,r.address,"Reported blood group · "+r.blood);
+      review.textContent=details.join(" · ");
+      review.style.overflowWrap="anywhere";
+      patient.closest("label").before(review);
     }
     setupSlots(old,model(),initial);
     if(requestKey){
@@ -799,14 +834,14 @@ function changePage(step) {
 }
 const archive=archiveActions({open,model,edit,restore,log:()=>logEvent("Backup exported",doc(db,"settings","backup"))});
 function requestInbox({requests,missing}) {
-  const intro=heading("Booking requests","Verify the caller and patient ID before confirming. Agree on any time change with the patient.",
+  const intro=heading("Booking requests","Check the patient details before saving. For a shared phone, verify the patient ID. Agree on any time change first.",
     '<a class="primary" href="book.html" target="_blank" rel="noopener">Book online</a>'+
     (me.role==="admin"?action("publishDoctor","globe","Online directory",""):""));
   if(missing.has("onlineRequests")) return intro+empty("Booking service unavailable","cloud-off");
   if(!requests.length) return intro+empty("No pending requests","calendar-check");
   return intro+'<div class="request-grid">'+requests.map(r=>{
     const duplicate=requests.some(x=>x!==r && x.phone===r.phone);
-    const matches=data.patients.filter(p=>!p.demo && dialNumber(p.phone)===r.phone);
+    const matches=patientMatches(r);
     const phone=dialNumber(r.phone);
     return `<article class="panel">
       <div class="split"><strong translate="no">${esc(r.name)}</strong><span class="badge amber">Pending</span></div>
@@ -815,7 +850,7 @@ function requestInbox({requests,missing}) {
       <div><a href="tel:${phone}">${esc(phone)}</a> · ${action("requestMessage","message-circle","Message patient","",r.id)}</div>
       <small>${duplicate?"Multiple requests from this number · ":""}${matches.length} matching patient numbers</small>
       <div class="actions">${action("confirmOnline","calendar-check","Review & confirm","primary",r.id)}
-      ${action("registerOnline","user-plus","Register patient","",r.id)}
+      ${completeRequest(r)?"":action("registerOnline","user-plus","Register patient","",r.id)}
       ${action("declineOnline","x","Decline","",r.id)}</div></article>`;
   }).join("")+"</div>";
 }
@@ -876,14 +911,10 @@ const actions = {
   },
   confirmOnline:id=>{
     const r=pendingRequest(id);
-    if(!data.doctors.some(d=>!d.demo&&!d.directorySetup&&(r.doctorId==="reception"||r.doctorId===d.id)))return toast("An administrator must register a doctor before confirmation.",true);
-    edit("appointments",null,{doctorId:r.doctorId==="reception"?"":r.doctorId,date:r.date,time:r.time,reason:r.reason},r.id);
-    const options=dialog.querySelector("[name=patientId]").options;
-    for(const option of options){
-      if(option.value && dialNumber(find("patients",option.value)?.phone)===r.phone)option.textContent="Matching phone · "+option.textContent;
-    }
-    dialog.querySelector(".booking-summary").append(document.createTextNode(r.name+" · "+r.phone));
-    dialog.querySelector("menu .primary").textContent="Confirm booking";
+    const eligible=data.doctors.filter(d=>!d.demo&&!d.directorySetup&&!d.archived&&(r.doctorId==="reception"||r.doctorId===d.id));
+    if(!eligible.length)return toast("An administrator must register an active doctor before confirmation.",true);
+    edit("appointments",null,{doctorId:eligible.length===1?eligible[0].id:"",date:r.date,time:r.time,reason:r.reason},r.id);
+    dialog.querySelector("menu .primary").textContent="Save & confirm";
   },
   declineOnline:async id=>{
     const row=pendingRequest(id);

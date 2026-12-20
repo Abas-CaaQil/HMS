@@ -21,9 +21,9 @@ async function installRules(content) {
 }
 await installRules(rules);
 assert.equal((await fetch(emulator+"/databases/(default)/documents",{method:"DELETE"})).ok,true);
-for(const role of ["admin","doctor","staff"]) {
+for(const role of ["admin","doctor","staff","cashier"]) {
   const fields={name:{stringValue:"Demo "+role},role:{stringValue:role}};
-  if(role==="doctor") fields.doctorId={stringValue:"doc1"};
+  if(role==="doctor") fields.doctorId={stringValue:process.argv.includes("--booking")?"testdoctor":"doc1"};
   // The emulator's local fixture identity is used only to seed the three profiles.
   const url=endpoint+"/v1/projects/"+project+"/databases/(default)/documents/users/"+role;
   const seeded=await fetch(url,{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer owner"},body:JSON.stringify({fields})});
@@ -86,11 +86,12 @@ async function workspace(role, entry="app.html") {
     inMemoryPersistence={},EmailAuthProvider={credential:(email,pw)=>({email,pw})},
     reauthenticateWithCredential=async(user,c)=>{if(c.email!==user.email||c.pw!=="example-only")throw Error("denied");},
     verifyBeforeUpdateEmail=async(user,mail)=>{window.mockVerification=mail;},updatePassword=()=>{},
-    signInWithEmailAndPassword=async()=>{throw new Error("test")},sendPasswordResetEmail=()=>{},browserSessionPersistence={};`;
+    signInWithEmailAndPassword=async()=>{throw new Error("test")},sendEmailVerification=()=>{},sendPasswordResetEmail=()=>{},getMultiFactorResolver=()=>{},TotpMultiFactorGenerator={},multiFactor=()=>({}),browserSessionPersistence={};`;
   const db=`import {initializeApp} from "${sdk}firebase-app.js";
-    import {initializeFirestore,connectFirestoreEmulator} from "${sdk}firebase-firestore.js";
+    import {initializeFirestore,connectFirestoreEmulator,doc} from "${sdk}firebase-firestore.js";
     const app=initializeApp({projectId:"${project}",apiKey:"demo",appId:"demo"});
     export const db=initializeFirestore(app,{experimentalForceLongPolling:true}), configured=true, signupAuth={},auth={currentUser:${role?JSON.stringify({uid:role,email:role+"@demo.invalid"}):"null"}};
+    export const root=db,tenant=null,suffix="",facility={id:"mhc",name:"Mogadishu Health Cluster"},membership=async user=>doc(db,"users",user.uid);
     connectFirestoreEmulator(db,"127.0.0.1",8971,{mockUserToken:{sub:"${role || "visitor"}"}});`;
   await ctx.route(url=>!url.pathname.startsWith("/google.firestore.") && !url.pathname.startsWith("/v1/"),async route=>{
     const url=route.request().url();
@@ -289,6 +290,77 @@ async function serviceRecovery() {
   }
 }
 try {
+  if(process.argv.includes("--booking")){
+    const base=endpoint+"/v1/projects/"+project+"/databases/(default)/documents/";
+    const fields={schedule:{mapValue:{fields:{days:{arrayValue:{values:[0,1,2,3,4,6].map(integerValue=>({integerValue}))}},start:{stringValue:"08:00"},end:{stringValue:"17:00"},interval:{integerValue:30}}}},name:{stringValue:"Test doctor"},department:{stringValue:"General"},specialty:{stringValue:"General"},onLeave:{booleanValue:false}};
+    for(const area of ["doctors","onlineDoctors"]){
+      const response=await fetch(base+area+"/testdoctor",{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer owner"},body:JSON.stringify({fields})});
+      assert.equal(response.status,200,await response.text());
+    }
+    page=await workspace(null,"staff.html?role=admin");
+    await page.waitForFunction(()=>window.loginReady);
+    assert.equal(await page.inputValue("[name=role]"),"admin");
+    await page.fill("[name=email]","demo@example.invalid");
+    await page.fill("#password","fictional-only");
+    await click("#login [type=submit]");
+    await page.waitForSelector("#msg:not(:empty)");
+    assert.equal(await page.inputValue("#password"),"");
+    console.log("OK login role and simulated failed login");
+    await page.goto(origin+"book.html");
+    await page.waitForSelector("[data-id=testdoctor]");
+    await responsive("online booking");
+    await page.setViewportSize({width:390,height:844});
+    const d=new Date(Date.now()+4*86400000);if(d.getUTCDay()===5)d.setUTCDate(d.getUTCDate()+1);
+    await page.fill("#day",d.toISOString().slice(0,10));
+    await page.fill("#pick","10:00");
+    await page.fill("[name=patient]","Sample Visitor");
+    await page.fill("[name=phone]","0611234567");
+    await page.fill("[name=age]","35");
+    await page.selectOption("[name=gender]","Female");
+    await page.fill("[name=address]","Sample District");
+    await click("#language");await click("#language");
+    assert.equal(await page.inputValue("[name=age]"),"35");
+    await click("#submit");
+    await page.waitForSelector("#qr svg,output:not(:empty)");
+    await page.waitForSelector("#qr svg",{timeout:24000});
+    const visitor=page;
+    console.log("OK mobile booking and private tracking");
+    page=await workspace("admin","app.html#requests");
+    await action("confirmOnline");
+    assert.equal(await page.inputValue("#dialog [name=patientId]"),"__new__");
+    assert.match(await page.innerText("#dialog"),/Sample District/);
+    await click("#dialog menu .primary");
+    await visitor.waitForFunction(()=>document.querySelector("#result").innerText.includes("Appointment confirmed"));
+    assert.doesNotMatch(await visitor.innerText("#result"),/Sample District|Sample Visitor/);
+    console.log("OK save once, patient registered, appointment confirmed, ticket private");
+    await page.reload();await page.waitForSelector("#main[data-view]");
+    // A shared telephone number is not proof of identity.
+    const sibling={name:{stringValue:"Sample Relative"},phone:{stringValue:"+252611234567"},address:{stringValue:"District 2"},gender:{stringValue:"Male"},age:{integerValue:5},blood:{stringValue:"Unknown"},status:{stringValue:"Pending"},reason:{stringValue:"Check-up"},date:{stringValue:d.toISOString().slice(0,10)},time:{stringValue:"14:00"},doctorId:{stringValue:"testdoctor"}};
+    const second=await fetch(base+"onlineRequests/"+"d".repeat(40),{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer owner"},body:JSON.stringify({fields:sibling})});
+    assert.equal(second.status,200);
+    await action("confirmOnline");
+    assert.equal(await page.inputValue("#dialog [name=patientId]"),"");
+    assert.equal(await page.locator('#dialog [name=patientId] option').filter({hasText:"Matching phone"}).count(),1);
+    await click('#dialog menu [data-act="close"]');
+    console.log("OK shared phone requires identity review");
+    for(const role of ["admin","staff","cashier","doctor"]){
+      if(role!=="admin")page=await workspace(role);
+      const links=await page.locator('#nav a[href^="#"]').evaluateAll(nodes=>nodes.map(a=>a.hash.slice(1)));
+      assert(links.includes("dashboard"));
+      for(const key of new Set(links)){
+        await go(key);
+        await page.setViewportSize({width:375,height:820});
+        await page.waitForTimeout(165);
+        if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))overflows.push(role+" "+key);
+        if(await page.locator("#main").innerText().then(text=>/Could not load|permission-denied|Some services are unavailable/.test(text)))errors.push(role+" "+key+" access error");
+      }
+      console.log(role,links.join(","));
+      await page.context().close();
+    }
+
+    assert.deepEqual(errors,[]);assert.deepEqual(overflows,[]);
+    await browser.close();process.exit(0);
+  }
   if(process.argv.includes("--directory-only")){
     page=await workspace("admin","app.html#doctors");
     await page.waitForFunction(()=>document.querySelectorAll(".doctor-card").length===8,null,{timeout:65000});

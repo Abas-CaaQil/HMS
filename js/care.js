@@ -170,7 +170,7 @@ export function setupSlots(old,model,initial={}) {
   const form = $("#dialog form");
   const {doctorId,date,time} = form.elements;
   const summary=()=>{
-    $("#patient-code").textContent=form.elements.patientId.value?model.patientCode(form.elements.patientId.value):"Patient ID";
+    $("#patient-code").textContent=form.elements.patientId.value==="__new__"?"Patient ID assigned on save":form.elements.patientId.value?model.patientCode(form.elements.patientId.value):"Patient ID";
     $("#visit-code").textContent=old.dayNumber && date.value===old.date ? visitLabel(old) : "Appointment number assigned on save";
   };
   form.elements.patientId.addEventListener("change",summary);

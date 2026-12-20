@@ -47,10 +47,11 @@ async function registerTransaction(work) {
     try {
       return await runTransaction(db.firestore||db,tx=>{current=tx;return work(tx);});
     } catch(error) {
-      const proposal=proposals.get(current);
-      if(error.code!=="permission-denied" || !proposal || attempt>=5) throw error;
-      const latest=(await getDocFromServer(proposal.ref)).data()?.value;
-      if(!(latest>=proposal.value)) throw error;
+      const counters=proposals.get(current);
+      if(error.code!=="permission-denied" || !counters || attempt>=5) throw error;
+      const advanced=await Promise.all(counters.map(async ({ref,value})=>
+        (await getDocFromServer(ref)).data()?.value>=value));
+      if(!advanced.some(Boolean))throw error;
     }
   }
 }
@@ -62,7 +63,7 @@ async function reserveNumber(tx,target,row,old) {
   const last=(await tx.get(ref)).data()?.value ?? (patient?99:0);
   if(!Number.isSafeInteger(last) || last<(patient?99:0)) throw Error("Invalid numbering counter. Contact an administrator.");
   const value=last+1;
-  proposals.set(tx,{ref,value});
+  proposals.set(tx,[...(proposals.get(tx)||[]),{ref,value}]);
   return {ref,entry:{value,record:target.id},fields:{[key]:patient?"A"+value:value}};
 }
 function issue(tx,number) {
@@ -275,7 +276,7 @@ async function reserveWindow(tx,id,old,next) {
 
 // Every writer (including restore, cancellation and inline status changes) uses the
 // same deterministic slot document. Read both locks before making any writes.
-export async function saveVisit(model, id, changes, command = "save", expected, requestKey) {
+export async function saveVisit(model, id, changes, command = "save", expected, requestKey, registerPatient=false) {
   const target = id ? doc(db,"appointments",id) : doc(collection(db,"appointments"));
   const snapshot = expected ?? model.data.appointments.find(a => a.id === id);
   const restoring = command === "restore";
@@ -283,10 +284,19 @@ export async function saveVisit(model, id, changes, command = "save", expected, 
     : command === "delete" ? "Appointment deleted" : restoring ? "Appointment restored" :
     changes?.status === "Cancelled" ? "Appointment cancelled" : id ? "Appointment updated" : "Appointment booked");
   return tracked(target,operation,() => registerTransaction(async tx => {
+    let registration;
+    if(registerPatient && !requestKey)throw Error("Select a booking request.");
     if(requestKey) {
       const pending=(await tx.get(doc(db,"onlineRequests",requestKey))).data();
       if(id || pending?.status!=="Pending" || (pending.doctorId!=="reception" && pending.doctorId!==changes.doctorId))
         throw Error("Request changed. Check the doctor and refresh the inbox.");
+      if(registerPatient){
+        const {name,phone,age,gender,address,blood}=pending;
+        if(!Number.isInteger(age)||!address||!gender||!blood)throw Error("Register this patient before confirming the older request.");
+        const ref=doc(collection(db,"patients"));
+        const profile={name,phone,age,gender,address,reportedBlood:blood,blood:"Unknown",branchId:"main",registered:today(),createdAt:serverTimestamp(),approvedPhone:""};
+        registration={ref,profile,number:await reserveNumber(tx,ref,profile,null)};
+      }
     }
     const old = id ? (await tx.get(target)).data() : null;
     if (id && !restoring && (!old || !snapshot || old.eventId !== snapshot.eventId))
@@ -294,6 +304,7 @@ export async function saveVisit(model, id, changes, command = "save", expected, 
     const removing = command === "delete";
     const flow = command in queueLabels || command === "urgent";
     const next = restoring ? {...changes} : {...old,...(flow ? queueChange(old,command) : changes)};
+    if(registration)next.patientId=registration.ref.id;
     if (old && !flow && !restoring && !removing) {
       if (isLive(old) && (next.patientId !== old.patientId || slotKey(old) !== slotKey(next)) && next.status !== "Cancelled")
         throw Error("Finish or cancel the active visit before rescheduling.");
@@ -313,7 +324,7 @@ export async function saveVisit(model, id, changes, command = "save", expected, 
     if (after && model.data.appointments.some(a => a.id !== id && slotKey(a) === after)) throw Error(conflict);
     if (after && !restoring && !flow && next.status === "Scheduled" && (before !== after || old?.status!=="Scheduled")) {
       const doctor = (await tx.get(doc(db,"doctors",next.doctorId))).data();
-      if(requestKey && (doctor?.demo || doctor?.directorySetup || (await tx.get(doc(db,"patients",next.patientId))).data()?.demo))throw Error("Select a registered patient and doctor outside the training roster.");
+      if(requestKey && (doctor?.demo || doctor?.directorySetup || doctor?.archived || (!registration && (await tx.get(doc(db,"patients",next.patientId))).data()?.demo)))throw Error("Select a registered patient and doctor outside the training roster.");
       if (!doctor || next.date < today() || !freeTimes({...doctor,id:next.doctorId},next.date,model.data.appointments,id).includes(next.time))
         throw Error("This doctor is busy or outside working hours. Choose an available time.");
       next.durationMinutes=schedule(doctor).interval;
@@ -323,7 +334,7 @@ export async function saveVisit(model, id, changes, command = "save", expected, 
     const clinical = model.me.role === "doctor";
     const requireActive = !restoring && (!old || old.patientId!==next.patientId ||
       command==="checkin" || (next.status==="Scheduled" && before!==after));
-    const care = clinical ? [] : await readCareChanges(tx,target,old,removing?null:next,requireActive);
+    const care = clinical || registration ? [] : await readCareChanges(tx,target,old,removing?null:next,requireActive);
     const slot = key => doc(db,"appointmentSlots",key);
     const prior = before && before !== after ? (await tx.get(slot(before))).data() : null;
     const occupied = after && !clinical ? (await tx.get(slot(after))).data() : null;
@@ -338,6 +349,11 @@ export async function saveVisit(model, id, changes, command = "save", expected, 
     if (current && current.visit!==target.id) throw Error("This doctor is already serving another patient.");
     const windows=!clinical && before!==after?await reserveWindow(tx,target.id,old,removing?null:next):[];
     const number=removing || clinical ? null : await reserveNumber(tx,target,next,old);
+    if(registration){
+      const {ref,profile,number:patientNumber}=registration;
+      tx.set(ref,{...profile,...issue(tx,patientNumber),careVisits:{[target.id]:next.doctorId},assignedDoctors:[next.doctorId],
+        eventId:audit(tx,"Registered from online booking",ref)});
+    }
     if(number) Object.assign(next,issue(tx,number));
     for(const [ref,entry] of windows)tx.set(ref,entry);
     if(command==="consult" || command==="finish"){

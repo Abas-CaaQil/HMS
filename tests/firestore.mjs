@@ -424,7 +424,7 @@ try {
   await assert.rejects(ops.saveEntity("doctors","d1",{schedule:doctor.schedule}));
   function send(key,overrides={}){
     const b=writeBatch(anon);
-    b.set(doc(anon,"onlineRequests",key),{doctorId:"d1",name:"Example",phone:"+252611111111",reason:"Consultation",
+    b.set(doc(anon,"onlineRequests",key),{doctorId:"d1",name:"Example",age:0,gender:"Female",address:"District 1",blood:"Unknown",phone:"+252611111111",reason:"Consultation",
       date:onlineDay,time:online.time,created:serverTimestamp(),start:Timestamp.fromDate(new Date(onlineDay+"T08:30:00+03:00")),status:"Pending",...overrides});
     b.set(doc(anon,"onlineTickets",key),{status:"Pending",created:serverTimestamp()});
     b.set(doc(anon,"onlineThrottle",overrides.doctorId||"d1"),{key,at:serverTimestamp()});
@@ -438,13 +438,29 @@ try {
   await assertFails(getDoc(doc(anon,"onlineRequests",deskKey)));
   await ops.saveVisit(model,null,{...online,date:shiftDay(onlineDay,1)},"save",{},deskKey);
   assert.equal((await getDoc(doc(anon,"onlineTickets",deskKey))).data().status,"Confirmed");
+  for(const invalid of [{age:131},{age:-1},{age:3.5},{gender:""},{address:" "},{blood:"invalid"}])await assertFails(send(refKey,invalid));
   await assertFails(send(refKey,{extra:"invalid"}));
-  await assertSucceeds(send(refKey));
+  await assertSucceeds(send(refKey,{blood:"A+"}));
   await assertFails(send("a".repeat(40)));
   await assertFails(getDocs(collection(anon,"onlineTickets")));
   for(const db of [anon,cashier,clinician])await assertFails(getDoc(doc(db,"onlineRequests",refKey)));
   await assertSucceeds(getDoc(doc(staff,"onlineRequests",refKey)));
-  await ops.saveVisit(model,null,online,"save",{},refKey);
+  {
+    const confirm=()=>ops.saveVisit(model,null,{...online,patientId:""},"save",{},refKey,true);
+    const results=await Promise.allSettled([confirm(),confirm()]);
+    if(results.every(x=>x.status==="rejected"))throw results[0].reason;
+    assert.equal(results.filter(x=>x.status==="fulfilled").length,1);
+    const registered=(await getDocs(query(collection(admin,"patients"),where("phone","==","+252611111111")))).docs;
+    assert.equal(registered.length,1);
+    const row=registered[0].data();
+    assert.equal(row.age,0);assert.equal(row.address,"District 1");assert.equal(row.gender,"Female");assert.equal(row.approvedPhone,"");
+    assert.match(row.hospitalId,/^A[0-9]+$/);
+    assert.equal(row.blood,"Unknown");assert.equal(row.reportedBlood,"A+");
+    const appointment=Object.keys(row.careVisits)[0];
+    assert.equal((await getDoc(doc(admin,"appointments",appointment))).data().patientId,registered[0].id);
+    assert.equal(row.careVisits[appointment],"d1");
+    console.log("OK one-step online registration, private details, duplicate confirmation blocked");
+  }
   await assert.rejects(ops.declineBooking(refKey));
   const ticket=doc(anon,"onlineTickets",refKey);
   assert.equal((await getDoc(ticket)).data().status,"Confirmed");
