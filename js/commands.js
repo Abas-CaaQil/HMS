@@ -14,7 +14,16 @@ export function workspaceActions({addAccount,loginFields,model,find,open,ask,edi
     updateRows();
   }
 
+  // Re-rendering the queue replaces its buttons while a write is pending.
+  // Keep the lock on the visit so replacement buttons cannot submit a stale action.
+  const changing=new Set();
   async function progress(id,command) {
+    if(changing.has(id))throw Error("This visit is being updated. Wait for the queue to refresh.");
+    changing.add(id);
+    try { return await updateVisit(id,command); }
+    finally { changing.delete(id); }
+  }
+  async function updateVisit(id,command) {
     const row = find("appointments",id);
     const context = model();
     if (!row || (!context.canWrite("appointments") && !["consult","finish"].includes(command)))
@@ -25,7 +34,11 @@ export function workspaceActions({addAccount,loginFields,model,find,open,ask,edi
       const list = queueOrder(context.data.appointments,context.policy).filter(a=>a.doctorId===row.doctorId && (a.checkedIn || a.date)===(row.checkedIn || row.date));
       if (list.some(a=>a.stage!=="Waiting") || list[0]?.id!==id) throw Error("The queue has changed. Check the next patient.");
     }
-    await saveVisit(context,id,{},command,row);
+    const controls=[...document.querySelectorAll("button[data-id][data-act]:enabled")].filter(b=>
+      b.dataset.id===id && ["urgent","call","consult","finish","cancelVisit","arrive"].includes(b.dataset.act));
+    for(const b of controls)b.disabled=true;
+    try { await saveVisit(context,id,{},command,row); }
+    finally { for(const b of controls)if(b.isConnected)b.disabled=false; }
     toast("Queue updated");
   }
 

@@ -77,7 +77,7 @@ export function cashdesk(m){
   const rows=extra.shifts.slice().sort((a,b)=>b.date.localeCompare(a.date));
   const mine=rows.find(s=>s.actor===uid && !s.closed);
   let html=heading("Cash desk","One drawer per cashier per day · Cash only in expected balance. All methods in collections.",
-    mine?btn("seal","Close drawer",mine.id,"primary"):rows.some(s=>s.date===today()&&s.actor===uid)?"Closed today":btn("begin","Open drawer","","primary"));
+    mine?btn("seal","Close drawer",mine.id,"primary"):rows.some(s=>s.date===today()&&s.actor===uid)?'<span class="badge green" role="status">Closed today</span>':btn("begin","Open drawer","","primary"));
   html+=card("Daily reconciliation",grid(["Cashier","Day","Opening","Collected","Expected cash","Counted","Difference"],rows.map(s=>{
     const d=drawer(s,data.bills);
     return [e(name(s.actor)),e(s.date),cash(s.opening),cash(d.total),cash(d.expected),s.closed?cash(s.counted):"Open",s.closed?cash(s.counted-d.expected):"—"];
@@ -97,7 +97,7 @@ export function team(m){
   const {me,accounts,uid}=m,admin=me.role==="admin";
   const own=extra.attendance.filter(x=>x.actor===uid),current=own.find(x=>!x.end);
   const name=id=>accounts.find(a=>a.id===id)?.name||(id===uid?me.name:shortId(id));
-  let html=heading("Team","Hours use hospital time · Mogadishu",current?btn("clockOut","Check out",current.id,"primary"):own.some(x=>x.date===today())?"Checked out":btn("clockIn","Check in","","primary"));
+  let html=heading("Team","Hours use hospital time · Mogadishu",current?btn("clockOut","Check out",current.id,"primary"):own.some(x=>x.date===today())?'<span class="badge green" role="status">Checked out</span>':btn("clockIn","Check in","","primary"));
   html+=card("Attendance",grid(["Employee","Day","In","Out","Hours"],extra.attendance.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>[e(name(x.actor)),e(x.date),time(x.start),time(x.end),x.end?((x.end.toMillis()-x.start.toMillis())/3600000).toFixed(2):"On duty"])));
   if(admin||me.role==="doctor")html+=card("Doctor leave",(admin?"":btn("requestDay","Request a day off"))+grid(["Doctor","Date","Decision","Actions"],extra.leaveRequests.map(x=>[e(m.nameOf("doctors",x.doctorId)),e(x.date),e(x.status),admin?(x.status==="Pending"?btn("approveDay","Approve",x.id)+btn("denyDay","Decline",x.id):x.status==="Approved"?btn("reopenDay","Reopen date",x.id):""):""])));
   const list=admin?accounts:[{...me,id:uid}];

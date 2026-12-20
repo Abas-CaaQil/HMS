@@ -40,7 +40,7 @@ const errors=[],overflows=[];
 async function offlineCheck() {
   // Use a fresh origin under a subdirectory, like a GitHub Pages project.
   const server=createServer(async(req,res)=>{
-    const file=req.url.slice("/cluster/".length);
+    const file=new URL(req.url,"http://localhost").pathname.slice("/cluster/".length);
     if (!req.url.startsWith("/cluster/") || file.includes("..") ||
         !/^(sw\.js|offline\.html|(?:assets|images|css|js)\/[\w.-]+)$/.test(file)) {
       res.writeHead(404).end(); return;
@@ -63,7 +63,7 @@ async function offlineCheck() {
       return files.map(f=>f.url);
     });
     assert.ok(cache.includes(url+"offline.html"));
-    assert.ok(cache.every(link=>link.startsWith(url) && !link.includes("?") &&
+    assert.ok(cache.every(link=>link.startsWith(url) && (!new URL(link).search || /^\?v=\d+$/.test(new URL(link).search)) &&
       !/firebase\.js|app\.html|board\.html|index\.html/.test(link)));
     // The worker has a separate network context. Stop the loopback origin too
     // so it gets a genuine connection failure instead of a synthetic HTTP 404.
@@ -81,22 +81,22 @@ async function workspace(role, entry="app.html") {
   const ctx=await browser.newContext({viewport:{width:1440,height:960},serviceWorkers:"block"});
   ctx.setDefaultTimeout(60000);
   ctx.on("page",p=>p.on("pageerror",e=>errors.push(e.message)));
-  const auth=`export const onAuthStateChanged=(auth,cb)=>queueMicrotask(()=>cb(auth.currentUser)),
-    signOut=async()=>{},createUserWithEmailAndPassword=()=>{},deleteUser=()=>{},setPersistence=async()=>{},
+  const auth=`export const onAuthStateChanged=(auth,cb)=>{auth.notify=cb;queueMicrotask(()=>cb(auth.currentUser));},
+    signOut=async auth=>{auth.currentUser=null;auth.notify?.(null);},createUserWithEmailAndPassword=async(auth,email)=>({user:{uid:"sample-colleague",email}}),deleteUser=()=>{},setPersistence=async()=>{},
     inMemoryPersistence={},EmailAuthProvider={credential:(email,pw)=>({email,pw})},
     reauthenticateWithCredential=async(user,c)=>{if(c.email!==user.email||c.pw!=="example-only")throw Error("denied");},
-    verifyBeforeUpdateEmail=async(user,mail)=>{window.mockVerification=mail;},updatePassword=()=>{},
+    verifyBeforeUpdateEmail=async(user,mail)=>{window.mockVerification=mail;},updatePassword=async()=>{window.mockChanged=true;},
     signInWithEmailAndPassword=async()=>{throw new Error("test")},sendEmailVerification=()=>{},sendPasswordResetEmail=()=>{},getMultiFactorResolver=()=>{},TotpMultiFactorGenerator={},multiFactor=()=>({}),browserSessionPersistence={};`;
   const db=`import {initializeApp} from "${sdk}firebase-app.js";
     import {initializeFirestore,connectFirestoreEmulator,doc} from "${sdk}firebase-firestore.js";
     const app=initializeApp({projectId:"${project}",apiKey:"demo",appId:"demo"});
-    export const db=initializeFirestore(app,{experimentalForceLongPolling:true}), configured=true, signupAuth={},auth={currentUser:${role?JSON.stringify({uid:role,email:role+"@demo.invalid"}):"null"}};
+    export const db=initializeFirestore(app,{experimentalForceLongPolling:true}), configured=true, signupAuth={},auth={currentUser:location.pathname.endsWith("/staff.html")?null:${role?JSON.stringify({uid:role,email:role+"@demo.invalid"}):"null"}};
     export const root=db,tenant=null,suffix="",facility={id:"mhc",name:"Mogadishu Health Cluster"},membership=async user=>doc(db,"users",user.uid);
     connectFirestoreEmulator(db,"127.0.0.1",8971,{mockUserToken:{sub:"${role || "visitor"}"}});`;
   await ctx.route(url=>!url.pathname.startsWith("/google.firestore.") && !url.pathname.startsWith("/v1/"),async route=>{
     const url=route.request().url();
     const script=body=>route.fulfill({contentType:"application/javascript",headers:{"Access-Control-Allow-Origin":"*"},body});
-    if(url===origin+"js/firebase.js") return script(db);
+    if(url===origin+"js/firebase.js")return script(db);
     if(url===sdk+"firebase-auth.js") return script(auth);
     if([sdk+"firebase-app.js",sdk+"firebase-firestore.js"].includes(url))
       return script(await readFile(join(tools,url.slice(sdk.length)),"utf8"));
@@ -290,6 +290,12 @@ async function serviceRecovery() {
   }
 }
 try {
+  if(process.argv.includes("--offline")){await offlineCheck();await browser.close();process.exit(0);}
+  if(process.argv.includes("--journey")||process.argv.includes("--access")||process.argv.includes("--links")){
+    const {runJourney}=await import((await import("node:url")).pathToFileURL(join(process.cwd(),"tests/journey.mjs")));
+    await runJourney({workspace,errors,origin,endpoint,project,checkPhoneQR,focus:p=>{page=p;}});
+    await browser.close();process.exit(0);
+  }
   if(process.argv.includes("--booking")){
     const base=endpoint+"/v1/projects/"+project+"/databases/(default)/documents/";
     const fields={schedule:{mapValue:{fields:{days:{arrayValue:{values:[0,1,2,3,4,6].map(integerValue=>({integerValue}))}},start:{stringValue:"08:00"},end:{stringValue:"17:00"},interval:{integerValue:30}}}},name:{stringValue:"Test doctor"},department:{stringValue:"General"},specialty:{stringValue:"General"},onLeave:{booleanValue:false}};
