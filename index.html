@@ -11,25 +11,32 @@
 <link rel="stylesheet" href="css/films.css?v=42">
 <script type="module" src="js/films.js?v=42"></script>
 <link rel="stylesheet" href="css/footer.css?v=43">
+<link rel="stylesheet" href="css/home.css?v=47">
 </head>
-<body>
+<body class="home">
 <header class="top"><a class="word" href="./" translate="no"><img alt="" src="images/daryeel.svg">Daryeel<span>Hub</span></a>
 <nav><button data-install aria-label="Install DaryeelHub" class="install"><i data-lucide="download"></i><span>Install app</span></button>
 <button class="language" data-pref="language"><i data-lucide="globe"></i><span translate="no">SO</span></button>
-<a href="hospitals.html" class="outline" id="staff">Super Admin</a></nav></header>
-<main>
-<section class="hub-cover"><img src="images/hub-welcome.webp" alt="DaryeelHub" fetchpriority="high"><p class="hub-slogan" lang="en">Connecting hospitals. Bringing care closer.</p><p class="hub-slogan" lang="so">Isbitaallada ayaan isku xirnaa. Daryeelka ayaan kuu soo dhoweynaa.</p></section>
-<section class="hub-select">
-<div><small id="region">MOGADISHU · SOMALIA</small><h1 id="lead">How are you visiting?</h1><p id="intro">Choose your role, then select a hospital.</p></div>
+<button class="icon" data-pref="theme" aria-label="Dark mode"></button><a href="hospitals.html" class="outline" id="staff">Super Admin</a></nav></header>
+<main class="arrival">
+<div class="spotlight">
+<section class="hub-cover"><img src="images/hub-welcome.webp" alt="DaryeelHub" fetchpriority="high"></section>
+<div class="caption">
+<div class="place"><i data-lucide="map-pin"></i>Mogadishu, Somalia</div>
+<p class="welcome-hub" lang="en">Welcome to DaryeelHub</p><p class="welcome-hub" lang="so">Ku soo dhowow DaryeelHub</p>
+<p class="hub-slogan" lang="en">Connecting hospitals.<br>Bringing care closer.</p><p class="hub-slogan" lang="so">Isbitaallada ayaan isku xirnaa. Daryeelka ayaan kuu soo dhoweynaa.</p>
+<svg class="trace" viewBox="0 0 360 52" aria-hidden="true"><path d="M0 30H108l8-10 6 10h13l9-25 10 42 10-25 6 8H360"/></svg>
+</div></div>
+<div class="entry"><section class="hub-select">
+<div><h1 id="lead">Choose your role</h1></div>
 <div id="roles" role="group" aria-label="Your role"></div>
 </section>
-<section class="directory"><div class="lookup"><label class="search"><i data-lucide="search"></i><input type="search" id="query" placeholder="Search hospitals or services" aria-label="Search hospitals or services"></label></div><div class="row"><div><h2 id="title">Choose a hospital</h2></div>
-</div>
+<section class="directory"><h2 id="title">Choose a hospital</h2><div class="lookup"><label class="search"><i data-lucide="search"></i><input type="search" id="query" placeholder="Search hospitals or services" aria-label="Search hospitals or services"></label></div>
 <p id="explain">Request an appointment at MHC or call another hospital directly.</p>
 <div id="cards" aria-live="polite"></div></section>
-</main>
-<footer><strong translate="no">DaryeelHub</strong><a href="tel:+252615820767">DaryeelHub · +252 61 582 0767</a><a href="https://wa.me/252615820767" rel="noopener noreferrer" target="_blank">WhatsApp</a><a href="project.html">Project presentation</a><a href="owner.html" id="owner">Platform owner</a><span class="dh-copyright" translate="no">© 2027 DaryeelHub. All rights reserved.</span></footer>
+<a href="owner.html" class="owner-link"><i data-lucide="key-round"></i><span id="owner">Platform owner</span><i data-lucide="arrow-up-right"></i></a></div></main>
+<footer><strong translate="no">DaryeelHub</strong><a href="tel:+252615820767">DaryeelHub · +252 61 582 0767</a><a href="https://wa.me/252615820767" rel="noopener noreferrer" target="_blank">WhatsApp</a><a href="project.html">Project presentation</a><span class="dh-copyright" translate="no">© 2027 DaryeelHub. All rights reserved.</span></footer>
 <dialog aria-labelledby="detail-title" id="detail"></dialog>
 <noscript>Enable JavaScript to browse hospitals. <a href="staff.html">Staff sign in</a></noscript>
-<script type="module" src="js/directory-home.js?v=46"></script>
+<script type="module" src="js/directory-home.js?v=47"></script>
 </body></html>

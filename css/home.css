@@ -1,0 +1,57 @@
+.home{background:radial-gradient(ellipse at top left,#6151d60e,transparent 60%),var(--back)}
+.home :is(.top,main,footer){width:min(1320px,94vw)}
+.home .top{min-height:78px}
+.home nav{gap:6px}
+.home nav button{padding:10px}
+.home #staff{margin-left:6px}
+.home .arrival{display:grid;grid-template-columns:minmax(0,55fr) minmax(0,45fr);gap:22px}
+.spotlight,.entry{border-radius:26px;overflow:hidden;box-shadow:0 14px 40px #171b4b0c}
+.spotlight{display:flex;flex-direction:column;background:linear-gradient(115deg,#101735,#24255e);color:white}
+.home .hub-cover,.home .hub-cover .care-film,.home .hub-cover>img{width:100%;aspect-ratio:16/9;height:auto;border-radius:0;box-shadow:none;flex:none}
+.home .hub-cover .care-film video{object-fit:contain;filter:none}
+.home .hub-cover .care-film:after{background:linear-gradient(transparent 78%,#080d2875)}
+.caption{position:relative;isolation:isolate;padding:clamp(24px,3vw,46px);flex:auto;display:flex;justify-content:center;flex-direction:column;background:radial-gradient(ellipse at right bottom,#563bf399,transparent 66%)}
+.place{display:flex;align-items:center;gap:7px;color:#a5eae0;font-weight:600;font-size:.85rem}
+.place svg{width:16px}
+.welcome-hub{margin:18px 0 6px;font-weight:550;color:#d4d7fa;font-size:1.04rem}
+.caption .hub-slogan{font-weight:680;letter-spacing:-.048em;line-height:1.1;font-size:clamp(30px,3.45vw,52px);max-width:17em;text-wrap:balance}
+html[lang=so] .welcome-hub[lang=en],html:not([lang=so]) .welcome-hub[lang=so]{display:none}
+.trace{position:absolute;bottom:4%;right:0;width:35%;height:auto;stroke:#97f2e0;fill:none;stroke-width:1.5;opacity:.48;z-index:-1;pointer-events:none}
+.entry{background:var(--paper);border:1px solid var(--line);padding:clamp(18px,2.1vw,34px) clamp(18px,2.1vw,34px) 18px;display:flex;flex-direction:column}
+.home .hub-select{padding:0;display:block}
+.entry .owner-link{margin-top:auto;justify-content:center;padding:13px 0 0;font-size:13px;min-height:43px}.owner-link svg{width:16px;height:16px}
+.entry h1{font-size:clamp(22px,2vw,31px);margin:0 0 16px}
+.entry #roles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:0;gap:6px;border:none}
+.entry #roles button{font-size:clamp(11px,.94vw,14px);flex-direction:column;padding:11px 1px;gap:6px;background:var(--back);border:1px solid transparent;letter-spacing:-.02em}
+.entry #roles button:hover{border-color:var(--sea);color:var(--sea)}
+.entry #roles button[aria-pressed=true]{background:#4939c5;color:white}
+.home .directory{padding:0;margin-top:22px;border:0}
+.home #title{font-size:1.16rem;letter-spacing:-.035em;margin:0}
+.entry .lookup{width:100%;float:none;margin:10px 0}
+.entry .search{max-width:none;background:var(--back);color:var(--sub);padding:0 14px;border-radius:12px}
+.entry .search:focus-within{border-color:var(--sea)}
+.entry .search input{padding:10px 0;color:var(--ink);font-size:14px;color-scheme:inherit}
+.entry input::placeholder{color:var(--sub)}
+.entry #explain{font-size:12px;line-height:1.4;margin:0;color:var(--sub)}
+.entry #cards{grid-template-columns:minmax(0,1fr);gap:0;margin-top:10px}
+.hospital-row{justify-content:flex-start;gap:12px;padding:9px 5px;border-radius:0;min-height:58px;text-align:left;color:var(--ink)}
+.hospital-row+.hospital-row{border-top:1px solid var(--line)}
+.hospital-row:hover{color:var(--sea);background:var(--back)}
+.hospital-row .badge{width:38px;height:38px;border-radius:11px;overflow:hidden;display:grid;place-items:center;background:white;border:1px solid #e5e8f1;flex:none}
+.badge img,.badge .initial-logo{width:100%;height:100%;object-fit:contain}
+.hospital-name{overflow-wrap:anywhere;flex:1;letter-spacing:-.015em}
+.hospital-row .action{font-size:11px;color:var(--sub);font-weight:500}
+.hospital-row svg{color:var(--sea);width:16px}
+.home footer{margin-top:22px;padding:18px 0 25px;flex-wrap:wrap;gap:12px 22px;font-size:12px}
+@media(max-width:1040px){.home .arrival{gap:14px}.entry #roles{gap:3px}.hospital-row .action{display:none}.entry #roles button{font-size:10.5px}}
+@media(max-width:850px){
+.home :is(.top,main,footer){width:min(650px,94vw)}
+.home .arrival{grid-template-columns:minmax(0,1fr)}
+.caption{padding:18px 22px 22px}.caption .place,.trace{display:none}
+.caption .hub-slogan{font-size:clamp(23px,5vw,31px)}.welcome-hub{margin:0 0 4px;font-size:14px}
+.spotlight,.entry{border-radius:19px}.entry #roles button{font-size:clamp(10px,2.7vw,14px)}
+.entry .search input{font-size:16px}.home nav button{padding:6px}.home .top{min-height:66px;gap:4px}
+.home #staff{margin:0}.home nav{gap:2px}.home .top .word{font-size:18px}.home .word img{width:29px}
+}
+@media(max-width:455px){.home .top nav{flex:1;justify-content:end}.home .top #staff{font-size:11px}.entry{padding:15px}.home .top .install span{display:none}.entry #roles button{letter-spacing:-.045em}}
+@media(max-width:365px){.home .top{justify-content:center}.home .top nav{flex-basis:100%;justify-content:center}.entry #roles button{font-size:9px}}

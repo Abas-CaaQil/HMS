@@ -5,8 +5,7 @@ const modal=$("detail"),cards=$("cards");
 let hidden=new Set(),sites=hospitals.slice(),selected;
 if(so){
   $("lead").textContent="Dooro doorkaaga";
-  $("intro").textContent="Marka hore dooro doorkaaga, kadibna dooro isbitaalka.";
-  $("region").textContent="ISBITAALLADA MUQDISHO";
+  $("query").setAttribute("aria-label","Raadi isbitaal ama adeeg");
   $("title").textContent="Dooro isbitaal";
   $("query").placeholder="Raadi isbitaal ama adeeg";
   $("explain").textContent="MHC ka codso ballan ama si toos ah u wac isbitaallada kale.";
@@ -32,18 +31,16 @@ function staffLink(h){
 const src=h=>h.imageSource?`<a href="${esc(h.imageSource)}" rel="noopener noreferrer" target="_blank">${esc(h.credit)} ↗</a>`:esc(h.credit);
 const connected=h=>h.id==="mhc"||!!h.url||h.managed===true;
 const chip=h=>role!=="patient"?`<span class="chip direct">${t("Staff access","Shaqaalaha")}</span>`:connected(h)?`<span class="chip live">${t("Appointment requests","Codsiyada ballanta")}</span>`:`<span class="chip direct">${t("Call hospital","Wac isbitaalka")}</span>`;
-const artwork=h=>h.id==="mhc"||h.id==="shaafi"||!h.imageSource;
 function render(){
   $("explain").textContent=role==="patient"?t("Request a visit online where available or contact the hospital directly.","Codso ballan ama si toos ah u wac isbitaalka."):t("Use the role assigned to you by your hospital.","Isticmaal doorka isbitaalku kuu qoondeeyay.");
   const tokens=$("query").value.toLowerCase().trim().split(/\s+/);
   const list=sites.filter(h=>!hidden.has(h.id)&&tokens.every(s=>
     [h.name,h.tag,h.focus,h.location,h.id,h.id==="erdogan"?"digfeer digfer turkey":"",h.id==="mhc"?"mhc":""].join(" ").toLowerCase().includes(s)));
-  cards.innerHTML=list.map(h=>`<article class="facility" data-brand="${h.id}" style="${h.accent?`--accent:${h.accent}`:""}"><div class="cover">
-    ${h.photo?`<img src="${esc(h.photo)}" alt="" loading="lazy">`:""}${chip(h)}
-    ${h.photo&&artwork(h)?'<small class="art">'+t("Illustration","Sawir farshaxan")+'</small>':""}</div>
-    <div class="copy"><div class="identity"><div class="logo">${emblem(h)}</div><div><small>${esc(h.location)}</small><h3>${esc(h.name)}</h3></div></div>
-    <p>${esc(h.tag)}</p>
-    <button class="primary" data-site="${h.id}">${role!=="patient"?t("Sign in","Gal"):connected(h)?t("Choose hospital","Dooro isbitaalka"):t("Contact & directions","Xiriir iyo goobta")} ${icon("arrow-up-right")}</button></div></article>`).join("")||'<p>'+t("No hospitals match. Try a different search.","Isbitaal lama helin.")+'</p>';
+  cards.innerHTML=list.map(h=>`<button type="button" class="hospital-row" data-site="${h.id}" data-brand="${h.id}">
+    <span class="badge">${emblem(h)}</span>
+    <span class="hospital-name" translate="no">${esc(h.name)}</span>
+    <span class="action">${role!=="patient"?t("Sign in","Gal"):connected(h)?t("Appointments","Ballamo"):t("Contact","Xiriir")}</span>
+    ${icon("chevron-right")}</button>`).join("")||'<p>'+t("No hospitals match. Try a different search.","Isbitaal lama helin.")+'</p>';
   icons();
 }
 function detail(h){
