@@ -54,6 +54,7 @@ function detail(h){
   modal.dataset.brand=h.id;
   const place=encodeURIComponent(h.name+", "+h.location+", Mogadishu, Somalia");
   const map=`<a class="outline" href="https://www.google.com/maps/search/?api=1&query=${place}" target="_blank" rel="noopener noreferrer">${icon("map-pin")} ${t("Open map","Khariidadda")}</a>`;
+  const portalLink=`<a class="outline" href="portal.html${h.id==="mhc"?"":"?tenant="+encodeURIComponent(h.id)}">${t("Patient portal","Bogga bukaanka")}</a>`;
   const base=esc(h.url||"");
   const scope=!h.url&&h.id!=="mhc"?"?tenant="+h.id:"";
   modal.style.setProperty("--accent",h.accent||"");
@@ -62,9 +63,9 @@ function detail(h){
     <button type="button" id="close" aria-label="Close">${icon("x")}</button></div><div class="pad">
     <div class="row">${chip(h)}<small>${esc(h.location)} · ${esc(h.code)}</small></div>
 
-    <p>${esc(h.id==="mhc"?t("Contact reception","La xiriir soo dhaweynta"):h.focus)}</p>${connected(h)?`<div class="links"><a href="${base}staff.html${scope}">${t("Staff sign in","Shaqaalaha")} ↗</a><a href="tel:+252615820767">+252 61 582 0767</a><a href="https://wa.me/252615820767" rel="noopener noreferrer" target="_blank">WhatsApp</a></div><div class="links"><a class="primary" href="${base}book.html${scope}">${t("Request appointment","Codso ballan")} ${icon("calendar-plus")}</a><a class="outline" href="${base}book.html${scope}#track">${t("Track request","Raac codsiga")}</a><a class="outline" href="${base}portal.html${scope}">${t("Patient portal","Bogga bukaanka")}</a>${map}</div>`:`
+    <p>${esc(h.id==="mhc"?t("Contact reception","La xiriir soo dhaweynta"):h.focus)}</p>${connected(h)?`<div class="links"><a href="${base}staff.html${scope}">${t("Staff sign in","Shaqaalaha")} ↗</a><a href="tel:+252615820767">+252 61 582 0767</a><a href="https://wa.me/252615820767" rel="noopener noreferrer" target="_blank">WhatsApp</a></div><div class="links"><a class="primary" href="${base}book.html${scope}">${t("Request appointment","Codso ballan")} ${icon("calendar-plus")}</a><a class="outline" href="${base}book.html${scope}#track">${t("Track request","Raac codsiga")}</a>${portalLink}${map}</div>`:`
       <p>${t("Call the hospital directly for appointments. DaryeelHub does not collect patient details for this hospital.","Si toos ah u wac isbitaalka si aad ballan u qabsato. DaryeelHub xogta bukaanka uma ururiso isbitaalkan.")}</p>
-      <div class="links"><a class="outline" href="staff.html${scope}">${t("Staff sign in","Shaqaalaha")}</a><a class="primary" href="tel:${h.phone}">${icon("phone")} ${h.phone}</a>${map}</div>
+      <div class="links"><a class="outline" href="staff.html${scope}">${t("Staff sign in","Shaqaalaha")}</a><a class="primary" href="tel:${h.phone}">${icon("phone")} ${h.phone}</a>${portalLink}${map}</div>
       <div class="credits"><a href="https://www.visitsomalia.travel/services/health-service-providers/${h.id==="erdogan"?"somalia-turkiye-erdogan":h.id}-hospital" target="_blank" rel="noopener noreferrer">${t("Contact source","Isha xiriirka")} · Visit Somalia ↗</a></div>`}
       <div class="credits">${h.source?`<a href="${h.source}" target="_blank" rel="noopener noreferrer">${t("Hospital information","Macluumaad")} ↗</a> · `:""}${src(h)}${h.id==="erdogan"?' · <a href="https://lifesom.so/" target="_blank" rel="noopener noreferrer">Logo source ↗</a>':""}</div>
     </div>`;

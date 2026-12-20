@@ -15,10 +15,7 @@ export function applyFacility(h,row,suffix){
     hero.translate=false;
     if(!row?.visible&&suffix){
       const so=document.documentElement.lang==="so";
-      const portal=document.querySelector('#login a[href="portal.html"]');
       const booking=document.querySelector('#login a[href^="book.html"]');
-      portal.href="index.html?hospital="+encodeURIComponent(h.id);
-      portal.querySelector("span").innerHTML=so?"Macluumaadka bukaanka<small>Goobta iyo xiriirka</small>":"Patient information<small>Directions and hospital contacts</small>";
       booking.href="tel:"+h.phone;
       booking.querySelector("span").innerHTML=so?"Wac si aad ballan u qabsato<small></small>":"Call for an appointment<small></small>";
       booking.querySelector("small").textContent=h.phone;

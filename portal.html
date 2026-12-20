@@ -1,34 +1,29 @@
 <!doctype html>
-<html lang="en"><head>
-<script>if(new URLSearchParams(location.search).has("tenant")){document.documentElement.dataset.loadingSite="true";setTimeout(()=>{if(document.documentElement.dataset.loadingSite)location.replace("index.html")},45000)}</script>
-<style>html[data-loading-site] body{visibility:hidden}html[data-loading-site]{background:#eef3fb}</style>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="referrer" content="no-referrer"><title>Patient portal | DaryeelHub</title>
-<link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/hub.css"><link rel="stylesheet" href="css/portal.css?v=43">
-<script src="js/preferences.js"></script><link rel="stylesheet" href="css/films.css?v=42">
-<script type="module" src="js/films.js?v=42"></script>
-<link rel="stylesheet" href="css/footer.css?v=43">
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#08223c">
+  <title>Patient portal | DaryeelHub</title>
+  <link rel="icon" href="images/dh-192.png">
+  <link rel="stylesheet" href="css/suite.css?v=46">
+  <link rel="stylesheet" href="css/portal-paused.css">
+  <script src="js/preferences.js"></script>
+  <script defer src="assets/lucide.min.js"></script>
+  <script type="module" src="js/portal-paused.js"></script>
 </head>
-<body class="portal"><script>const hospitalRoute=new URLSearchParams(location.search).get("hospital");if(hospitalRoute&&hospitalRoute!=="mhc")location.replace("index.html?hospital="+encodeURIComponent(hospitalRoute));</script><main>
-<img src="images/mogadishu-health-cluster-logo.webp" alt="Mogadishu Health Cluster" width="230">
-<h1>Patient portal</h1>
-<nav><a href="book.html">Book an appointment</a> · <a href="index.html">DaryeelHub</a> · <a href="staff.html">Staff login</a></nav>
-<form class="panel station" id="entry" method="post" aria-describedby="status">
-<div class="portal-modes" role="group" aria-label="Patient account">
-<button type="button" id="signin" aria-pressed="true" disabled>Sign in</button>
-<button type="button" id="join" aria-pressed="false" disabled>Create account</button>
-</div>
-<p id="instructions">Use your patient account email and password.</p>
-<label>Email<input name="email" type="email" required autocomplete="username" id="email"></label>
-<label>Password<input name="password" type="password" required id="pass" autocomplete="current-password" aria-describedby="password-help"></label>
-<small id="password-help" hidden>Use at least 10 characters.</small>
-<label id="repeat" hidden>Confirm password<input type="password" id="confirm" autocomplete="new-password" disabled></label>
-<p id="status" role="status" aria-live="polite">Connecting…</p>
-<button type="submit" class="primary" id="continue" disabled>Sign in</button>
-<button type="button" class="link" id="forgot" disabled>Forgot password?</button>
-<small>After you create an account, open the verification link in your email. Sign in again at this hospital. Show your email and Portal account ID to the hospital administrator in person so they can check your identity and link your records.</small>
-</form>
-<button hidden id="exit">Sign out</button>
-<p id="access-status" role="status"></p><div id="results"></div>
-</main>
-<footer class="dh-footer noprint"><span class="dh-copyright" translate="no">© 2027 DaryeelHub. All rights reserved.</span></footer><script type="module" src="js/portal.js?v=45"></script></body></html>
+<body>
+  <header>
+    <div class="identity"><img id="mark" hidden alt=""><h1 id="hospital" translate="no">DaryeelHub</h1></div>
+    <a href="index.html" id="directory"><i data-lucide="layout-grid"></i><span>All hospitals</span></a>
+  </header>
+  <main><section class="coming-soon"><div class="launch-content">
+    <div class="launch-module">Patient portal</div>
+    <h2 id="launch-title">Coming Soon</h2>
+    <p class="launch-date">Launching in 2027</p>
+    <a class="launch-back" href="index.html">Back to hospitals</a>
+  </div></section></main>
+  <footer translate="no">© 2027 DaryeelHub. All rights reserved.</footer>
+</body>
+</html>

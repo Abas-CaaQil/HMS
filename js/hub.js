@@ -109,7 +109,7 @@ export function network(m){
     const here=id=>branchOf(m,id)===b.id,month=today().slice(0,7);
     return [e(b.name),e(b.address),m.data.patients.filter(x=>here(x.id)).length,m.data.appointments.filter(x=>here(x.patientId)&&x.date===today()&&x.status!=="Cancelled").length,
       cash(sum(ledger(m.data.bills).filter(p=>here(p.patientId)&&p.date?.startsWith(month)),amount)),cash(sum(extra.expenses.filter(x=>x.branch===b.id&&x.date.startsWith(month)),x=>x.cents)),b.id==="main"?"":btn("branch","Edit",b.id)];
-  })))+card("Patient portal",'<p>Verify identity in person before linking an account. Patients can sign in at <a href="portal.html" target="_blank" rel="noopener">Patient portal ↗</a>.</p>'+btn("grant","Link patient","","primary")+grid(["Patient","Verified address required","Access"],extra.access.map(x=>[e(m.nameOf("patients",x.patientId)),e(x.email),btn("ungrant","Revoke",x.id)])))+
+  })))+card("Patient portal",'<p>Coming Soon. New links are paused. View the <a href="portal.html" target="_blank" rel="noopener">Patient portal ↗</a>.</p>'+grid(["Patient","Verified address required","Access"],extra.access.map(x=>[e(m.nameOf("patients",x.patientId)),e(x.email),btn("ungrant","Revoke",x.id)])))+
   card("Patient feedback",grid(["Doctor","Patient","Completed visit","Rating"],extra.ratings.map(x=>[e(m.nameOf("doctors",x.doctorId)),e(m.nameOf("patients",x.patientId)),e(m.data.appointments.find(a=>a.id===x.id)?.date),e(x.stars)+" / 5"])));
 }
 export function employee(m,id){
